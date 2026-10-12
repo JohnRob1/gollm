@@ -44,7 +44,21 @@ verify_checksum() {
 
 install_go() {
     if command -v go >/dev/null 2>&1; then
-        return
+        installed_go=$(GOTOOLCHAIN=local go version 2>/dev/null || true)
+        installed_go=${installed_go#go version }
+        installed_go=${installed_go%% *}
+        case "$installed_go" in
+            go1.*)
+                minor_version=${installed_go#go1.}
+                minor_version=${minor_version%%.*}
+                minor_version=${minor_version%%rc*}
+                minor_version=${minor_version%%beta*}
+                if [ "$minor_version" -ge 24 ] 2>/dev/null; then
+                    return
+                fi
+                ;;
+        esac
+        printf 'Existing Go %s is too old; Go 1.24+ is required.\n' "$installed_go"
     fi
 
     printf 'Installing Go %s...\n' "$GO_VERSION"
@@ -95,7 +109,7 @@ start_ollama() {
     fi
 
     printf 'Starting Ollama...\n'
-    OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve \
+    OLLAMA_HOST=127.0.0.1:11434 nohup ollama serve </dev/null \
         >"$state_dir/ollama.log" 2>&1 &
     printf '%s\n' "$!" >"$state_dir/ollama.pid"
 }
@@ -110,7 +124,7 @@ start_ollaya() {
     fi
 
     printf 'Starting Ollaya...\n'
-    OLLAYA_HOST=127.0.0.1:11435 nohup ollaya serve \
+    OLLAYA_HOST=127.0.0.1:11435 nohup ollaya serve </dev/null \
         >"$state_dir/ollaya.log" 2>&1 &
     printf '%s\n' "$!" >"$state_dir/ollaya.pid"
 }

@@ -12,29 +12,45 @@ Local **Laya English** is the default. Start Ollaya with `laya:en` available, th
 import (
     "context"
     "gollm/decision"
+    . "gollm/decision/choice"
+    . "gollm/decision/score"
+    . "gollm/decision/noul"
 )
 
 ctx := context.Background()
-probability, err := decision.Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
+probability, err := Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
 
-choice, err := decision.Choice(ctx, "Please refund my payment.", "Route this request.",
+selection, err := Choice(ctx, "Please refund my payment.", "Route this request.",
     decision.Option{Label: "billing", Description: "Payments and refunds"},
     decision.Option{Label: "technical", Description: "Product troubleshooting"},
 )
 
-score, err := decision.Score(ctx, "Please refund my payment.", "Rate the urgency.",
+rating, err := Score(ctx, "Please refund my payment.", "Rate the urgency.",
     "low", "medium", "high",
 )
 ```
 
+Decision results implement `fmt.Stringer`: use `fmt.Println(result)` or
+`result.String()` for aligned Choice/Score summaries with probabilities shown as
+percentages. The example also reports the elapsed time of each call in milliseconds.
+
+Each primitive package exports only its named function. Dot imports allow
+`Noul(...)`, `Choice(...)`, and `Score(...)` directly; shared types such as
+`decision.Option` live in `gollm/decision`. Ordinary imports also work with
+`noul.Noul(...)`, `choice.Choice(...)`, and `score.Score(...)`.
+
 Here `ctx` is a `context.Context`; check each returned `err` before using its result.
-For a complete runnable example, see [`examples/http/main.go`](examples/http/main.go).
+For a complete runnable example, see [`examples/decisions/main.go`](examples/decisions/main.go).
 
 | Call | Result |
 |---|---|
-| `Choice(ctx, state, instructions, options...)` | `ChoiceResult`: selected label, confidence, ordered probabilities |
-| `Score(ctx, state, instructions, levels...)` | `ScoreResult`: expected zero-based level, confidence, levels and probabilities |
-| `Noul(ctx, state, statement)` | `Probability`: probability the statement is true, **not a boolean** |
+| `Choice(ctx, state, instructions, options...)` | `decision.ChoiceResult`: selected label, confidence, ordered probabilities |
+| `Score(ctx, state, instructions, levels...)` | `decision.ScoreResult`: expected zero-based level, confidence, levels and probabilities |
+| `Noul(ctx, state, statement)` | `decision.Probability`: probability the statement is true, **not a boolean** |
+
+Each decision package owns its System One encoding and result interpretation. Shared HTTP
+transport and probability validation live in `internal/systemone`. This iteration
+supports System One trained models only.
 
 Calls block until the HTTP response or an error. Use ordinary Go goroutines for
 concurrency, and `context.WithTimeout` / cancellation to bound requests. There is
@@ -46,6 +62,13 @@ errors. Choice/Score confidence is normalized top probability, not a correctness
 guarantee. System One's four-decimal distributions are normalized within their
 rounding bound, and a server-selected label is preserved when rounded values tie.
 
+Score levels describe a scale from lowest to highest, with equal spacing. For
+`"low", "medium", "high"`, the positions are `0`, `1`, and `2`. `decision.ScoreResult.Value`
+is the probability-weighted average of those positions: probabilities
+`[0.2, 0.3, 0.5]` produce `0*0.2 + 1*0.3 + 2*0.5 = 1.3`. The value can be
+fractional and ranges from `0` to `len(levels)-1`. The result's levels and
+probabilities stay in the caller's order.
+
 ## Configuration
 
 Configuration is read from environment variables on each call, never passed in code.
@@ -55,33 +78,21 @@ Unset or empty variables use these defaults:
 |---|---|---|
 | `GOLLM_HTTP_ENDPOINT` | `http://127.0.0.1:11435/v1/systemone` | Full HTTP endpoint URL |
 | `GOLLM_HTTP_MODEL` | `laya:en` | Model name |
-| `GOLLM_HTTP_PROTOCOL` | `systemone` | `systemone` for Ollaya/llama.cpp typed decisions; `chat` for OpenAI-compatible chat completions |
 | `GOLLM_API_KEY` | empty | Optional Bearer API key |
-
-The `chat` protocol requests a strict JSON schema; the endpoint must support
-`response_format=json_schema`. Chat-model probabilities are self-reported estimates,
-**not calibrated decision-model probabilities**. Format validation does not ensure accuracy.
 
 The HTTP timeout is 60 seconds; a shorter context deadline takes precedence.
 Redirects and automatic retries are disabled. Response bodies are capped at 4 MiB.
 HTTP errors expose the status code without echoing sensitive response bodies.
 Model residency and context limits are the server's responsibility.
 
-Hosted requests send your data to the provider and may incur API charges. A chat
-subscription may not include API access. Use HTTPS remotely and keep credentials
-out of source control.
+Remote System One endpoints send your data to the provider and may incur API
+charges. Use HTTPS remotely and keep credentials out of source control.
 
 ## Run
 
 ```sh
 # Default: running local Ollaya with laya:en.
-go run ./examples/http
-
-# Local chat model; use a hosted URL/model/API key the same way.
-GOLLM_HTTP_PROTOCOL=chat \
-GOLLM_HTTP_ENDPOINT=http://127.0.0.1:11434/v1/chat/completions \
-GOLLM_HTTP_MODEL=qwen3:0.6b \
-go run ./examples/http
+go run ./examples/decisions
 ```
 
 ## Test and check
@@ -91,7 +102,7 @@ These commands use mock HTTP servers only: no models, credentials, or hosted cal
 ```sh
 go test -race ./...
 go vet ./...
-go test -race -count=20 ./decision
+go test -race -count=20 ./...
 CGO_ENABLED=0 go test ./...
 sh -n scripts/bootstrap-linux.sh scripts/setup-models.sh scripts/doctor.sh
 git diff --check
