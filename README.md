@@ -70,44 +70,53 @@ is the probability-weighted average of those positions: probabilities
 fractional and ranges from `0` to `len(levels)-1`. The result's levels and
 probabilities stay in the caller's order.
 
-## Batch independent decisions
+## Automatically batch concurrent calls
 
-Use `gollm/decision/handler` to execute independent decisions about **one shared state**
-in one HTTP request. Pass typed requests to `handler.Handle`:
+Attach a shared handler to the context, then call the existing primitives in
+ordinary Go goroutines:
 
 ```go
-var probability decision.Probability
-var selection decision.ChoiceResult
-var rating decision.ScoreResult
-if err := handler.Handle(ctx, "I was charged twice. Please refund me.",
-    handler.Noul(&probability, "The customer asks for money back."),
-    handler.Choice(&selection, "Route this request.",
-        decision.Option{Label: "billing", Description: "Payments and refunds"},
-        decision.Option{Label: "technical", Description: "Product troubleshooting"},
-    ),
-    handler.Score(&rating, "Rate the urgency.", "low", "medium", "high"),
-); err != nil {
-    return err
-}
-// All three results are now populated.
+import (
+    "context"
+    "time"
+    "gollm/decision/handler"
+)
+
+batching := handler.New(time.Millisecond)
+ctx := batching.Context(context.Background())
+
+// Concurrent callers sharing ctx keep their normal typed return values.
+go func() {
+    probability, err := Noul(ctx, state, "The customer asks for money back.")
+    // Use probability after checking err.
+}()
+go func() {
+    selection, err := Choice(ctx, state, "Route this request.", options...)
+    // Use selection after checking err.
+}()
 ```
 
-Import `"gollm/decision/handler"` alongside `context` and `gollm/decision`.
-The handler accepts 1–256 decisions. Request constructors copy inputs and do not
-send HTTP requests. `Handle` validates the whole group, sends once, and populates
-all destinations only after every answer validates. Invalid input and nil
-result destinations fail before sending. Failed requests and invalid answers
-leave destinations unchanged. Single calls and the handler share the same codecs.
+The handler collects calls for the configured window and sends at most 256
+questions per HTTP request. Only calls with identical state, endpoint, model,
+and credentials are grouped. Configuration is captured when each call enters
+rather than when a batch is sent. Separate handler instances collect independently.
 
-Requests may be reused by passing them to `Handle` again with another state.
-Use distinct destinations for concurrent calls. Pass only independent decisions:
-if a later request needs an earlier result, make another handler call.
-Model context and option limits still apply; combining questions with different
-states requires a different batching protocol. Speedup depends on question count,
-input lengths, model, and hardware.
+Calls remain synchronous: each goroutine receives its own typed result or error.
+Canceling one caller does not cancel other callers in the same request; canceling
+all callers cancels the shared HTTP request. Calls canceled while waiting are
+omitted when possible. Invalid inputs fail before entering a batch. Transport or
+response-shape failures reach affected callers; typed answer decoding remains
+specific to each primitive. Timers exist only while calls are pending.
 
-[`examples/batching/main.go`](examples/batching/main.go) compares three serial calls
-with one mixed batch and prints their elapsed times.
+A longer collection window may form larger batches but adds latency. Sequential
+calls cannot be combined because each waits for its result. Dependent decisions
+still run in separate rounds. Calls without a handler context send immediately.
+Model context and option limits still apply; different states cannot share an
+inference request with the current protocol. Speedup depends on input lengths,
+concurrency, model, and hardware.
+
+[`examples/batching/main.go`](examples/batching/main.go) compares serial calls with
+ordinary concurrent calls using a shared handler and prints their elapsed times.
 
 ## Configuration
 
@@ -134,7 +143,7 @@ charges. Use HTTPS remotely and keep credentials out of source control.
 # Default: running local Ollaya with laya:en.
 go run ./examples/decisions
 
-# Compare serial and batched decisions over the same state.
+# Compare serial calls with automatic concurrent batching.
 go run ./examples/batching
 ```
 

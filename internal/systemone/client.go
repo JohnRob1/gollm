@@ -72,6 +72,9 @@ func httpFromEnv() (*httpModel, error) {
 // Call sends one typed System One question and returns its raw answer.
 // Decision packages own their question and answer shapes.
 func Call(ctx context.Context, state string, question any) (json.RawMessage, error) {
+	if batcher, ok := ctx.Value(batcherKey{}).(*Batcher); ok {
+		return batcher.call(ctx, state, question)
+	}
 	answers, err := CallBatch(ctx, state, map[string]any{"answer": question})
 	if err != nil {
 		return nil, err
@@ -96,6 +99,12 @@ func CallBatch(ctx context.Context, state string, questions map[string]any) (map
 	if err != nil {
 		return nil, err
 	}
+
+	return model.callBatch(ctx, state, questions)
+}
+
+// Configuration is captured when a call enters a batch, rather than at flush time.
+func (model *httpModel) callBatch(ctx context.Context, state string, questions map[string]any) (map[string]json.RawMessage, error) {
 
 	body, err := json.Marshal(struct {
 		Model     string         `json:"model"`

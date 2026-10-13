@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"gollm/decision"
@@ -50,19 +51,41 @@ func run() error {
 	var probability decision.Probability
 	var selection decision.ChoiceResult
 	var rating decision.ScoreResult
+	batching := handler.New(time.Millisecond)
+	batchedContext := batching.Context(ctx)
 	started = time.Now()
-	if err := handler.Handle(ctx, state,
-		handler.Noul(&probability, "The customer asks for money back."),
-		handler.Choice(&selection, "Route this request.", options...),
-		handler.Score(&rating, "Rate the urgency.", levels...),
-	); err != nil {
-		return err
+	var group sync.WaitGroup
+	failures := make(chan error, 3)
+	group.Add(3)
+	go func() {
+		defer group.Done()
+		result, err := Noul(batchedContext, state, "The customer asks for money back.")
+		probability = result
+		failures <- err
+	}()
+	go func() {
+		defer group.Done()
+		result, err := Choice(batchedContext, state, "Route this request.", options...)
+		selection = result
+		failures <- err
+	}()
+	go func() {
+		defer group.Done()
+		result, err := Score(batchedContext, state, "Rate the urgency.", levels...)
+		rating = result
+		failures <- err
+	}()
+	group.Wait()
+	for range 3 {
+		if err := <-failures; err != nil {
+			return err
+		}
 	}
 	batchTime := time.Since(started)
 
 	fmt.Printf("Noul\n  Refund probability: %.2f%%\n\n", float64(probability)*100)
 	fmt.Printf("Choice\n  %s\n\n", strings.ReplaceAll(selection.String(), "\n", "\n  "))
 	fmt.Printf("Score\n  %s\n\n", strings.ReplaceAll(rating.String(), "\n", "\n  "))
-	fmt.Printf("Three serial requests: %.2f ms\nOne batched request:   %.2f ms\nMeasured speedup:       %.2fx\n", float64(serialTime)/float64(time.Millisecond), float64(batchTime)/float64(time.Millisecond), float64(serialTime)/float64(batchTime))
+	fmt.Printf("Three serial requests: %.2f ms\nConcurrent handler:    %.2f ms\nMeasured speedup:       %.2fx\n", float64(serialTime)/float64(time.Millisecond), float64(batchTime)/float64(time.Millisecond), float64(serialTime)/float64(batchTime))
 	return nil
 }
