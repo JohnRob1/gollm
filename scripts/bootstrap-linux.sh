@@ -115,18 +115,7 @@ start_ollama() {
 }
 
 start_ollaya() {
-    if runtime_is_ready "$decision_url"; then
-        return
-    fi
-
-    if [ "$decision_url" != "http://127.0.0.1:11435" ]; then
-        fail "Start your configured Ollaya endpoint before installing models."
-    fi
-
-    printf 'Starting Ollaya...\n'
-    OLLAYA_HOST=127.0.0.1:11435 nohup ollaya serve </dev/null \
-        >"$state_dir/ollaya.log" 2>&1 &
-    printf '%s\n' "$!" >"$state_dir/ollaya.pid"
+    sh scripts/start-ollaya.sh
 }
 
 wait_for_runtime() {

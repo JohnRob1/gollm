@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
@@ -141,6 +143,9 @@ func (model *httpModel) evaluate(ctx context.Context, body []byte) ([]byte, erro
 	request.Header = model.headers.Clone()
 	response, err := model.client.Do(request)
 	if err != nil {
+		if errors.Is(err, syscall.ECONNREFUSED) && model.endpoint == "http://127.0.0.1:11435/v1/systemone" {
+			return nil, fmt.Errorf("local Ollaya is not running; start it with 'ollaya serve' or 'sh scripts/start-ollaya.sh': %w", err)
+		}
 		return nil, err
 	}
 	defer response.Body.Close()

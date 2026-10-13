@@ -1,4 +1,4 @@
-package batch_test
+package handler_test
 
 import (
 	"context"
@@ -8,12 +8,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"gollm/decision"
-	"gollm/decision/batch"
+	"gollm/decision/handler"
 )
 
 func server(test *testing.T, handler http.HandlerFunc) {
@@ -51,15 +52,15 @@ func TestMixedBatchSnapshotsInputsAndDecodesByID(test *testing.T) {
 	var probability decision.Probability
 	var selection decision.ChoiceResult
 	var rating decision.ScoreResult
-	var requests batch.Batch
+	var requests []handler.Request
 	options := []decision.Option{{Label: "z", Description: "last"}, {Label: "a", Description: "first"}}
 	levels := []string{"low", "medium", "high"}
-	requests.Noul(&probability, "refund")
-	requests.Choice(&selection, "route", options...)
-	requests.Score(&rating, "urgency", levels...)
+	requests = append(requests, handler.Noul(&probability, "refund"))
+	requests = append(requests, handler.Choice(&selection, "route", options...))
+	requests = append(requests, handler.Score(&rating, "urgency", levels...))
 	options[0].Label = "mutated"
 	levels[0] = "mutated"
-	if err := requests.Run(context.Background(), "shared state"); err != nil {
+	if err := handler.Handle(context.Background(), "shared state", requests...); err != nil {
 		test.Fatal(err)
 	}
 	if calls.Load() != 1 || probability != .75 || selection.Selected != "a" || selection.Probabilities[0].Label != "z" || selection.Confidence != 0 || rating.Value != 1 || rating.Levels[0] != "low" {
@@ -70,49 +71,42 @@ func TestMixedBatchSnapshotsInputsAndDecodesByID(test *testing.T) {
 func TestInvalidBatchDoesNotSendHTTP(test *testing.T) {
 	var calls atomic.Int32
 	server(test, func(writer http.ResponseWriter, request *http.Request) { calls.Add(1) })
+	var probability decision.Probability
+	var selection decision.ChoiceResult
+	var rating decision.ScoreResult
+	tooMany := make([]handler.Request, 257)
+	for index := range tooMany {
+		tooMany[index] = handler.Noul(&probability, "refund")
+	}
 	for _, testCase := range []struct {
-		name      string
-		configure func(*batch.Batch)
+		name     string
+		requests []handler.Request
 	}{
-		{"empty", func(*batch.Batch) {}},
-		{"nil noul destination", func(requests *batch.Batch) { requests.Noul(nil, "refund") }},
-		{"nil choice destination", func(requests *batch.Batch) {
-			requests.Choice(nil, "route", decision.Option{Label: "a"}, decision.Option{Label: "b"})
-		}},
-		{"nil score destination", func(requests *batch.Batch) { requests.Score(nil, "rate", "low", "high") }},
-		{"invalid statement", func(requests *batch.Batch) {
-			var probability decision.Probability
-			requests.Noul(&probability, string([]byte{255}))
-		}},
-		{"duplicate choice labels", func(requests *batch.Batch) {
-			var selection decision.ChoiceResult
-			requests.Choice(&selection, "route", decision.Option{Label: "a"}, decision.Option{Label: "a"})
-		}},
-		{"invalid score levels", func(requests *batch.Batch) { var rating decision.ScoreResult; requests.Score(&rating, "rate", "only") }},
-		{"too many", func(requests *batch.Batch) {
-			for range 257 {
-				var probability decision.Probability
-				requests.Noul(&probability, "refund")
-			}
-		}},
+		{"empty", nil},
+		{"zero request", []handler.Request{{}}},
+		{"nil noul destination", []handler.Request{handler.Noul(nil, "refund")}},
+		{"nil choice destination", []handler.Request{handler.Choice(nil, "route", decision.Option{Label: "a"}, decision.Option{Label: "b"})}},
+		{"nil score destination", []handler.Request{handler.Score(nil, "rate", "low", "high")}},
+		{"invalid statement", []handler.Request{handler.Noul(&probability, string([]byte{255}))}},
+		{"duplicate labels", []handler.Request{handler.Choice(&selection, "route", decision.Option{Label: "a"}, decision.Option{Label: "a"})}},
+		{"invalid levels", []handler.Request{handler.Score(&rating, "rate", "only")}},
+		{"too many", tooMany},
 	} {
 		test.Run(testCase.name, func(test *testing.T) {
-			var requests batch.Batch
-			testCase.configure(&requests)
-			if err := requests.Run(context.Background(), "state"); err == nil {
+			if err := handler.Handle(context.Background(), "state", testCase.requests...); err == nil {
 				test.Fatal("accepted invalid batch")
 			}
 		})
 	}
-	var probability decision.Probability
-	var requests batch.Batch
-	requests.Noul(&probability, "refund")
-	if err := requests.Run(context.Background(), string([]byte{255})); err == nil {
+
+	var requests []handler.Request
+	requests = append(requests, handler.Noul(&probability, "refund"))
+	if err := handler.Handle(context.Background(), string([]byte{255}), requests...); err == nil {
 		test.Fatal("accepted invalid state")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := requests.Run(ctx, "state"); !errors.Is(err, context.Canceled) {
+	if err := handler.Handle(ctx, "state", requests...); !errors.Is(err, context.Canceled) {
 		test.Fatal(err)
 	}
 	if calls.Load() != 0 {
@@ -134,10 +128,10 @@ func TestMalformedResponseDoesNotUpdateAnyDestination(test *testing.T) {
 		test.Run(response, func(test *testing.T) {
 			server(test, func(writer http.ResponseWriter, request *http.Request) { io.WriteString(writer, response) })
 			first, second := decision.Probability(.1), decision.Probability(.2)
-			var requests batch.Batch
-			requests.Noul(&first, "first")
-			requests.Noul(&second, "second")
-			if err := requests.Run(context.Background(), "state"); err == nil {
+			var requests []handler.Request
+			requests = append(requests, handler.Noul(&first, "first"))
+			requests = append(requests, handler.Noul(&second, "second"))
+			if err := handler.Handle(context.Background(), "state", requests...); err == nil {
 				test.Fatal("accepted malformed response")
 			}
 			if first != .1 || second != .2 {
@@ -169,12 +163,12 @@ func TestBatchLimitAndReuse(test *testing.T) {
 		json.NewEncoder(writer).Encode(map[string]any{"answers": answers})
 	})
 	results := make([]decision.Probability, 256)
-	var requests batch.Batch
+	var requests []handler.Request
 	for index := range results {
-		requests.Noul(&results[index], "refund")
+		requests = append(requests, handler.Noul(&results[index], "refund"))
 	}
 	for _, state := range []string{"first", "second"} {
-		if err := requests.Run(context.Background(), state); err != nil {
+		if err := handler.Handle(context.Background(), state, requests...); err != nil {
 			test.Fatal(err)
 		}
 		expected := decision.Probability(.25)
@@ -202,10 +196,10 @@ func TestBatchCancellation(test *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	probability := decision.Probability(.1)
-	var requests batch.Batch
-	requests.Noul(&probability, "refund")
+	var requests []handler.Request
+	requests = append(requests, handler.Noul(&probability, "refund"))
 	done := make(chan error, 1)
-	go func() { done <- requests.Run(ctx, "state") }()
+	go func() { done <- handler.Handle(ctx, "state", requests...) }()
 	select {
 	case <-started:
 	case <-ctx.Done():
@@ -231,11 +225,37 @@ func TestBatchHTTPError(test *testing.T) {
 		io.WriteString(writer, "sensitive input")
 	})
 	var probability decision.Probability
-	var requests batch.Batch
-	requests.Noul(&probability, "refund")
-	err := requests.Run(context.Background(), "state")
+	var requests []handler.Request
+	requests = append(requests, handler.Noul(&probability, "refund"))
+	err := handler.Handle(context.Background(), "state", requests...)
 	var status *decision.HTTPError
 	if !errors.As(err, &status) || status.StatusCode != 503 || strings.Contains(err.Error(), "sensitive") {
 		test.Fatalf("incorrect HTTP error: %v", err)
+	}
+}
+
+func TestConcurrentHandlerCallsUseIndependentResults(test *testing.T) {
+	var calls atomic.Int32
+	server(test, func(writer http.ResponseWriter, request *http.Request) {
+		calls.Add(1)
+		io.WriteString(writer, `{"answers":{"000":{"type":"noul","noul":0.75}}}`)
+	})
+	var group sync.WaitGroup
+	for range 8 {
+		group.Add(1)
+		go func() {
+			defer group.Done()
+			var probability decision.Probability
+			if err := handler.Handle(context.Background(), "state", handler.Noul(&probability, "refund")); err != nil {
+				test.Error(err)
+			}
+			if probability != .75 {
+				test.Errorf("incorrect independent result: %v", probability)
+			}
+		}()
+	}
+	group.Wait()
+	if calls.Load() != 8 {
+		test.Fatalf("incorrect request count: %d", calls.Load())
 	}
 }

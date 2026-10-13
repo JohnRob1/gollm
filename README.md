@@ -72,38 +72,36 @@ probabilities stay in the caller's order.
 
 ## Batch independent decisions
 
-Use `gollm/decision/batch` to evaluate multiple questions about **one shared state**
-in one HTTP request. Register typed result destinations, then call `Run`:
+Use `gollm/decision/handler` to execute independent decisions about **one shared state**
+in one HTTP request. Pass typed requests to `handler.Handle`:
 
 ```go
 var probability decision.Probability
 var selection decision.ChoiceResult
 var rating decision.ScoreResult
-var requests batch.Batch
-
-requests.Noul(&probability, "The customer asks for money back.")
-requests.Choice(&selection, "Route this request.",
-    decision.Option{Label: "billing", Description: "Payments and refunds"},
-    decision.Option{Label: "technical", Description: "Product troubleshooting"},
-)
-requests.Score(&rating, "Rate the urgency.", "low", "medium", "high")
-
-if err := requests.Run(ctx, "I was charged twice. Please refund me."); err != nil {
+if err := handler.Handle(ctx, "I was charged twice. Please refund me.",
+    handler.Noul(&probability, "The customer asks for money back."),
+    handler.Choice(&selection, "Route this request.",
+        decision.Option{Label: "billing", Description: "Payments and refunds"},
+        decision.Option{Label: "technical", Description: "Product troubleshooting"},
+    ),
+    handler.Score(&rating, "Rate the urgency.", "low", "medium", "high"),
+); err != nil {
     return err
 }
 // All three results are now populated.
 ```
 
-Import `"gollm/decision/batch"` alongside `context` and `gollm/decision`.
-The zero-value batch is ready to use. It accepts 1–256 decisions; input validation
-and nil-destination errors are returned by `Run` before any HTTP request. Inputs
-are copied when registered. Destinations remain unchanged if any answer is missing
-or invalid, the request fails, or cancellation is observed before results are written.
-Batch results use the same rounding, selection, and confidence rules as single calls.
+Import `"gollm/decision/handler"` alongside `context` and `gollm/decision`.
+The handler accepts 1–256 decisions. Request constructors copy inputs and do not
+send HTTP requests. `Handle` validates the whole group, sends once, and populates
+all destinations only after every answer validates. Invalid input and nil
+result destinations fail before sending. Failed requests and invalid answers
+leave destinations unchanged. Single calls and the handler share the same codecs.
 
-A batch may be reused with another state by calling `Run` again. Use a separate
-batch and result destinations for concurrent runs. Register only independent
-decisions: if a later question needs an earlier answer, use another request.
+Requests may be reused by passing them to `Handle` again with another state.
+Use distinct destinations for concurrent calls. Pass only independent decisions:
+if a later request needs an earlier result, make another handler call.
 Model context and option limits still apply; combining questions with different
 states requires a different batching protocol. Speedup depends on question count,
 input lengths, model, and hardware.
@@ -149,7 +147,7 @@ go test -race ./...
 go vet ./...
 go test -race -count=20 ./...
 CGO_ENABLED=0 go test ./...
-sh -n scripts/bootstrap-linux.sh scripts/setup-models.sh scripts/doctor.sh
+sh -n scripts/*.sh
 git diff --check
 ```
 
@@ -167,6 +165,17 @@ sh scripts/setup-models.sh
 # Read-only checks of local tools and servers.
 sh scripts/doctor.sh
 ```
+
+After a reboot, restart the installed decision server without downloading anything:
+
+```sh
+sh scripts/start-ollaya.sh
+go run ./examples/batching
+```
+
+The restart script reuses a responding server and records logs in
+`~/.local/share/gollm/ollaya.log`. `connection refused` at port 11435 means the
+server is not listening; starting it is required before making decisions.
 
 The installer installs Go, Ollama, Ollaya, Qwen3 0.6B, and Laya English under
 `~/.local` on Linux x86_64/glibc 2.38+, without sudo or system services.

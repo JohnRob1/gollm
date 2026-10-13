@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"gollm/decision"
-	"gollm/decision/batch"
 	. "gollm/decision/choice"
+	"gollm/decision/handler"
 	. "gollm/decision/noul"
 	. "gollm/decision/score"
 )
@@ -50,12 +50,12 @@ func run() error {
 	var probability decision.Probability
 	var selection decision.ChoiceResult
 	var rating decision.ScoreResult
-	var requests batch.Batch
-	requests.Noul(&probability, "The customer asks for money back.")
-	requests.Choice(&selection, "Route this request.", options...)
-	requests.Score(&rating, "Rate the urgency.", levels...)
 	started = time.Now()
-	if err := requests.Run(ctx, state); err != nil {
+	if err := handler.Handle(ctx, state,
+		handler.Noul(&probability, "The customer asks for money back."),
+		handler.Choice(&selection, "Route this request.", options...),
+		handler.Score(&rating, "Rate the urgency.", levels...),
+	); err != nil {
 		return err
 	}
 	batchTime := time.Since(started)
