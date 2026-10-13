@@ -48,8 +48,9 @@ For a complete runnable example, see [`examples/decisions/main.go`](examples/dec
 | `Score(ctx, state, instructions, levels...)` | `decision.ScoreResult`: expected zero-based level, confidence, levels and probabilities |
 | `Noul(ctx, state, statement)` | `decision.Probability`: probability the statement is true, **not a boolean** |
 
-Each decision package owns its System One encoding and result interpretation. Shared HTTP
-transport and probability validation live in `internal/systemone`. This iteration
+Each primitive delegates to a type-specific codec in `internal/choice`,
+`internal/score`, or `internal/noul`. Single calls and batches share those codecs.
+HTTP transport and probability validation live in `internal/systemone`. This iteration
 supports System One trained models only.
 
 Calls block until the HTTP response or an error. Use ordinary Go goroutines for
@@ -68,6 +69,47 @@ is the probability-weighted average of those positions: probabilities
 `[0.2, 0.3, 0.5]` produce `0*0.2 + 1*0.3 + 2*0.5 = 1.3`. The value can be
 fractional and ranges from `0` to `len(levels)-1`. The result's levels and
 probabilities stay in the caller's order.
+
+## Batch independent decisions
+
+Use `gollm/decision/batch` to evaluate multiple questions about **one shared state**
+in one HTTP request. Register typed result destinations, then call `Run`:
+
+```go
+var probability decision.Probability
+var selection decision.ChoiceResult
+var rating decision.ScoreResult
+var requests batch.Batch
+
+requests.Noul(&probability, "The customer asks for money back.")
+requests.Choice(&selection, "Route this request.",
+    decision.Option{Label: "billing", Description: "Payments and refunds"},
+    decision.Option{Label: "technical", Description: "Product troubleshooting"},
+)
+requests.Score(&rating, "Rate the urgency.", "low", "medium", "high")
+
+if err := requests.Run(ctx, "I was charged twice. Please refund me."); err != nil {
+    return err
+}
+// All three results are now populated.
+```
+
+Import `"gollm/decision/batch"` alongside `context` and `gollm/decision`.
+The zero-value batch is ready to use. It accepts 1–256 decisions; input validation
+and nil-destination errors are returned by `Run` before any HTTP request. Inputs
+are copied when registered. Destinations remain unchanged if any answer is missing
+or invalid, the request fails, or cancellation is observed before results are written.
+Batch results use the same rounding, selection, and confidence rules as single calls.
+
+A batch may be reused with another state by calling `Run` again. Use a separate
+batch and result destinations for concurrent runs. Register only independent
+decisions: if a later question needs an earlier answer, use another request.
+Model context and option limits still apply; combining questions with different
+states requires a different batching protocol. Speedup depends on question count,
+input lengths, model, and hardware.
+
+[`examples/batching/main.go`](examples/batching/main.go) compares three serial calls
+with one mixed batch and prints their elapsed times.
 
 ## Configuration
 
@@ -93,6 +135,9 @@ charges. Use HTTPS remotely and keep credentials out of source control.
 ```sh
 # Default: running local Ollaya with laya:en.
 go run ./examples/decisions
+
+# Compare serial and batched decisions over the same state.
+go run ./examples/batching
 ```
 
 ## Test and check

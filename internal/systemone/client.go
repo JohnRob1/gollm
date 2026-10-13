@@ -70,8 +70,20 @@ func httpFromEnv() (*httpModel, error) {
 // Call sends one typed System One question and returns its raw answer.
 // Decision packages own their question and answer shapes.
 func Call(ctx context.Context, state string, question any) (json.RawMessage, error) {
+	answers, err := CallBatch(ctx, state, map[string]any{"answer": question})
+	if err != nil {
+		return nil, err
+	}
+	return answers["answer"], nil
+}
+
+// CallBatch sends all questions in one request and requires an answer for each.
+func CallBatch(ctx context.Context, state string, questions map[string]any) (map[string]json.RawMessage, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
+	}
+	if len(questions) == 0 || len(questions) > 256 {
+		return nil, fmt.Errorf("batch requires between 1 and 256 decisions")
 	}
 
 	if err := ValidateText(state); err != nil {
@@ -87,7 +99,7 @@ func Call(ctx context.Context, state string, question any) (json.RawMessage, err
 		Model     string         `json:"model"`
 		State     string         `json:"state"`
 		Questions map[string]any `json:"questions"`
-	}{model.model, state, map[string]any{"answer": question}})
+	}{model.model, state, questions})
 	if err != nil {
 		return nil, err
 	}
@@ -107,12 +119,17 @@ func Call(ctx context.Context, state string, question any) (json.RawMessage, err
 		return nil, fmt.Errorf("invalid System One JSON: %w", err)
 	}
 
-	answer, exists := response.Answers["answer"]
-	if !exists || string(answer) == "null" {
-		return nil, fmt.Errorf("missing System One answer")
+	if len(response.Answers) != len(questions) {
+		return nil, fmt.Errorf("invalid System One answer count")
+	}
+	for id := range questions {
+		answer, exists := response.Answers[id]
+		if !exists || string(answer) == "null" {
+			return nil, fmt.Errorf("missing System One answer: %s", id)
+		}
 	}
 
-	return answer, nil
+	return response.Answers, nil
 }
 
 func (model *httpModel) evaluate(ctx context.Context, body []byte) ([]byte, error) {
