@@ -1,6 +1,5 @@
-// Package decision contains the shared input, result, and HTTP error types for
-// the choice, score, and noul packages. Decisions use local Laya by default.
-package decision
+// Package types contains the input, result, and HTTP error types for decisions.
+package types
 
 import (
 	"fmt"

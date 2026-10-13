@@ -2,7 +2,7 @@
 
 Small, typed Go calls for **Choice**, **Score**, and **Noul**, using HTTP only.
 Go 1.24+ and the standard library are all you need. No compiler/DSL, native bridge,
-model loader, worker pool, queue, or shutdown lifecycle.
+model loader, worker pool, or shutdown lifecycle.
 
 ## Use
 
@@ -11,18 +11,16 @@ Local **Laya English** is the default. Start Ollaya with `laya:en` available, th
 ```go
 import (
     "context"
-    "gollm/decision"
-    . "gollm/decision/choice"
-    . "gollm/decision/score"
-    . "gollm/decision/noul"
+    . "gollm/decision"
+    "gollm/decision/types"
 )
 
 ctx := context.Background()
 probability, err := Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
 
 selection, err := Choice(ctx, "Please refund my payment.", "Route this request.",
-    decision.Option{Label: "billing", Description: "Payments and refunds"},
-    decision.Option{Label: "technical", Description: "Product troubleshooting"},
+    types.Option{Label: "billing", Description: "Payments and refunds"},
+    types.Option{Label: "technical", Description: "Product troubleshooting"},
 )
 
 rating, err := Score(ctx, "Please refund my payment.", "Rate the urgency.",
@@ -34,22 +32,23 @@ Decision results implement `fmt.Stringer`: use `fmt.Println(result)` or
 `result.String()` for aligned Choice/Score summaries with probabilities shown as
 percentages. The example also reports the elapsed time of each call in milliseconds.
 
-Each primitive package exports only its named function. Dot imports allow
-`Noul(...)`, `Choice(...)`, and `Score(...)` directly; shared types such as
-`decision.Option` live in `gollm/decision`. Ordinary imports also work with
-`noul.Noul(...)`, `choice.Choice(...)`, and `score.Score(...)`.
+`gollm/decision` exports only `Noul`, `Choice`, and `Score`. A dot import makes
+these calls available directly. Input and result types live in
+`gollm/decision/types`. Every call is managed by the internal batching process;
+there is no handler setup, registration, or special context required.
 
 Here `ctx` is a `context.Context`; check each returned `err` before using its result.
 For a complete runnable example, see [`examples/decisions/main.go`](examples/decisions/main.go).
 
 | Call | Result |
 |---|---|
-| `Choice(ctx, state, instructions, options...)` | `decision.ChoiceResult`: selected label, confidence, ordered probabilities |
-| `Score(ctx, state, instructions, levels...)` | `decision.ScoreResult`: expected zero-based level, confidence, levels and probabilities |
-| `Noul(ctx, state, statement)` | `decision.Probability`: probability the statement is true, **not a boolean** |
+| `Choice(ctx, state, instructions, options...)` | `types.ChoiceResult`: selected label, confidence, ordered probabilities |
+| `Score(ctx, state, instructions, levels...)` | `types.ScoreResult`: expected zero-based level, confidence, levels and probabilities |
+| `Noul(ctx, state, statement)` | `types.Probability`: probability the statement is true, **not a boolean** |
 
-Each decision package owns its System One encoding and result interpretation. Shared HTTP
-transport and probability validation live in `internal/systemone`. This iteration
+Each function delegates to a type-specific codec in `internal/choice`,
+`internal/score`, or `internal/noul`. Single calls and batches share those codecs.
+HTTP transport and probability validation live in `internal/systemone`. This iteration
 supports System One trained models only.
 
 Calls block until the HTTP response or an error. Use ordinary Go goroutines for
@@ -63,11 +62,33 @@ guarantee. System One's four-decimal distributions are normalized within their
 rounding bound, and a server-selected label is preserved when rounded values tie.
 
 Score levels describe a scale from lowest to highest, with equal spacing. For
-`"low", "medium", "high"`, the positions are `0`, `1`, and `2`. `decision.ScoreResult.Value`
+`"low", "medium", "high"`, the positions are `0`, `1`, and `2`. `types.ScoreResult.Value`
 is the probability-weighted average of those positions: probabilities
 `[0.2, 0.3, 0.5]` produce `0*0.2 + 1*0.3 + 2*0.5 = 1.3`. The value can be
 fractional and ranges from `0` to `len(levels)-1`. The result's levels and
 probabilities stay in the caller's order.
+
+## Automatic batching
+
+Use the same three functions in ordinary Go goroutines. Compatible overlapping
+calls are automatically collected for up to 1 ms and sent together, with at most
+256 decisions per request. Only calls with identical state, endpoint, model,
+and credentials share a request. Configuration is captured at call entry.
+
+Each call remains synchronous and returns its own typed result or error. Each
+caller retains its context deadline: canceling one caller does not cancel others,
+and canceling all callers cancels the shared HTTP request. Calls canceled while
+waiting are omitted when possible. Invalid input fails before entering a batch.
+Timers run only while calls are pending; there is no initialization or shutdown.
+
+Sequential calls cannot be combined because each waits for its result. Dependent
+decisions still run in separate rounds. Different states require separate requests
+with the current protocol, and model context and option limits still apply.
+The collection window adds a small amount of latency to isolated calls. Speedup
+depends on input length, concurrency, model, and hardware.
+
+[`examples/batching/main.go`](examples/batching/main.go) compares serial calls with
+the same functions called concurrently, without any batching-specific setup.
 
 ## Configuration
 
@@ -93,6 +114,9 @@ charges. Use HTTPS remotely and keep credentials out of source control.
 ```sh
 # Default: running local Ollaya with laya:en.
 go run ./examples/decisions
+
+# Compare serial calls with automatic concurrent batching.
+go run ./examples/batching
 ```
 
 ## Test and check
@@ -104,7 +128,7 @@ go test -race ./...
 go vet ./...
 go test -race -count=20 ./...
 CGO_ENABLED=0 go test ./...
-sh -n scripts/bootstrap-linux.sh scripts/setup-models.sh scripts/doctor.sh
+sh -n scripts/*.sh
 git diff --check
 ```
 
@@ -122,6 +146,17 @@ sh scripts/setup-models.sh
 # Read-only checks of local tools and servers.
 sh scripts/doctor.sh
 ```
+
+After a reboot, restart the installed decision server without downloading anything:
+
+```sh
+sh scripts/start-ollaya.sh
+go run ./examples/batching
+```
+
+The restart script reuses a responding server and records logs in
+`~/.local/share/gollm/ollaya.log`. `connection refused` at port 11435 means the
+server is not listening; starting it is required before making decisions.
 
 The installer installs Go, Ollama, Ollaya, Qwen3 0.6B, and Laya English under
 `~/.local` on Linux x86_64/glibc 2.38+, without sudo or system services.

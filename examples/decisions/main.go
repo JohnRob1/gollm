@@ -8,10 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"gollm/decision"
-	. "gollm/decision/choice"
-	. "gollm/decision/noul"
-	. "gollm/decision/score"
+	. "gollm/decision"
+	"gollm/decision/types"
 )
 
 func main() {
@@ -34,9 +32,9 @@ func run() error {
 
 	started = time.Now()
 	selection, err := Choice(ctx, "var charge := ", "assign the correct variable",
-		decision.Option{Label: "product.listing", Description: ""},
-		decision.Option{Label: "product.pricing", Description: ""},
-		decision.Option{Label: "product", Description: ""},
+		types.Option{Label: "product.listing", Description: ""},
+		types.Option{Label: "product.pricing", Description: ""},
+		types.Option{Label: "product", Description: ""},
 	)
 	responseTime = time.Since(started)
 	if err != nil {

@@ -5,16 +5,18 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 	"unicode/utf8"
 
-	"gollm/decision"
+	"gollm/decision/types"
 )
 
 type httpModel struct {
@@ -67,27 +69,20 @@ func httpFromEnv() (*httpModel, error) {
 	return model, nil
 }
 
-// Call sends one typed System One question and returns its raw answer.
-// Decision packages own their question and answer shapes.
+var managedCalls = NewBatcher(time.Millisecond)
+
+// Call submits a typed decision to the shared internal batching manager.
 func Call(ctx context.Context, state string, question any) (json.RawMessage, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
+	return managedCalls.call(ctx, state, question)
+}
 
-	if err := ValidateText(state); err != nil {
-		return nil, err
-	}
-
-	model, err := httpFromEnv()
-	if err != nil {
-		return nil, err
-	}
-
+// Configuration is captured when a call enters a batch, rather than at flush time.
+func (model *httpModel) callBatch(ctx context.Context, state string, questions map[string]any) (map[string]json.RawMessage, error) {
 	body, err := json.Marshal(struct {
 		Model     string         `json:"model"`
 		State     string         `json:"state"`
 		Questions map[string]any `json:"questions"`
-	}{model.model, state, map[string]any{"answer": question}})
+	}{model.model, state, questions})
 	if err != nil {
 		return nil, err
 	}
@@ -107,12 +102,17 @@ func Call(ctx context.Context, state string, question any) (json.RawMessage, err
 		return nil, fmt.Errorf("invalid System One JSON: %w", err)
 	}
 
-	answer, exists := response.Answers["answer"]
-	if !exists || string(answer) == "null" {
-		return nil, fmt.Errorf("missing System One answer")
+	if len(response.Answers) != len(questions) {
+		return nil, fmt.Errorf("invalid System One answer count")
+	}
+	for id := range questions {
+		answer, exists := response.Answers[id]
+		if !exists || string(answer) == "null" {
+			return nil, fmt.Errorf("missing System One answer: %s", id)
+		}
 	}
 
-	return answer, nil
+	return response.Answers, nil
 }
 
 func (model *httpModel) evaluate(ctx context.Context, body []byte) ([]byte, error) {
@@ -124,11 +124,14 @@ func (model *httpModel) evaluate(ctx context.Context, body []byte) ([]byte, erro
 	request.Header = model.headers.Clone()
 	response, err := model.client.Do(request)
 	if err != nil {
+		if errors.Is(err, syscall.ECONNREFUSED) && model.endpoint == "http://127.0.0.1:11435/v1/systemone" {
+			return nil, fmt.Errorf("local Ollaya is not running; start it with 'ollaya serve' or 'sh scripts/start-ollaya.sh': %w", err)
+		}
 		return nil, err
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, &decision.HTTPError{StatusCode: response.StatusCode}
+		return nil, &types.HTTPError{StatusCode: response.StatusCode}
 	}
 
 	const limit = 4 << 20
