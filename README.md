@@ -2,7 +2,7 @@
 
 Small, typed Go calls for **Choice**, **Score**, and **Noul**, using HTTP only.
 Go 1.24+ and the standard library are all you need. No compiler/DSL, native bridge,
-model loader, worker pool, queue, or shutdown lifecycle.
+model loader, worker pool, or shutdown lifecycle.
 
 ## Use
 
@@ -11,18 +11,16 @@ Local **Laya English** is the default. Start Ollaya with `laya:en` available, th
 ```go
 import (
     "context"
-    "gollm/decision"
-    . "gollm/decision/choice"
-    . "gollm/decision/score"
-    . "gollm/decision/noul"
+    . "gollm/decision"
+    "gollm/decision/types"
 )
 
 ctx := context.Background()
 probability, err := Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
 
 selection, err := Choice(ctx, "Please refund my payment.", "Route this request.",
-    decision.Option{Label: "billing", Description: "Payments and refunds"},
-    decision.Option{Label: "technical", Description: "Product troubleshooting"},
+    types.Option{Label: "billing", Description: "Payments and refunds"},
+    types.Option{Label: "technical", Description: "Product troubleshooting"},
 )
 
 rating, err := Score(ctx, "Please refund my payment.", "Rate the urgency.",
@@ -34,21 +32,21 @@ Decision results implement `fmt.Stringer`: use `fmt.Println(result)` or
 `result.String()` for aligned Choice/Score summaries with probabilities shown as
 percentages. The example also reports the elapsed time of each call in milliseconds.
 
-Each primitive package exports only its named function. Dot imports allow
-`Noul(...)`, `Choice(...)`, and `Score(...)` directly; shared types such as
-`decision.Option` live in `gollm/decision`. Ordinary imports also work with
-`noul.Noul(...)`, `choice.Choice(...)`, and `score.Score(...)`.
+`gollm/decision` exports only `Noul`, `Choice`, and `Score`. A dot import makes
+these calls available directly. Input and result types live in
+`gollm/decision/types`. Every call is managed by the internal batching process;
+there is no handler setup, registration, or special context required.
 
 Here `ctx` is a `context.Context`; check each returned `err` before using its result.
 For a complete runnable example, see [`examples/decisions/main.go`](examples/decisions/main.go).
 
 | Call | Result |
 |---|---|
-| `Choice(ctx, state, instructions, options...)` | `decision.ChoiceResult`: selected label, confidence, ordered probabilities |
-| `Score(ctx, state, instructions, levels...)` | `decision.ScoreResult`: expected zero-based level, confidence, levels and probabilities |
-| `Noul(ctx, state, statement)` | `decision.Probability`: probability the statement is true, **not a boolean** |
+| `Choice(ctx, state, instructions, options...)` | `types.ChoiceResult`: selected label, confidence, ordered probabilities |
+| `Score(ctx, state, instructions, levels...)` | `types.ScoreResult`: expected zero-based level, confidence, levels and probabilities |
+| `Noul(ctx, state, statement)` | `types.Probability`: probability the statement is true, **not a boolean** |
 
-Each primitive delegates to a type-specific codec in `internal/choice`,
+Each function delegates to a type-specific codec in `internal/choice`,
 `internal/score`, or `internal/noul`. Single calls and batches share those codecs.
 HTTP transport and probability validation live in `internal/systemone`. This iteration
 supports System One trained models only.
@@ -64,59 +62,33 @@ guarantee. System One's four-decimal distributions are normalized within their
 rounding bound, and a server-selected label is preserved when rounded values tie.
 
 Score levels describe a scale from lowest to highest, with equal spacing. For
-`"low", "medium", "high"`, the positions are `0`, `1`, and `2`. `decision.ScoreResult.Value`
+`"low", "medium", "high"`, the positions are `0`, `1`, and `2`. `types.ScoreResult.Value`
 is the probability-weighted average of those positions: probabilities
 `[0.2, 0.3, 0.5]` produce `0*0.2 + 1*0.3 + 2*0.5 = 1.3`. The value can be
 fractional and ranges from `0` to `len(levels)-1`. The result's levels and
 probabilities stay in the caller's order.
 
-## Automatically batch concurrent calls
+## Automatic batching
 
-Attach a shared handler to the context, then call the existing primitives in
-ordinary Go goroutines:
+Use the same three functions in ordinary Go goroutines. Compatible overlapping
+calls are automatically collected for up to 1 ms and sent together, with at most
+256 decisions per request. Only calls with identical state, endpoint, model,
+and credentials share a request. Configuration is captured at call entry.
 
-```go
-import (
-    "context"
-    "time"
-    "gollm/decision/handler"
-)
+Each call remains synchronous and returns its own typed result or error. Each
+caller retains its context deadline: canceling one caller does not cancel others,
+and canceling all callers cancels the shared HTTP request. Calls canceled while
+waiting are omitted when possible. Invalid input fails before entering a batch.
+Timers run only while calls are pending; there is no initialization or shutdown.
 
-batching := handler.New(time.Millisecond)
-ctx := batching.Context(context.Background())
-
-// Concurrent callers sharing ctx keep their normal typed return values.
-go func() {
-    probability, err := Noul(ctx, state, "The customer asks for money back.")
-    // Use probability after checking err.
-}()
-go func() {
-    selection, err := Choice(ctx, state, "Route this request.", options...)
-    // Use selection after checking err.
-}()
-```
-
-The handler collects calls for the configured window and sends at most 256
-questions per HTTP request. Only calls with identical state, endpoint, model,
-and credentials are grouped. Configuration is captured when each call enters
-rather than when a batch is sent. Separate handler instances collect independently.
-
-Calls remain synchronous: each goroutine receives its own typed result or error.
-Canceling one caller does not cancel other callers in the same request; canceling
-all callers cancels the shared HTTP request. Calls canceled while waiting are
-omitted when possible. Invalid inputs fail before entering a batch. Transport or
-response-shape failures reach affected callers; typed answer decoding remains
-specific to each primitive. Timers exist only while calls are pending.
-
-A longer collection window may form larger batches but adds latency. Sequential
-calls cannot be combined because each waits for its result. Dependent decisions
-still run in separate rounds. Calls without a handler context send immediately.
-Model context and option limits still apply; different states cannot share an
-inference request with the current protocol. Speedup depends on input lengths,
-concurrency, model, and hardware.
+Sequential calls cannot be combined because each waits for its result. Dependent
+decisions still run in separate rounds. Different states require separate requests
+with the current protocol, and model context and option limits still apply.
+The collection window adds a small amount of latency to isolated calls. Speedup
+depends on input length, concurrency, model, and hardware.
 
 [`examples/batching/main.go`](examples/batching/main.go) compares serial calls with
-ordinary concurrent calls using a shared handler and prints their elapsed times.
+the same functions called concurrently, without any batching-specific setup.
 
 ## Configuration
 

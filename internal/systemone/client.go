@@ -16,7 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gollm/decision"
+	"gollm/decision/types"
 )
 
 type httpModel struct {
@@ -69,43 +69,15 @@ func httpFromEnv() (*httpModel, error) {
 	return model, nil
 }
 
-// Call sends one typed System One question and returns its raw answer.
-// Decision packages own their question and answer shapes.
+var managedCalls = NewBatcher(time.Millisecond)
+
+// Call submits a typed decision to the shared internal batching manager.
 func Call(ctx context.Context, state string, question any) (json.RawMessage, error) {
-	if batcher, ok := ctx.Value(batcherKey{}).(*Batcher); ok {
-		return batcher.call(ctx, state, question)
-	}
-	answers, err := CallBatch(ctx, state, map[string]any{"answer": question})
-	if err != nil {
-		return nil, err
-	}
-	return answers["answer"], nil
-}
-
-// CallBatch sends all questions in one request and requires an answer for each.
-func CallBatch(ctx context.Context, state string, questions map[string]any) (map[string]json.RawMessage, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	if len(questions) == 0 || len(questions) > 256 {
-		return nil, fmt.Errorf("batch requires between 1 and 256 decisions")
-	}
-
-	if err := ValidateText(state); err != nil {
-		return nil, err
-	}
-
-	model, err := httpFromEnv()
-	if err != nil {
-		return nil, err
-	}
-
-	return model.callBatch(ctx, state, questions)
+	return managedCalls.call(ctx, state, question)
 }
 
 // Configuration is captured when a call enters a batch, rather than at flush time.
 func (model *httpModel) callBatch(ctx context.Context, state string, questions map[string]any) (map[string]json.RawMessage, error) {
-
 	body, err := json.Marshal(struct {
 		Model     string         `json:"model"`
 		State     string         `json:"state"`
@@ -159,7 +131,7 @@ func (model *httpModel) evaluate(ctx context.Context, body []byte) ([]byte, erro
 	}
 	defer response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return nil, &decision.HTTPError{StatusCode: response.StatusCode}
+		return nil, &types.HTTPError{StatusCode: response.StatusCode}
 	}
 
 	const limit = 4 << 20

@@ -6,18 +6,18 @@ import (
 	"fmt"
 	"slices"
 
-	"gollm/decision"
+	"gollm/decision/types"
 	"gollm/internal/systemone"
 )
 
 // Prepare validates and snapshots a typed decision for either execution path.
-func Prepare(instructions string, options ...decision.Option) (systemone.Operation[decision.ChoiceResult], error) {
-	options = append([]decision.Option(nil), options...)
+func Prepare(instructions string, options ...types.Option) (systemone.Operation[types.ChoiceResult], error) {
+	options = append([]types.Option(nil), options...)
 	if len(options) < 2 {
-		return systemone.Operation[decision.ChoiceResult]{}, fmt.Errorf("choice requires at least two options")
+		return systemone.Operation[types.ChoiceResult]{}, fmt.Errorf("choice requires at least two options")
 	}
 	if err := systemone.ValidateText(instructions); err != nil {
-		return systemone.Operation[decision.ChoiceResult]{}, err
+		return systemone.Operation[types.ChoiceResult]{}, err
 	}
 
 	labels := make([]string, len(options))
@@ -25,10 +25,10 @@ func Prepare(instructions string, options ...decision.Option) (systemone.Operati
 
 	for index, option := range options {
 		if option.Label == "" || seen[option.Label] {
-			return systemone.Operation[decision.ChoiceResult]{}, fmt.Errorf("empty or duplicate choice label: %q", option.Label)
+			return systemone.Operation[types.ChoiceResult]{}, fmt.Errorf("empty or duplicate choice label: %q", option.Label)
 		}
 		if err := systemone.ValidateText(option.Label, option.Description); err != nil {
-			return systemone.Operation[decision.ChoiceResult]{}, err
+			return systemone.Operation[types.ChoiceResult]{}, err
 		}
 		seen[option.Label] = true
 		labels[index] = option.Label
@@ -40,7 +40,7 @@ func Prepare(instructions string, options ...decision.Option) (systemone.Operati
 		Criteria     orderedCriteria `json:"criteria"`
 	}{"choice", instructions, options}
 
-	return systemone.Operation[decision.ChoiceResult]{Question: question, Decode: func(body json.RawMessage) (decision.ChoiceResult, error) {
+	return systemone.Operation[types.ChoiceResult]{Question: question, Decode: func(body json.RawMessage) (types.ChoiceResult, error) {
 		var answer struct {
 			Type          string              `json:"type"`
 			Choice        *string             `json:"choice"`
@@ -48,15 +48,15 @@ func Prepare(instructions string, options ...decision.Option) (systemone.Operati
 		}
 
 		if err := json.Unmarshal(body, &answer); err != nil {
-			return decision.ChoiceResult{}, fmt.Errorf("invalid Choice answer: %w", err)
+			return types.ChoiceResult{}, fmt.Errorf("invalid Choice answer: %w", err)
 		}
 		if answer.Type != "" && answer.Type != "choice" {
-			return decision.ChoiceResult{}, fmt.Errorf("unexpected System One answer type")
+			return types.ChoiceResult{}, fmt.Errorf("unexpected System One answer type")
 		}
 
 		probabilities, err := systemone.Distribution(answer.Probabilities, labels)
 		if err != nil {
-			return decision.ChoiceResult{}, err
+			return types.ChoiceResult{}, err
 		}
 
 		bestIndex := 0
@@ -66,17 +66,17 @@ func Prepare(instructions string, options ...decision.Option) (systemone.Operati
 			}
 		}
 
-		result := decision.ChoiceResult{Selected: labels[bestIndex], Confidence: decision.Probability(systemone.Confidence(probabilities))}
+		result := types.ChoiceResult{Selected: labels[bestIndex], Confidence: types.Probability(systemone.Confidence(probabilities))}
 		if answer.Choice != nil {
 			if !slices.Contains(labels, *answer.Choice) {
-				return decision.ChoiceResult{}, fmt.Errorf("invalid selected choice label")
+				return types.ChoiceResult{}, fmt.Errorf("invalid selected choice label")
 			}
 			result.Selected = *answer.Choice
 		}
 
 		for index, probability := range probabilities {
-			result.Probabilities = append(result.Probabilities, decision.OptionProbability{
-				Label: labels[index], Probability: decision.Probability(probability),
+			result.Probabilities = append(result.Probabilities, types.OptionProbability{
+				Label: labels[index], Probability: types.Probability(probability),
 			})
 		}
 		return result, nil
@@ -84,7 +84,7 @@ func Prepare(instructions string, options ...decision.Option) (systemone.Operati
 }
 
 // Preserve insertion order for servers that use it to encode choice markers.
-type orderedCriteria []decision.Option
+type orderedCriteria []types.Option
 
 func (options orderedCriteria) MarshalJSON() ([]byte, error) {
 	body := []byte{'{'}

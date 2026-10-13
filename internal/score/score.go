@@ -6,21 +6,21 @@ import (
 	"fmt"
 	"strconv"
 
-	"gollm/decision"
+	"gollm/decision/types"
 	"gollm/internal/systemone"
 )
 
 // Prepare validates and snapshots a typed decision for either execution path.
-func Prepare(instructions string, levels ...string) (systemone.Operation[decision.ScoreResult], error) {
+func Prepare(instructions string, levels ...string) (systemone.Operation[types.ScoreResult], error) {
 	levels = append([]string(nil), levels...)
 	if len(levels) < 2 {
-		return systemone.Operation[decision.ScoreResult]{}, fmt.Errorf("score requires at least two ordered levels")
+		return systemone.Operation[types.ScoreResult]{}, fmt.Errorf("score requires at least two ordered levels")
 	}
 	if err := systemone.ValidateText(instructions); err != nil {
-		return systemone.Operation[decision.ScoreResult]{}, err
+		return systemone.Operation[types.ScoreResult]{}, err
 	}
 	if err := systemone.ValidateText(levels...); err != nil {
-		return systemone.Operation[decision.ScoreResult]{}, err
+		return systemone.Operation[types.ScoreResult]{}, err
 	}
 
 	question := struct {
@@ -28,16 +28,16 @@ func Prepare(instructions string, levels ...string) (systemone.Operation[decisio
 		Instructions string   `json:"instructions"`
 		Criteria     []string `json:"criteria"`
 	}{"score", instructions, levels}
-	return systemone.Operation[decision.ScoreResult]{Question: question, Decode: func(body json.RawMessage) (decision.ScoreResult, error) {
+	return systemone.Operation[types.ScoreResult]{Question: question, Decode: func(body json.RawMessage) (types.ScoreResult, error) {
 		var answer struct {
 			Type          string              `json:"type"`
 			Probabilities map[string]*float64 `json:"probabilities"`
 		}
 		if err := json.Unmarshal(body, &answer); err != nil {
-			return decision.ScoreResult{}, fmt.Errorf("invalid Score answer: %w", err)
+			return types.ScoreResult{}, fmt.Errorf("invalid Score answer: %w", err)
 		}
 		if answer.Type != "" && answer.Type != "score" {
-			return decision.ScoreResult{}, fmt.Errorf("unexpected System One answer type")
+			return types.ScoreResult{}, fmt.Errorf("unexpected System One answer type")
 		}
 
 		labels := make([]string, len(levels))
@@ -47,13 +47,13 @@ func Prepare(instructions string, levels ...string) (systemone.Operation[decisio
 
 		probabilities, err := systemone.Distribution(answer.Probabilities, labels)
 		if err != nil {
-			return decision.ScoreResult{}, err
+			return types.ScoreResult{}, err
 		}
 
-		result := decision.ScoreResult{Confidence: decision.Probability(systemone.Confidence(probabilities)), Levels: append([]string(nil), levels...)}
+		result := types.ScoreResult{Confidence: types.Probability(systemone.Confidence(probabilities)), Levels: append([]string(nil), levels...)}
 		for index, probability := range probabilities {
 			result.Value += float64(index) * probability
-			result.Probabilities = append(result.Probabilities, decision.Probability(probability))
+			result.Probabilities = append(result.Probabilities, types.Probability(probability))
 		}
 
 		return result, nil

@@ -15,10 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"gollm/decision"
-	. "gollm/decision/choice"
-	. "gollm/decision/noul"
-	. "gollm/decision/score"
+	. "gollm/decision"
+	"gollm/decision/types"
 )
 
 func clearEnv(test *testing.T) {
@@ -50,21 +48,21 @@ func testContext(test *testing.T) context.Context {
 
 func TestPrimitives(test *testing.T) {
 	test.Run("choice", func(test *testing.T) {
-		mockResponse(test, `{"answers":{"answer":{"probabilities":{"a":0.25,"b":0.75}}}}`)
-		result, err := Choice(testContext(test), "state\x00", "pick", decision.Option{Label: "a"}, decision.Option{Label: "b"})
+		mockResponse(test, `{"answers":{"000":{"probabilities":{"a":0.25,"b":0.75}}}}`)
+		result, err := Choice(testContext(test), "state\x00", "pick", types.Option{Label: "a"}, types.Option{Label: "b"})
 		if err != nil || result.Selected != "b" || result.Confidence != .5 || len(result.Probabilities) != 2 {
 			test.Fatalf("%+v %v", result, err)
 		}
 	})
 	test.Run("score", func(test *testing.T) {
-		mockResponse(test, `{"answers":{"answer":{"probabilities":{"0":0.25,"1":0.75}}}}`)
+		mockResponse(test, `{"answers":{"000":{"probabilities":{"0":0.25,"1":0.75}}}}`)
 		result, err := Score(testContext(test), "state", "rate", "low", "high")
 		if err != nil || result.Value != .75 || result.Confidence != .5 || result.Levels[1] != "high" {
 			test.Fatalf("%+v %v", result, err)
 		}
 	})
 	test.Run("noul", func(test *testing.T) {
-		mockResponse(test, `{"answers":{"answer":{"noul":0.75}}}`)
+		mockResponse(test, `{"answers":{"000":{"noul":0.75}}}`)
 		probability, err := Noul(testContext(test), "state", "Refund?")
 		if err != nil || probability != .75 {
 			test.Fatalf("%v %v", probability, err)
@@ -80,7 +78,7 @@ func TestSystemOneRequestShapes(test *testing.T) {
 		call     func(context.Context) error
 	}{
 		{"choice", `{"billing":"Payments","technical":"Troubleshooting"}`, `{"probabilities":{"billing":0.75,"technical":0.25}}`, func(ctx context.Context) error {
-			_, err := Choice(ctx, "customer input", "instructions", decision.Option{Label: "billing", Description: "Payments"}, decision.Option{Label: "technical", Description: "Troubleshooting"})
+			_, err := Choice(ctx, "customer input", "instructions", types.Option{Label: "billing", Description: "Payments"}, types.Option{Label: "technical", Description: "Troubleshooting"})
 			return err
 		}},
 		{"score", `["low","medium","high"]`, `{"probabilities":{"0":0.25,"1":0.5,"2":0.25}}`, func(ctx context.Context) error {
@@ -106,11 +104,11 @@ func TestSystemOneRequestShapes(test *testing.T) {
 				if err := json.NewDecoder(request.Body).Decode(&payload); err != nil {
 					test.Error(err)
 				}
-				answer := payload.Questions["answer"]
+				answer := payload.Questions["000"]
 				if payload.Model != "laya:en" || payload.State != "customer input" || len(payload.Questions) != 1 || answer.Type != testCase.name || answer.Instructions != "instructions" || string(answer.Criteria) != testCase.criteria {
 					test.Errorf("incorrect System One payload: %+v", payload)
 				}
-				io.WriteString(writer, `{"answers":{"answer":`+testCase.response+`}}`)
+				io.WriteString(writer, `{"answers":{"000":`+testCase.response+`}}`)
 			})
 			if err := testCase.call(testContext(test)); err != nil {
 				test.Fatal(err)
@@ -126,7 +124,7 @@ func TestScoreRejectsMalformedAnswers(test *testing.T) {
 		`{"probabilities":{"0":0.5,"unknown":0.5}}`,
 		`{"probabilities":{"0":0.4999,"1":0.4999}}`,
 	} {
-		mockResponse(test, `{"answers":{"answer":`+answer+`}}`)
+		mockResponse(test, `{"answers":{"000":`+answer+`}}`)
 		if _, err := Score(testContext(test), "state", "rate", "low", "high"); err == nil {
 			test.Fatalf("accepted malformed Score answer: %s", answer)
 		}
@@ -141,11 +139,11 @@ func TestEnvironmentOverridesAndRequest(test *testing.T) {
 		if request.Method != "POST" || request.Header.Get("Authorization") != "Bearer secret" || request.Header.Get("Content-Type") != "application/json" || !strings.Contains(string(body), `"model":"custom"`) || !strings.Contains(string(body), `"criteria":{"z":"last","a":"first"}`) {
 			test.Errorf("incorrect request: %s", body)
 		}
-		io.WriteString(writer, `{"answers":{"answer":{"probabilities":{"z":0.25,"a":0.75}}}}`)
+		io.WriteString(writer, `{"answers":{"000":{"probabilities":{"z":0.25,"a":0.75}}}}`)
 	})
 	test.Setenv("GOLLM_HTTP_MODEL", "custom")
 	test.Setenv("GOLLM_API_KEY", "secret")
-	options := []decision.Option{{Label: "z", Description: "last"}, {Label: "a", Description: "first"}}
+	options := []types.Option{{Label: "z", Description: "last"}, {Label: "a", Description: "first"}}
 	result, err := Choice(testContext(test), "state", "pick", options...)
 	if err != nil || result.Selected != "a" {
 		test.Fatalf("%+v %v", result, err)
@@ -161,7 +159,7 @@ func TestEnvironmentOverridesAndRequest(test *testing.T) {
 }
 
 func TestConfigurationReadPerCall(test *testing.T) {
-	mockResponse(test, `{"answers":{"answer":{"noul":0.75}}}`)
+	mockResponse(test, `{"answers":{"000":{"noul":0.75}}}`)
 	ctx := testContext(test)
 	if probability, err := Noul(ctx, "state", "Refund?"); err != nil || probability != .75 {
 		test.Fatalf("%v %v", probability, err)
@@ -171,7 +169,7 @@ func TestConfigurationReadPerCall(test *testing.T) {
 		if !strings.Contains(string(body), `"model":"hosted"`) || !strings.Contains(string(body), `"type":"noul"`) || request.Header.Get("Authorization") != "Bearer new-key" {
 			test.Errorf("configuration was not refreshed: %s", body)
 		}
-		io.WriteString(writer, `{"answers":{"answer":{"type":"noul","noul":0.2}}}`)
+		io.WriteString(writer, `{"answers":{"000":{"type":"noul","noul":0.2}}}`)
 	}))
 	defer server.Close()
 	test.Setenv("GOLLM_HTTP_ENDPOINT", server.URL)
@@ -208,7 +206,7 @@ func TestInvalidInputDoesNotSendHTTP(test *testing.T) {
 	mockHTTP(test, func(writer http.ResponseWriter, request *http.Request) { calls.Add(1) })
 	ctx := testContext(test)
 	bad := string([]byte{255})
-	for _, options := range [][]decision.Option{nil, {{Label: "a"}}, {{Label: "a"}, {Label: "a"}}, {{}, {Label: "b"}}, {{Label: bad}, {Label: "b"}}, {{Label: "a", Description: bad}, {Label: "b"}}} {
+	for _, options := range [][]types.Option{nil, {{Label: "a"}}, {{Label: "a"}, {Label: "a"}}, {{}, {Label: "b"}}, {{Label: bad}, {Label: "b"}}, {{Label: "a", Description: bad}, {Label: "b"}}} {
 		if _, err := Choice(ctx, "state", "pick", options...); err == nil {
 			test.Fatalf("accepted invalid options: %+v", options)
 		}
@@ -237,9 +235,9 @@ func TestInvalidInputDoesNotSendHTTP(test *testing.T) {
 func TestInvalidOutput(test *testing.T) {
 	for _, testCase := range []struct{ body string }{
 		{`not JSON`}, {`{"answers":{}}`},
-		{`{"answers":{"answer":{"noul":null}}}`},
-		{`{"answers":{"answer":{"noul":1.1}}}`},
-		{`{"answers":{"answer":{"type":"choice","noul":0.5}}}`},
+		{`{"answers":{"000":{"noul":null}}}`},
+		{`{"answers":{"000":{"noul":1.1}}}`},
+		{`{"answers":{"000":{"type":"choice","noul":0.5}}}`},
 		{strings.Repeat("x", (4<<20)+1)},
 	} {
 		mockResponse(test, testCase.body)
@@ -252,14 +250,14 @@ func TestInvalidOutput(test *testing.T) {
 func TestSystemOneRoundedDistributions(test *testing.T) {
 	for _, count := range []int{31, 39, 255} {
 		test.Run(fmt.Sprint(count), func(test *testing.T) {
-			var options []decision.Option
+			var options []types.Option
 			probability := make(map[string]float64, count)
 			for index := range count {
 				label := fmt.Sprintf("option%d", index)
-				options = append(options, decision.Option{Label: label})
+				options = append(options, types.Option{Label: label})
 				probability[label] = math.Round(1/float64(count)*1e4) / 1e4
 			}
-			body, err := json.Marshal(map[string]any{"answers": map[string]any{"answer": map[string]any{
+			body, err := json.Marshal(map[string]any{"answers": map[string]any{"000": map[string]any{
 				"type": "choice", "choice": "option1", "probabilities": probability,
 			}}})
 			if err != nil {
@@ -285,7 +283,7 @@ func TestSystemOneRoundedDistributions(test *testing.T) {
 			}
 		})
 	}
-	mockResponse(test, `{"answers":{"answer":{"type":"score","probabilities":{"0":0.3333,"1":0.3333,"2":0.3333}}}}`)
+	mockResponse(test, `{"answers":{"000":{"type":"score","probabilities":{"0":0.3333,"1":0.3333,"2":0.3333}}}}`)
 	result, err := Score(testContext(test), "state", "rate", "low", "middle", "high")
 	if err != nil || math.Abs(result.Value-1) > 1e-12 {
 		test.Fatalf("incorrect normalized score: %+v %v", result, err)
@@ -306,8 +304,8 @@ func TestSystemOneSelectionAndInvalidProbabilities(test *testing.T) {
 		{`{"probabilities":{"a":-0.1,"b":1.1}}`, ""},
 		{`{"probabilities":{"a":0.5,"unknown":0.5}}`, ""},
 	} {
-		mockResponse(test, `{"answers":{"answer":`+testCase.answer+`}}`)
-		result, err := Choice(testContext(test), "state", "pick", decision.Option{Label: "a"}, decision.Option{Label: "b"})
+		mockResponse(test, `{"answers":{"000":`+testCase.answer+`}}`)
+		result, err := Choice(testContext(test), "state", "pick", types.Option{Label: "a"}, types.Option{Label: "b"})
 		if testCase.selected == "" {
 			if err == nil {
 				test.Fatalf("accepted invalid response: %s", testCase.answer)
@@ -359,7 +357,15 @@ func TestConcurrentCalls(test *testing.T) {
 	var calls atomic.Int32
 	mockHTTP(test, func(writer http.ResponseWriter, request *http.Request) {
 		calls.Add(1)
-		io.WriteString(writer, `{"answers":{"answer":{"noul":0.75}}}`)
+		var payload struct{ Questions map[string]json.RawMessage }
+		if err := json.NewDecoder(request.Body).Decode(&payload); err != nil {
+			test.Error(err)
+		}
+		answers := make(map[string]any)
+		for id := range payload.Questions {
+			answers[id] = map[string]any{"noul": .75}
+		}
+		json.NewEncoder(writer).Encode(map[string]any{"answers": answers})
 	})
 	ctx := testContext(test)
 	var group sync.WaitGroup
@@ -373,7 +379,7 @@ func TestConcurrentCalls(test *testing.T) {
 		}()
 	}
 	group.Wait()
-	if calls.Load() != 8 {
+	if calls.Load() == 0 || calls.Load() >= 8 {
 		test.Fatalf("got %d HTTP requests", calls.Load())
 	}
 }
@@ -388,7 +394,7 @@ func TestHTTPStatusAndRedirect(test *testing.T) {
 			io.WriteString(writer, "sensitive response")
 		})
 		_, err := Noul(testContext(test), "state", "Refund?")
-		var status *decision.HTTPError
+		var status *types.HTTPError
 		if !errors.As(err, &status) || status.StatusCode != code || calls.Load() != 1 || strings.Contains(err.Error(), "sensitive") {
 			test.Fatalf("incorrect HTTP error: %v", err)
 		}

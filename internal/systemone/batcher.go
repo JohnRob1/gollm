@@ -8,7 +8,6 @@ import (
 	"time"
 )
 
-type batcherKey struct{}
 type groupKey struct{ state, endpoint, model, authorization string }
 type callResult struct {
 	body json.RawMessage
@@ -43,10 +42,6 @@ func NewBatcher(window time.Duration) *Batcher {
 		window = 0
 	}
 	return &Batcher{window: window, pending: make(map[groupKey]*callGroup)}
-}
-
-func (batcher *Batcher) Context(ctx context.Context) context.Context {
-	return context.WithValue(ctx, batcherKey{}, batcher)
 }
 
 func (batcher *Batcher) call(ctx context.Context, state string, question any) (json.RawMessage, error) {

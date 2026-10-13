@@ -5,14 +5,14 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"gollm/decision"
+	"gollm/decision/types"
 	"gollm/internal/systemone"
 )
 
 // Prepare validates and snapshots a typed decision for either execution path.
-func Prepare(statement string) (systemone.Operation[decision.Probability], error) {
+func Prepare(statement string) (systemone.Operation[types.Probability], error) {
 	if err := systemone.ValidateText(statement); err != nil {
-		return systemone.Operation[decision.Probability]{}, err
+		return systemone.Operation[types.Probability]{}, err
 	}
 
 	question := struct {
@@ -20,7 +20,7 @@ func Prepare(statement string) (systemone.Operation[decision.Probability], error
 		Instructions string `json:"instructions"`
 	}{"noul", statement}
 
-	return systemone.Operation[decision.Probability]{Question: question, Decode: func(body json.RawMessage) (decision.Probability, error) {
+	return systemone.Operation[types.Probability]{Question: question, Decode: func(body json.RawMessage) (types.Probability, error) {
 		var answer struct {
 			Type string   `json:"type"`
 			Noul *float64 `json:"noul"`
@@ -39,6 +39,6 @@ func Prepare(statement string) (systemone.Operation[decision.Probability], error
 			return 0, err
 		}
 
-		return decision.Probability(*answer.Noul), nil
+		return types.Probability(*answer.Noul), nil
 	}}, nil
 }

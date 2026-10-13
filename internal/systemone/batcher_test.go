@@ -63,10 +63,10 @@ func TestConfigurationIsCapturedAndSeparatesGroups(test *testing.T) {
 			batcher := NewBatcher(100 * time.Millisecond)
 			base, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
-			ctx := batcher.Context(base)
+			ctx := base
 			done := make(chan error, 2)
 			evaluate := func() {
-				_, err := Call(ctx, "state", map[string]any{"type": "noul", "instructions": "refund"})
+				_, err := batcher.call(ctx, "state", map[string]any{"type": "noul", "instructions": "refund"})
 				done <- err
 			}
 			go evaluate()
