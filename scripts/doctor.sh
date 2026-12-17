@@ -17,8 +17,25 @@ for tool in go ollama ollaya; do
     fi
 done
 
-printf '\nOllama loaded models\n'
+printf '\nTool versions\n'
+if command -v go >/dev/null 2>&1; then
+    go version 2>&1 || true
+fi
+if command -v ollama >/dev/null 2>&1; then
+    ollama --version 2>&1 || true
+fi
+if command -v ollaya >/dev/null 2>&1; then
+    ollaya --version 2>&1 || true
+fi
+
+printf '\nOllama server version\n'
+curl --max-time 3 -fsS "$generator_url/api/version" || true
+
+printf '\n\nOllama loaded models\n'
 curl --max-time 3 -fsS "$generator_url/api/ps" || true
+
+printf '\n\nOllaya server version\n'
+curl --max-time 3 -fsS "$decision_url/api/version" || true
 
 printf '\n\nOllaya loaded models\n'
 curl --max-time 3 -fsS "$decision_url/api/ps" || true
