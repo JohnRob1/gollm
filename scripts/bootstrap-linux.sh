@@ -6,7 +6,7 @@ GO_VERSION="1.27.1"
 GO_SHA256="63d339f0da5ab53635a56f2490a7984dfe12dfcff22ad749f63edaf590168445"
 OLLAMA_VERSION="0.40.1"
 OLLAMA_SHA256="a7aebbe3dd76ccf1351a56a3e57218ad4863cb5f9a9938c58de87a37555e355d"
-OLLAYA_VERSION="0.12.0"
+OLLAYA_VERSION="0.18.0"
 
 prefix="${GOLLM_PREFIX:-$HOME/.local}"
 toolchain_dir="$prefix/share/gollm-toolchain"
@@ -66,12 +66,23 @@ install_ollama() {
     tar --zstd -xf "$download_dir/ollama.tar.zst" -C "$prefix"
 }
 
+ollaya_matches_version() {
+    if ! command -v ollaya >/dev/null 2>&1; then
+        return 1
+    fi
+    ollaya --version 2>&1 | grep -Fq "$OLLAYA_VERSION"
+}
+
 install_ollaya() {
-    if command -v ollaya >/dev/null 2>&1; then
+    if ollaya_matches_version; then
         return
     fi
 
-    printf 'Installing Ollaya %s...\n' "$OLLAYA_VERSION"
+    if command -v ollaya >/dev/null 2>&1; then
+        printf 'Upgrading Ollaya to %s...\n' "$OLLAYA_VERSION"
+    else
+        printf 'Installing Ollaya %s...\n' "$OLLAYA_VERSION"
+    fi
     curl -fL "https://raw.githubusercontent.com/ollaya-dev/ollaya/v${OLLAYA_VERSION}/scripts/install.sh" \
         -o "$download_dir/ollaya-install.sh"
 

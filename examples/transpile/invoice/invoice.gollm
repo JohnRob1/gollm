@@ -1,0 +1,79 @@
+package main
+
+import "fmt"
+
+type ContactInfo struct {
+	Phone        string
+	Street       string
+	PrimaryEmail string
+}
+
+type Customer struct {
+	CustomerID string
+	Tier       string
+	Contact    ContactInfo
+}
+
+type Order struct {
+	OrderID  string
+	Subtotal int
+	Tax      int
+	Discount int
+	Customer Customer
+}
+
+type InvoiceDTO struct {
+	OrderID      string
+	ContactEmail string
+	Total        int
+}
+
+type UserRow struct {
+	UserID       string
+	EmailAddr    string
+	DisplayName  string
+	PasswordHash string
+}
+
+type UserDTO struct {
+	ID    string
+	Email string
+	Name  string
+}
+
+func BuildInvoice(order Order) InvoiceDTO {
+	return InvoiceDTO from order {
+		Total: order.Subtotal + order.Tax - order.Discount,
+	}
+}
+
+func ToUserDTO(row UserRow) UserDTO {
+	return UserDTO from row
+}
+
+func main() {
+	order := Order{
+		OrderID:  "ord_42",
+		Subtotal: 100,
+		Tax:      8,
+		Discount: 15,
+		Customer: Customer{
+			CustomerID: "cust_7",
+			Tier:       "pro",
+			Contact: ContactInfo{
+				Phone:        "555-0100",
+				Street:       "123 Main St",
+				PrimaryEmail: "ada@example.com",
+			},
+		},
+	}
+	inv := BuildInvoice(order)
+	dto := ToUserDTO(UserRow{
+		UserID:       "usr_9",
+		EmailAddr:    "ada@example.com",
+		DisplayName:  "Ada Lovelace",
+		PasswordHash: "secret-hash",
+	})
+	fmt.Printf("Invoice: %+v\n", inv)
+	fmt.Printf("UserDTO: %+v\n", dto)
+}

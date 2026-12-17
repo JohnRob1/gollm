@@ -1,92 +1,235 @@
+<div align="center">
+
+<img src="assets/gollum-mascot-parens.jpg" alt="gollm mascot — the Go Gopher-inspired Gollum cradling glowing parentheses ()" width="260" />
+
 # gollm
 
-Small, typed Go calls for **Choice**, **Score**, and **Noul**, using HTTP only.
-Go 1.24+ and the standard library are all you need. No compiler/DSL, native bridge,
-model loader, worker pool, queue, or shutdown lifecycle.
+**`gollm` — a compile-time Go superset transpiler for zero-overhead structural abstractions.**
 
-## Use
+[![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
+[![Zero Runtime Overhead](https://img.shields.io/badge/Runtime%20Overhead-Zero-00A86B?style=flat-square)](#philosophy)
+[![Fail-Closed](https://img.shields.io/badge/Precision%20%40%200.70-100%25%20Fail--Closed-D97706?style=flat-square)](#benchmarks--real-world-validation)
+[![Local-First](https://img.shields.io/badge/Models-Local--First-4F46E5?style=flat-square)](#current-compilation-hierarchy)
 
-Local **Laya English** is the default. Start Ollaya with `laya:en` available, then call:
+</div>
+
+---
+
+## Philosophy
+
+`gollm` exists for one primary reason: **reducing code review burden**.
+
+In real Go services, a disproportionate share of pull request diff noise comes from repetitive structural plumbing — copying DTOs, projecting nested fields, adapting slices, and indexing slices into maps. Reviewing 40 lines of manual field-by-field wiring hides the 5 lines of business logic that actually matter.
+
+`gollm` introduces tiny, composable compile-time `from` abstractions in `.gollm` files and compiles them down to plain, `gofmt`-formatted, `go/types`-verified `*_gollm.go` source files.
+
+**What `gollm` is not:**
+
+- **Not a runtime reflection library:** No `reflect`, struct tags, or dynamic dispatch exist in the compiled binary.
+- **Not a runtime LLM framework:** No models are called in production when running transpiled Go.
+- **Not an opaque boilerplate generator:** Business logic stays explicit Go (including inline `{ ... }` overrides); `gollm` removes only mechanical wiring while emitting idiomatic Go that any reviewer can read directly.
+
+---
+
+## The Three Core Tenets of `gollm`
+
+1. **Never write prompt strings again**
+   All semantic evidence is derived automatically from Go's AST (`go/ast`), the `go/types` type graph, and optional `gopls` LSP hover/doc comments — never from hand-authored prompt templates.
+2. **Non-deterministic answers must be highly accurate and verifiable**
+   Every model-resolved projection uses calibrated System One decision models gated by **forward + reversed option-order agreement**, **confidence** (`--min-confidence`, default **`0.70`**) and **top-2 probability margin** (`--min-margin`, default **`0.40`**) floors, and strict **post-emit `go/types` compilation**. Ambiguous cases **fail closed** rather than silently emitting wrong code (**100.0% precision / 0 wrong emissions** on the 100-case real-world suite at the `0.70` default).
+3. **Always favor determinism**
+   Models only fill the irreducible non-deterministic gap — with no fragile ad-hoc string heuristics. Every approved model decision is recorded in `gollm.lock` so CI and teammates run `--frozen` builds with **0 model calls** offline.
+
+---
+
+## Abstractions Showcase
+
+Every abstraction uses the single `from` primitive, composes naturally inside nested literals and return statements, and compiles to zero-overhead Go:
+
+| Abstraction | Syntax | What it compiles to |
+|---|---|---|
+| **Struct Adaptation** | `Dst from src` | Struct literal matching exact names, nested unique/model-resolved paths, pointer deref (`*x`) / address wrap (`&_ptr`), and inline overrides `{ Field: expr }` |
+| **Nested Field Projection** | `Field: from src` | Direct leaf or nested selector projection (e.g. `src.Customer.Contact.PrimaryEmail`) with sibling claim elimination |
+| **Slice Mapping & Projection** | `[]Dst from items` / `[]string from items` | Nil-guarded `make([]Dst, len(items))` loop adapting structs or projecting a single field/leaf from each element |
+| **Map Indexing** | `map[K]V from items` | Nil-guarded `make(map[K]V, len(items))` loop indexing by semantic key (`ID`, `UID`, `Login`, `Meta.Name`, …) and adapting element values if `V` differs |
+
+### 1. Struct Adaptation, Nested Projection & Overrides
+
+Adapted from [`examples/transpile/invoice/invoice.gollm`](examples/transpile/invoice/invoice.gollm) and its compiled output [`examples/transpile/invoice/invoice_gollm.go`](examples/transpile/invoice/invoice_gollm.go):
+
+<table>
+<tr>
+<th>Before (<code>invoice.gollm</code>)</th>
+<th>After (<code>invoice_gollm.go</code>)</th>
+</tr>
+<tr>
+<td>
 
 ```go
-import (
-    "context"
-    "gollm/decision"
-)
+func BuildInvoice(order Order) InvoiceDTO {
+	return InvoiceDTO from order {
+		Total: order.Subtotal + order.Tax - order.Discount,
+	}
+}
 
-ctx := context.Background()
-probability, err := decision.Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
-
-choice, err := decision.Choice(ctx, "Please refund my payment.", "Route this request.",
-    decision.Option{Label: "billing", Description: "Payments and refunds"},
-    decision.Option{Label: "technical", Description: "Product troubleshooting"},
-)
-
-score, err := decision.Score(ctx, "Please refund my payment.", "Rate the urgency.",
-    "low", "medium", "high",
-)
+func ToUserDTO(row UserRow) UserDTO {
+	return UserDTO from row
+}
 ```
 
-Here `ctx` is a `context.Context`; check each returned `err` before using its result.
-For a complete runnable example, see [`examples/http/main.go`](examples/http/main.go).
+</td>
+<td>
 
-| Call | Result |
-|---|---|
-| `Choice(ctx, state, instructions, options...)` | `ChoiceResult`: selected label, confidence, ordered probabilities |
-| `Score(ctx, state, instructions, levels...)` | `ScoreResult`: expected zero-based level, confidence, levels and probabilities |
-| `Noul(ctx, state, statement)` | `Probability`: probability the statement is true, **not a boolean** |
+```go
+// Code generated by gollm; DO NOT EDIT.
 
-Calls block until the HTTP response or an error. Use ordinary Go goroutines for
-concurrency, and `context.WithTimeout` / cancellation to bound requests. There is
-no model initialization, `Task`, `Await`, or `Close`.
+func BuildInvoice(order Order) InvoiceDTO {
+	return InvoiceDTO{
+		OrderID:      order.OrderID,
+		ContactEmail: order.Customer.Contact.PrimaryEmail,
+		Total:        order.Subtotal + order.Tax - order.Discount,
+	}
+}
 
-Choice needs at least two unique, nonempty labels; Score needs at least two ordered
-levels. Provider-specific limits still apply. Invalid probability distributions are
-errors. Choice/Score confidence is normalized top probability, not a correctness
-guarantee. System One's four-decimal distributions are normalized within their
-rounding bound, and a server-selected label is preserved when rounded values tie.
+func ToUserDTO(row UserRow) UserDTO {
+	return UserDTO{ID: row.UserID, Email: row.EmailAddr, Name: row.DisplayName}
+}
+```
 
-## Configuration
+</td>
+</tr>
+</table>
 
-Configuration is read from environment variables on each call, never passed in code.
-Unset or empty variables use these defaults:
+### 2. Composable Slice Mapping & Map Indexing
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `GOLLM_HTTP_ENDPOINT` | `http://127.0.0.1:11435/v1/systemone` | Full HTTP endpoint URL |
-| `GOLLM_HTTP_MODEL` | `laya:en` | Model name |
-| `GOLLM_HTTP_PROTOCOL` | `systemone` | `systemone` for Ollaya/llama.cpp typed decisions; `chat` for OpenAI-compatible chat completions |
-| `GOLLM_API_KEY` | empty | Optional Bearer API key |
+From [`examples/transpile/dashboard/dashboard.gollm`](examples/transpile/dashboard/dashboard.gollm) and [`examples/transpile/dashboard/dashboard_gollm.go`](examples/transpile/dashboard/dashboard_gollm.go):
 
-The `chat` protocol requests a strict JSON schema; the endpoint must support
-`response_format=json_schema`. Chat-model probabilities are self-reported estimates,
-**not calibrated decision-model probabilities**. Format validation does not ensure accuracy.
+**Before (`dashboard.gollm`):**
 
-The HTTP timeout is 60 seconds; a shorter context deadline takes precedence.
-Redirects and automatic retries are disabled. Response bodies are capped at 4 MiB.
-HTTP errors expose the status code without echoing sensitive response bodies.
-Model residency and context limits are the server's responsibility.
+```go
+func BuildDashboard(rows []UserRow, orders []Order) DashboardResponse {
+	recent := []OrderSummary from orders {
+		Total: item.Subtotal + item.Tax - item.Discount,
+	}
+	return DashboardResponse{
+		UsersByEmail: from rows,
+		OrderByEmail: from recent,
+		RecentOrders: recent,
+	}
+}
+```
 
-Hosted requests send your data to the provider and may incur API charges. A chat
-subscription may not include API access. Use HTTPS remotely and keep credentials
-out of source control.
+**After (`dashboard_gollm.go`):**
 
-## Run
+```go
+// Code generated by gollm; DO NOT EDIT.
+
+func BuildDashboard(rows []UserRow, orders []Order) DashboardResponse {
+	var _mapped1 []OrderSummary
+	if orders != nil {
+		_mapped1 = make([]OrderSummary, len(orders))
+		for i, item := range orders {
+			_mapped1[i] = OrderSummary{
+				OrderID:      item.OrderID,
+				ContactEmail: item.Customer.Contact.PrimaryEmail,
+				Total:        item.Subtotal + item.Tax - item.Discount,
+			}
+		}
+	}
+	recent := _mapped1
+	var _idx2 map[string]UserDTO
+	if rows != nil {
+		_idx2 = make(map[string]UserDTO, len(rows))
+		for _, item := range rows {
+			_idx2[item.EmailAddr] = UserDTO{ID: item.UserID, Email: item.EmailAddr, Name: item.DisplayName}
+		}
+	}
+	var _idx3 map[string]OrderSummary
+	if recent != nil {
+		_idx3 = make(map[string]OrderSummary, len(recent))
+		for _, item := range recent {
+			_idx3[item.ContactEmail] = item
+		}
+	}
+	return DashboardResponse{
+		UsersByEmail: _idx2,
+		OrderByEmail: _idx3,
+		RecentOrders: recent,
+	}
+}
+```
+
+---
+
+## Current Compilation Hierarchy
+
+For the current `from` abstractions, `gollm` runs strictly on **Tier 0 + Tier 1 + Tier 2** (`coba:68m-ternary` → `coba:1b`), failing closed on irreducibly ambiguous cases so zero wrong code ships silently:
+
+```mermaid
+flowchart TD
+    Src[".gollm Source"] --> Lower["AST Lowering + go/types Pass"]
+    Lower --> T0{"Tier 0: Deterministic (0 ms)<br/>Exact name, unique type, claimed-field<br/>elimination, or gollm.lock hit"}
+    T0 -- Resolved --> Verify["gofmt + Post-Emit go/types Verification"]
+    T0 -- Ambiguous --> T1{"Tier 1: coba:68m-ternary (307 MB)<br/>Forward + Reverse Choice @ 0.70 Floor"}
+    T1 -- Agreed above floors --> Lock["Record in gollm.lock"]
+    T1 -- Deferred --> T2{"Tier 2: coba:1b<br/>Single Batched Escalation Pass"}
+    T2 -- Agreed above floors --> Lock
+    Lock --> Verify
+    T2 -- Below 0.70 or Δ<0.40 --> Fail["Fail Closed (Compile Error)"]
+    Verify --> Out["Plain *_gollm.go"]
+```
+
+| Tier | Engine / Model | Footprint | Role |
+|---|---|---|---|
+| **Tier 0** | `go/types` + `gollm.lock` + `go/ast`/`gopls` | 0 ms, 0 MB | Exact field match, semantic-type narrowing, sibling claimed-field elimination, lockfile cache, and doc-comment extraction. |
+| **Tier 1** | `coba:68m-ternary` (System One) | 307 MB | Ultra-fast ternary decision model resolving most model-needed sites in milliseconds. |
+| **Tier 2** | `coba:1b` (Escalated System One) | ~3.2 GB | Single batched escalation pass for cases deferred below `0.70` confidence or `0.40` margin by Tier 1. |
+| *(Future)* | Opt-in LLM code-gen (`transpile/tier3.go`) | Opt-in (`--tier3`) | Reserved in `transpile/` for upcoming generative abstractions beyond `from`. |
+
+---
+
+## Benchmarks & Real-World Validation
+
+All **100 real-world benchmark cases** in [`transpile/github_realworld_test.go`](transpile/github_realworld_test.go) (`#1`–`#30`) and [`transpile/github_realworld_extra_test.go`](transpile/github_realworld_extra_test.go) (`#31`–`#100`) are drawn verbatim from **12 production Go GitHub repositories**, with every test case linking directly to its upstream line (`#L...`) and verified raw source snippet in [`cmd/gollm-runner/github_snippets.json`](cmd/gollm-runner/github_snippets.json):
+
+- **Repositories covered:** `kubernetes/kubernetes`, `go-gitea/gitea`, `istio/istio`, `grafana/grafana`, `etcd-io/etcd`, `cli/cli`, `prometheus/prometheus`, `moby/moby`, `google/go-github`, `tailscale/tailscale`, `argoproj/argo-cd`, `traefik/traefik`.
+- **Snapshot & accessible report:** Open the standalone static snapshot [`reports/dashboard.html`](reports/dashboard.html) in any browser to inspect all 100 test inputs, upstream GitHub snippets, LSP docs, model probability traces, and emitted Go without running a server — or run the interactive tuner locally below.
+
+### Interactive Runner Snapshot (`@ 0.70` Default)
+
+![gollm interactive test runner @ 0.70 confidence](assets/gollm-dashboard-snapshot.png)
+
+At the **`0.70`** default confidence floor (`min_margin=0.40`, `coba:68m-ternary` → `coba:1b`), `0.70` hits the accuracy-vs-speed sweet spot (`★ Peak @ 0.70`):
+
+- **Accuracy / Precision:** **`100.00%`** (`0 wrong` · `1` safe fail-closed on `#84 grafana/grafana folderNames`)
+- **Passed:** **`99/100`** (`82` resolved by Tier 1 `coba:68m-ternary` + `17` rescued by Tier 2 `coba:1b`)
+- **Total Run Time (`@ 0.70`):** **`1.3–1.4 s`** (`13–14 ms` avg per test)
+
+| Confidence Sweep (`Δ≥0.40`) | Passed | Fail-Closed | Failed (`Wrong`) | Precision | Total Time |
+|---|---|---|---|---|---|
+| `0.30` | `98/100` (`95` T1 + `3` T2) | `0` | `2` | `98.0%` | `0.72 s` |
+| `0.55` | `99/100` (`89` T1 + `10` T2) | `0` | `1` | `99.0%` | `1.09 s` |
+| **`0.70` (default · sweet spot)** | **`99/100` (`82` T1 + `17` T2)** | **`1`** | **`0`** | **`100.0%`** | **`1.28 s`** |
+| `0.75` | `99/100` (`81` T1 + `18` T2) | `1` | `0` | `100.0%` | `1.41 s` |
+| `0.90` | `98/100` (`68` T1 + `30` T2) | `2` | `0` | `100.0%` | `3.08 s` |
+
+### Interactive Test Runner & Confidence-Barrier Tuner
+
+Launch the live local test runner & tuning inspector (`http://127.0.0.1:8787/`):
 
 ```sh
-# Default: running local Ollaya with laya:en.
-go run ./examples/http
-
-# Local chat model; use a hosted URL/model/API key the same way.
-GOLLM_HTTP_PROTOCOL=chat \
-GOLLM_HTTP_ENDPOINT=http://127.0.0.1:11434/v1/chat/completions \
-GOLLM_HTTP_MODEL=qwen3:0.6b \
-go run ./examples/http
+go run ./cmd/gollm-runner --addr 127.0.0.1:8787 --report reports/dashboard.html
 ```
 
-## Test and check
+Or regenerate the static self-contained HTML snapshot at [`reports/dashboard.html`](reports/dashboard.html):
 
-These commands use mock HTTP servers only: no models, credentials, or hosted calls.
+```sh
+GOLLM_DASHBOARD=1 go test -v -count=1 -run TestGenerateHTMLDashboard ./transpile
+```
+
+### Offline Unit Tests & Checks
+
+These commands use deterministic mocks and fake HTTP servers — no local models, credentials, or network calls required:
 
 ```sh
 go test -race ./...
@@ -97,33 +240,116 @@ sh -n scripts/bootstrap-linux.sh scripts/setup-models.sh scripts/doctor.sh
 git diff --check
 ```
 
-## Optional local setup
+---
 
-Skip this section if your server is already running or you use a hosted API.
+## Quickstart & CLI Usage
+
+Install the CLI or run it directly with `go run`:
 
 ```sh
-# Install tools, start local servers, and download models. Review before running.
+go install ./cmd/gollm
+```
+
+### Subcommands & Flags
+
+```sh
+gollm transpile [flags] <file.gollm | dir>   # Transpile .gollm files to *_gollm.go and update gollm.lock
+gollm check     [flags] <file.gollm | dir>   # Verify resolution and go/types without writing files
+```
+
+| Flag | Default | Description |
+|---|---|---|
+| `--frozen` | `false` | Fail if any model resolution is missing from `gollm.lock` (0 model calls, offline CI mode). |
+| `--model` | `coba:68m-ternary` | Tier-1 compile-time model (overrides `GOLLM_HTTP_MODEL`). |
+| `--fallback-model` | `coba:1b` | Tier-2 escalation model for low-confidence fields (`""` disables Tier 2). |
+| `--min-confidence` | `0.70` | Minimum average forward/reverse confidence floor. |
+| `--min-margin` | `0.40` | Minimum average top-2 probability margin (`p1 - p2`). |
+| `--lockfile` | `<target-dir>/gollm.lock` | Path to the lockfile storing approved resolutions. |
+| `--no-lsp` | `false` | Disable AST/`gopls` doc-comment context extraction. |
+| `--gopls` | `false` | Enable live `gopls` LSP hover for cross-package symbols. |
+
+### Common Workflows
+
+```sh
+# Transpile a directory and write gollm.lock
+go run ./cmd/gollm transpile ./examples/transpile/invoice
+
+# Deterministic offline CI verification (0 model calls)
+go run ./cmd/gollm check --frozen ./examples/transpile/invoice
+
+# Custom Tier-1 / Tier-2 models without doc-comment context
+go run ./cmd/gollm transpile --model coba:68m-ternary --fallback-model coba:1b --no-lsp ./examples/transpile/dashboard
+```
+
+### Run the Transpiled Examples
+
+```sh
+go run ./examples/transpile/invoice
+go run ./examples/transpile/dashboard
+```
+
+---
+
+## Low-Level `gollm/decision` Package & Local Setup
+
+Under the hood, `gollm`'s compile-time model queries are built on the [`gollm/decision`](decision) package — small, typed Go HTTP calls for **Choice**, **Score**, and **Noul** using only the Go standard library.
+
+```go
+import (
+	"context"
+	"gollm/decision"
+)
+
+ctx := context.Background()
+probability, err := decision.Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
+
+choice, err := decision.Choice(ctx, "Please refund my payment.", "Route this request.",
+	decision.Option{Label: "billing", Description: "Payments and refunds"},
+	decision.Option{Label: "technical", Description: "Product troubleshooting"},
+)
+
+score, err := decision.Score(ctx, "Please refund my payment.", "Rate the urgency.",
+	"low", "medium", "high",
+)
+```
+
+For a complete runnable example, see [`examples/http/main.go`](examples/http/main.go) (`go run ./examples/http`).
+
+### HTTP Configuration
+
+Configuration is read from environment variables on each call:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `GOLLM_HTTP_ENDPOINT` | `http://127.0.0.1:11435/v1/systemone` | Full HTTP endpoint URL |
+| `GOLLM_HTTP_MODEL` | `laya:en` | Model name (`transpile` defaults to `coba:68m-ternary` when unset) |
+| `GOLLM_HTTP_PROTOCOL` | `systemone` | `systemone` for Ollaya/llama.cpp typed decisions; `chat` for OpenAI-compatible `json_schema` chat completions |
+| `GOLLM_API_KEY` | empty | Optional Bearer API key |
+
+The HTTP timeout is 60 seconds (a shorter `context.Context` deadline takes precedence), redirects and automatic retries are disabled, and response bodies are capped at 4 MiB.
+
+### Local Setup (Linux `x86_64`)
+
+If you do not already have local runtimes running, the repository provides user-local setup scripts under `~/.local` (no `sudo` or system services; requires `curl`, `tar`, `zstd`, `sha256sum`):
+
+```sh
+# Install Go, Ollama, Ollaya, and models, and start local servers (review before running)
 sh scripts/bootstrap-linux.sh
 
-# Download models into already running Ollama/Ollaya servers.
+# Download models into already running Ollama/Ollaya servers
 sh scripts/setup-models.sh
 
-# Read-only checks of local tools and servers.
+# Read-only diagnostics of local tools, servers, and GPU
 sh scripts/doctor.sh
 ```
 
-The installer installs Go, Ollama, Ollaya, Qwen3 0.6B, and Laya English under
-`~/.local` on Linux x86_64/glibc 2.38+, without sudo or system services.
-Prerequisites: `curl`, `tar`, `zstd`, and `sha256sum`.
-
-Add tools to PATH:
+Add the installed toolchain to `PATH`:
 
 ```sh
 export PATH="$HOME/.local/bin:$HOME/.local/share/gollm-toolchain/go/bin:$PATH"
 ```
 
-After reboot, start `ollama serve` / `ollaya serve` or rerun the installer.
-Installer variables are separate from the library's HTTP configuration:
+Installer environment variables:
 
 | Variable | Default |
 |---|---|

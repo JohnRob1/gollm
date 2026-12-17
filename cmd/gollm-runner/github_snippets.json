@@ -1,0 +1,502 @@
+{
+  "1": {
+    "start_line": 137,
+    "focus_line": 139,
+    "code": "\tu := fmt.Sprintf(\"repos/%v/%v/git/commits\", owner, repo)\n\n\tparents := make([]string, len(commit.Parents))\n\tfor i, parent := range commit.Parents {\n\t\tparents[i] = *parent.SHA\n\t}\n\n\tbody := &createCommit{\n\t\tAuthor:    commit.Author,\n\t\tCommitter: commit.Committer,\n\t\tMessage:   commit.Message,\n\t\tParents:   parents,\n\t}\n\tif commit.Tree != nil {\n\t\tbody.Tree = commit.Tree.SHA\n\t}\n\tswitch {\n\tcase commit.Verification != nil:\n\t\tbody.Signature = commit.Verification.Signature\n\tcase opts.Signer != nil:\n\t\tsignature, err := createSignature(opts.Signer, body)\n\t\tif err != nil {"
+  },
+  "2": {
+    "start_line": 36,
+    "focus_line": 38,
+    "code": "\n// ToEmail convert models.EmailAddress to api.Email\nfunc ToEmail(email *user_model.EmailAddress) *api.Email {\n\treturn &api.Email{\n\t\tEmail:    email.Email,\n\t\tVerified: email.IsActivated,\n\t\tPrimary:  email.IsPrimary,\n\t}\n}\n\n// ToEmail convert models.EmailAddress to api.Email\nfunc ToEmailSearch(email *user_model.SearchEmailResult) *api.Email {\n\treturn &api.Email{\n\t\tEmail:    email.Email,\n\t\tVerified: email.IsActivated,\n\t\tPrimary:  email.IsPrimary,\n\t\tUserID:   email.UID,\n\t\tUserName: email.Name,\n\t}\n}\n\n// ToBranch convert a git.Commit and git.Branch to an api.Branch"
+  },
+  "3": {
+    "start_line": 45,
+    "focus_line": 47,
+    "code": "\n// ToEmail convert models.EmailAddress to api.Email\nfunc ToEmailSearch(email *user_model.SearchEmailResult) *api.Email {\n\treturn &api.Email{\n\t\tEmail:    email.Email,\n\t\tVerified: email.IsActivated,\n\t\tPrimary:  email.IsPrimary,\n\t\tUserID:   email.UID,\n\t\tUserName: email.Name,\n\t}\n}\n\n// ToBranch convert a git.Commit and git.Branch to an api.Branch\nfunc ToBranch(ctx context.Context, repo *repo_model.Repository, branchName string, c *git.Commit, bp *git_model.ProtectedBranch, user *user_model.User, isRepoAdmin bool) (*api.Branch, error) {\n\tif bp == nil {\n\t\tvar hasPerm bool\n\t\tvar canPush bool\n\t\tvar err error\n\t\tif user != nil {\n\t\t\thasPerm, err = access_model.HasAccessUnit(ctx, user, repo, unit.TypeCode, perm.AccessModeWrite)\n\t\t\tif err != nil {\n\t\t\t\treturn nil, err"
+  },
+  "4": {
+    "start_line": 112,
+    "focus_line": 114,
+    "code": "}\n\nfunc getAllowListUserNames(users []*user_model.User, ids []int64) []string {\n\tuserIdMap := map[int64]string{}\n\tfor _, user := range users {\n\t\tuserIdMap[user.ID] = user.Name\n\t}\n\tnames := make([]string, 0, len(ids))\n\tfor _, id := range ids {\n\t\tif name, ok := userIdMap[id]; ok {\n\t\t\tnames = append(names, name)\n\t\t} else if u := user_model.GetSystemUserByID(id); u != nil {\n\t\t\tnames = append(names, u.Name)\n\t\t}\n\t}\n\treturn names\n}\n\nfunc getAllowListTeamNames(teams []*organization.Team, ids []int64) []string {\n\tidSet := container.SetOf(ids...)\n\tnames := make([]string, 0, len(ids))\n\tfor _, team := range teams {"
+  },
+  "5": {
+    "start_line": 269,
+    "focus_line": 271,
+    "code": "\n// ToPublicKey convert asymkey_model.PublicKey to api.PublicKey\nfunc ToPublicKey(apiLink string, key *asymkey_model.PublicKey) *api.PublicKey {\n\treturn &api.PublicKey{\n\t\tID:          key.ID,\n\t\tKey:         key.Content,\n\t\tURL:         fmt.Sprintf(\"%s%d\", apiLink, key.ID),\n\t\tTitle:       key.Name,\n\t\tFingerprint: key.Fingerprint,\n\t\tCreated:     key.CreatedUnix.AsTime(),\n\t\tUpdated:     key.UpdatedUnix.AsTime(),\n\t}\n}\n\n// ToGPGKey converts models.GPGKey to api.GPGKey\nfunc ToGPGKey(key *asymkey_model.GPGKey) *api.GPGKey {\n\tsubkeys := make([]*api.GPGKey, len(key.SubsKey))\n\tfor id, k := range key.SubsKey {\n\t\tsubkeys[id] = &api.GPGKey{\n\t\t\tID:                k.ID,\n\t\t\tPrimaryKeyID:      k.PrimaryKeyID,\n\t\t\tKeyID:             k.KeyID,"
+  },
+  "6": {
+    "start_line": 282,
+    "focus_line": 284,
+    "code": "\n// ToGPGKey converts models.GPGKey to api.GPGKey\nfunc ToGPGKey(key *asymkey_model.GPGKey) *api.GPGKey {\n\tsubkeys := make([]*api.GPGKey, len(key.SubsKey))\n\tfor id, k := range key.SubsKey {\n\t\tsubkeys[id] = &api.GPGKey{\n\t\t\tID:                k.ID,\n\t\t\tPrimaryKeyID:      k.PrimaryKeyID,\n\t\t\tKeyID:             k.KeyID,\n\t\t\tPublicKey:         k.Content,\n\t\t\tCreated:           k.CreatedUnix.AsTime(),\n\t\t\tExpires:           k.ExpiredUnix.AsTime(),\n\t\t\tCanSign:           k.CanSign,\n\t\t\tCanEncryptComms:   k.CanEncryptComms,\n\t\t\tCanEncryptStorage: k.CanEncryptStorage,\n\t\t\tCanCertify:        k.CanSign,\n\t\t\tVerified:          k.Verified,\n\t\t}\n\t}\n\temails := make([]*api.GPGKeyEmail, len(key.Emails))\n\tfor i, e := range key.Emails {\n\t\temails[i] = ToGPGKeyEmail(e)"
+  },
+  "7": {
+    "start_line": 31,
+    "focus_line": 33,
+    "code": "\n// toAttachment converts models.Attachment to api.Attachment for API usage\nfunc toAttachment(ctx context.Context, repo *repo_model.Repository, a *repo_model.Attachment, getDownloadURL func(ctx context.Context, repo *repo_model.Repository, attach *repo_model.Attachment) string) *api.Attachment {\n\treturn &api.Attachment{\n\t\tID:            a.ID,\n\t\tName:          a.Name,\n\t\tCreated:       a.CreatedUnix.AsTime(),\n\t\tDownloadCount: a.DownloadCount,\n\t\tSize:          a.Size,\n\t\tDigest:        util.Iif(a.HashSHA256 != \"\", \"sha256:\"+a.HashSHA256, \"\"),\n\t\tUUID:          a.UUID,\n\t\tDownloadURL:   getDownloadURL(ctx, repo, a), // for web/api requests, return different download URLs\n\t}\n}\n\nfunc ToAPIAttachments(ctx context.Context, repo *repo_model.Repository, attachments []*repo_model.Attachment) []*api.Attachment {\n\treturn toAttachments(ctx, repo, attachments, APIAssetDownloadURL)\n}\n\nfunc toAttachments(ctx context.Context, repo *repo_model.Repository, attachments []*repo_model.Attachment, getDownloadURL func(ctx context.Context, repo *repo_model.Repository, attach *repo_model.Attachment) string) []*api.Attachment {\n\tconverted := make([]*api.Attachment, 0, len(attachments))\n\tfor _, attachment := range attachments {"
+  },
+  "8": {
+    "start_line": 43,
+    "focus_line": 45,
+    "code": "\n// ToPackageFile converts packages.PackageFileDescriptor to api.PackageFile\nfunc ToPackageFile(packageType packages.Type, pfd *packages.PackageFileDescriptor) *api.PackageFile {\n\tproperties := make(map[string]string)\n\tpublicPropertyNames := packages_service.GetSpecManager().Get(packageType).PublicPropertyNames()\n\tfor _, pp := range pfd.Properties {\n\t\tif slices.Contains(publicPropertyNames, pp.Name) {\n\t\t\tproperties[pp.Name] = pp.Value\n\t\t}\n\t}\n\treturn &api.PackageFile{\n\t\tID:         pfd.File.ID,\n\t\tSize:       pfd.Blob.Size,\n\t\tName:       pfd.File.Name,\n\t\tHashMD5:    pfd.Blob.HashMD5,\n\t\tHashSHA1:   pfd.Blob.HashSHA1,\n\t\tHashSHA256: pfd.Blob.HashSHA256,\n\t\tHashSHA512: pfd.Blob.HashSHA512,\n\t\tProperties: properties,\n\t}\n}"
+  },
+  "9": {
+    "start_line": 542,
+    "focus_line": 544,
+    "code": "\n// ToActionArtifact convert a actions_model.ActionArtifact to an api.ActionArtifact\nfunc ToActionArtifact(repo *repo_model.Repository, art *actions_model.ActionArtifact) *api.ActionArtifact {\n\turl := fmt.Sprintf(\"%s/actions/artifacts/%d\", repo.APIURL(), art.ID)\n\n\treturn &api.ActionArtifact{\n\t\tID:                 art.ID,\n\t\tName:               art.ArtifactName,\n\t\tSizeInBytes:        art.FileSize,\n\t\tExpired:            art.Status == actions_model.ArtifactStatusExpired,\n\t\tURL:                url,\n\t\tArchiveDownloadURL: url + \"/zip\",\n\t\tCreatedAt:          art.CreatedUnix.AsLocalTime(),\n\t\tUpdatedAt:          art.UpdatedUnix.AsLocalTime(),\n\t\tExpiresAt:          art.ExpiredUnix.AsLocalTime(),\n\t\tWorkflowRun: &api.ActionWorkflowRun{\n\t\t\tID:           art.RunID,\n\t\t\tRepositoryID: art.RepoID,\n\t\t\tHeadSha:      art.CommitSHA,\n\t\t},\n\t}\n}"
+  },
+  "10": {
+    "start_line": 563,
+    "focus_line": 565,
+    "code": "}\n\nfunc ToActionRunner(runner *actions_model.ActionRunner) *api.ActionRunner {\n\tstatus := runner.Status()\n\tapiStatus := \"offline\"\n\tif runner.IsOnline() {\n\t\tapiStatus = \"online\"\n\t}\n\tlabels := make([]*api.ActionRunnerLabel, len(runner.AgentLabels))\n\tfor i, label := range runner.AgentLabels {\n\t\tlabels[i] = &api.ActionRunnerLabel{\n\t\t\tID:   int64(i),\n\t\t\tName: label,\n\t\t\tType: \"custom\",\n\t\t}\n\t}\n\treturn &api.ActionRunner{\n\t\tID:            runner.ID,\n\t\tRunnerGroupID: runner.GroupID,\n\t\tName:          runner.Name,\n\t\tStatus:        apiStatus,\n\t\tBusy:          status == runnerv1.RunnerStatus_RUNNER_STATUS_ACTIVE,"
+  },
+  "11": {
+    "start_line": 23,
+    "focus_line": 25,
+    "code": "\n// ToCommitUser convert a git.Signature to an api.CommitUser\nfunc ToCommitUser(sig *git.Signature) *api.CommitUser {\n\treturn &api.CommitUser{\n\t\tIdentity: api.Identity{\n\t\t\tName:  sig.Name,\n\t\t\tEmail: sig.Email,\n\t\t},\n\t\tDate: sig.When.UTC().Format(time.RFC3339),\n\t}\n}\n\n// ToCommitMeta convert a git.Tag to an api.CommitMeta\nfunc ToCommitMeta(repo *repo_model.Repository, tag *git.Tag) *api.CommitMeta {\n\treturn &api.CommitMeta{\n\t\tSHA:     tag.Object.String(),\n\t\tURL:     repo.APIURL() + \"/git/commits/\" + tag.ID.String(),\n\t\tCreated: tag.Tagger.When,\n\t}\n}\n\n// ToPayloadCommit convert a git.Commit to api.PayloadCommit"
+  },
+  "12": {
+    "start_line": 137,
+    "focus_line": 139,
+    "code": "}\n\nfunc (a Assignees) Logins() []string {\n\tlogins := make([]string, len(a.Nodes))\n\tfor i, a := range a.Nodes {\n\t\tlogins[i] = a.Login\n\t}\n\treturn logins\n}\n\ntype AssignedActors struct {\n\tNodes      []Actor\n\tTotalCount int\n}\n\nfunc (a AssignedActors) Logins() []string {\n\tlogins := make([]string, len(a.Nodes))\n\tfor i, a := range a.Nodes {\n\t\tlogins[i] = a.Login\n\t}\n\treturn logins\n}"
+  },
+  "13": {
+    "start_line": 150,
+    "focus_line": 152,
+    "code": "}\n\nfunc (a AssignedActors) Logins() []string {\n\tlogins := make([]string, len(a.Nodes))\n\tfor i, a := range a.Nodes {\n\t\tlogins[i] = a.Login\n\t}\n\treturn logins\n}\n\n// DisplayNames returns a list of display names for the assigned actors.\nfunc (a AssignedActors) DisplayNames() []string {\n\t// These display names are used for populating the \"default\" assigned actors\n\t// from the AssignedActors type. But, this is only one piece of the puzzle\n\t// as later, other queries will fetch the full list of possible assignable\n\t// actors from the repository, and the two lists will be reconciled.\n\t//\n\t// It's important that the display names are the same between the defaults\n\t// (the values returned here) and the full list (the values returned by\n\t// other repository queries). Any discrepancy would result in an\n\t// \"invalid default\", which means an assigned actor will not be matched\n\t// to an assignable actor and not presented as a \"default\" selection."
+  },
+  "14": {
+    "start_line": 205,
+    "focus_line": 207,
+    "code": "}\n\nfunc (l Labels) Names() []string {\n\tnames := make([]string, len(l.Nodes))\n\tfor i, l := range l.Nodes {\n\t\tnames[i] = l.Name\n\t}\n\treturn names\n}\n\ntype ProjectCards struct {\n\tNodes      []*ProjectInfo\n\tTotalCount int\n}\n\ntype ProjectItems struct {\n\tNodes      []*ProjectV2Item\n\tTotalCount int\n}\n\ntype ProjectInfo struct {\n\tProject struct {"
+  },
+  "15": {
+    "start_line": 248,
+    "focus_line": 250,
+    "code": "}\n\nfunc (p ProjectCards) ProjectNames() []string {\n\tnames := make([]string, len(p.Nodes))\n\tfor i, c := range p.Nodes {\n\t\tnames[i] = c.Project.Name\n\t}\n\treturn names\n}\n\nfunc (p ProjectItems) ProjectTitles() []string {\n\ttitles := make([]string, len(p.Nodes))\n\tfor i, c := range p.Nodes {\n\t\ttitles[i] = c.Project.Title\n\t}\n\treturn titles\n}\n\ntype Milestone struct {\n\tNumber      int        `json:\"number\"`\n\tTitle       string     `json:\"title\"`\n\tDescription string     `json:\"description\"`"
+  },
+  "16": {
+    "start_line": 256,
+    "focus_line": 258,
+    "code": "}\n\nfunc (p ProjectItems) ProjectTitles() []string {\n\ttitles := make([]string, len(p.Nodes))\n\tfor i, c := range p.Nodes {\n\t\ttitles[i] = c.Project.Title\n\t}\n\treturn titles\n}\n\ntype Milestone struct {\n\tNumber      int        `json:\"number\"`\n\tTitle       string     `json:\"title\"`\n\tDescription string     `json:\"description\"`\n\tDueOn       *time.Time `json:\"dueOn\"`\n}\n\ntype IssuesDisabledError struct {\n\terror\n}\n\ntype Owner struct {"
+  },
+  "17": {
+    "start_line": 151,
+    "focus_line": 153,
+    "code": "\t\treturn false\n\t}\n\tvolumes := make(map[string]v1.Volume, len(pod.Spec.Volumes))\n\tfor _, volume := range pod.Spec.Volumes {\n\t\tvolumes[volume.Name] = volume\n\t}\n\tfor _, claim := range set.Spec.VolumeClaimTemplates {\n\t\tvolume, found := volumes[claim.Name]\n\t\tif !found ||\n\t\t\tvolume.VolumeSource.PersistentVolumeClaim == nil ||\n\t\t\tvolume.VolumeSource.PersistentVolumeClaim.ClaimName !=\n\t\t\t\tgetPersistentVolumeClaimName(set, &claim, ordinal) {\n\t\t\treturn false\n\t\t}\n\t}\n\treturn true\n}\n\n// getPersistentVolumeClaimPolicy returns the PVC policy for a StatefulSet, returning a retain policy if the set policy is nil.\nfunc getPersistentVolumeClaimRetentionPolicy(set *apps.StatefulSet) apps.StatefulSetPersistentVolumeClaimRetentionPolicy {\n\tpolicy := apps.StatefulSetPersistentVolumeClaimRetentionPolicy{\n\t\tWhenDeleted: apps.RetainPersistentVolumeClaimRetentionPolicyType,"
+  },
+  "18": {
+    "start_line": 158,
+    "focus_line": 160,
+    "code": "// ReplicaSetToDeploymentCondition converts a replica set condition into a deployment condition.\n// Useful for promoting replica set failure conditions into deployments.\nfunc ReplicaSetToDeploymentCondition(cond apps.ReplicaSetCondition) apps.DeploymentCondition {\n\treturn apps.DeploymentCondition{\n\t\tType:               apps.DeploymentConditionType(cond.Type),\n\t\tStatus:             cond.Status,\n\t\tLastTransitionTime: cond.LastTransitionTime,\n\t\tLastUpdateTime:     cond.LastTransitionTime,\n\t\tReason:             cond.Reason,\n\t\tMessage:            cond.Message,\n\t}\n}\n\n// SetDeploymentRevision updates the revision for a deployment.\nfunc SetDeploymentRevision(deployment *apps.Deployment, revision string) bool {\n\tupdated := false\n\n\tif deployment.Annotations == nil {\n\t\tdeployment.Annotations = make(map[string]string)\n\t}\n\tif deployment.Annotations[RevisionAnnotation] != revision {\n\t\tdeployment.Annotations[RevisionAnnotation] = revision"
+  },
+  "19": {
+    "start_line": 2111,
+    "focus_line": 2113,
+    "code": "}\n\nfunc rulesAlertsToAPIAlerts(rulesAlerts []*rules.Alert) []*Alert {\n\tapiAlerts := make([]*Alert, len(rulesAlerts))\n\tfor i, ruleAlert := range rulesAlerts {\n\t\tapiAlerts[i] = &Alert{\n\t\t\tLabels:      ruleAlert.Labels,\n\t\t\tAnnotations: ruleAlert.Annotations,\n\t\t\tState:       ruleAlert.State.String(),\n\t\t\tActiveAt:    &ruleAlert.ActiveAt,\n\t\t\tValue:       strconv.FormatFloat(ruleAlert.Value, 'e', -1, 64),\n\t\t}\n\t\tif !ruleAlert.KeepFiringSince.IsZero() {\n\t\t\tapiAlerts[i].KeepFiringSince = &ruleAlert.KeepFiringSince\n\t\t}\n\t}\n\n\treturn apiAlerts\n}\n\nfunc (api *API) metricMetadata(r *http.Request) apiFuncResult {\n\tmetrics := map[string]map[metadata.Metadata]struct{}{}"
+  },
+  "20": {
+    "start_line": 398,
+    "focus_line": 400,
+    "code": "// returned PersistentVolumeClaims are each constructed with a the name specific to the Pod. This name is determined\n// by getPersistentVolumeClaimName.\nfunc getPersistentVolumeClaims(set *apps.StatefulSet, pod *v1.Pod) map[string]v1.PersistentVolumeClaim {\n\tordinal := getOrdinal(pod)\n\ttemplates := set.Spec.VolumeClaimTemplates\n\tclaims := make(map[string]v1.PersistentVolumeClaim, len(templates))\n\tfor i := range templates {\n\t\tclaim := templates[i].DeepCopy()\n\t\tclaim.Name = getPersistentVolumeClaimName(set, claim, ordinal)\n\t\tclaim.Namespace = set.Namespace\n\t\tif claim.Labels != nil {\n\t\t\tfor key, value := range set.Spec.Selector.MatchLabels {\n\t\t\t\tclaim.Labels[key] = value\n\t\t\t}\n\t\t} else {\n\t\t\tclaim.Labels = set.Spec.Selector.MatchLabels\n\t\t}\n\t\tclaims[templates[i].Name] = *claim\n\t}\n\treturn claims\n}\n"
+  },
+  "21": {
+    "start_line": 555,
+    "focus_line": 557,
+    "code": "\t\tUpdatedAt:          art.UpdatedUnix.AsLocalTime(),\n\t\tExpiresAt:          art.ExpiredUnix.AsLocalTime(),\n\t\tWorkflowRun: &api.ActionWorkflowRun{\n\t\t\tID:           art.RunID,\n\t\t\tRepositoryID: art.RepoID,\n\t\t\tHeadSha:      art.CommitSHA,\n\t\t},\n\t}\n}\n\nfunc ToActionRunner(runner *actions_model.ActionRunner) *api.ActionRunner {\n\tstatus := runner.Status()\n\tapiStatus := \"offline\"\n\tif runner.IsOnline() {\n\t\tapiStatus = \"online\"\n\t}\n\tlabels := make([]*api.ActionRunnerLabel, len(runner.AgentLabels))\n\tfor i, label := range runner.AgentLabels {\n\t\tlabels[i] = &api.ActionRunnerLabel{\n\t\t\tID:   int64(i),\n\t\t\tName: label,\n\t\t\tType: \"custom\","
+  },
+  "22": {
+    "start_line": 133,
+    "focus_line": 135,
+    "code": "\ntype Assignees struct {\n\tNodes      []GitHubUser\n\tTotalCount int\n}\n\nfunc (a Assignees) Logins() []string {\n\tlogins := make([]string, len(a.Nodes))\n\tfor i, a := range a.Nodes {\n\t\tlogins[i] = a.Login\n\t}\n\treturn logins\n}\n\ntype AssignedActors struct {\n\tNodes      []Actor\n\tTotalCount int\n}\n\nfunc (a AssignedActors) Logins() []string {\n\tlogins := make([]string, len(a.Nodes))\n\tfor i, a := range a.Nodes {"
+  },
+  "23": {
+    "start_line": 201,
+    "focus_line": 203,
+    "code": "\ntype Labels struct {\n\tNodes      []IssueLabel\n\tTotalCount int\n}\n\nfunc (l Labels) Names() []string {\n\tnames := make([]string, len(l.Nodes))\n\tfor i, l := range l.Nodes {\n\t\tnames[i] = l.Name\n\t}\n\treturn names\n}\n\ntype ProjectCards struct {\n\tNodes      []*ProjectInfo\n\tTotalCount int\n}\n\ntype ProjectItems struct {\n\tNodes      []*ProjectV2Item\n\tTotalCount int"
+  },
+  "24": {
+    "start_line": 147,
+    "focus_line": 149,
+    "code": "//\n//meta:operation POST /repos/{owner}/{repo}/git/trees\nfunc (s *GitService) CreateTree(ctx context.Context, owner, repo, baseTree string, entries []*TreeEntry) (*Tree, *Response, error) {\n\tu := fmt.Sprintf(\"repos/%v/%v/git/trees\", owner, repo)\n\n\tnewEntries := make([]any, 0, len(entries))\n\tfor _, entry := range entries {\n\t\tif entry.Content == nil && entry.SHA == nil {\n\t\t\tnewEntries = append(newEntries, treeEntryWithFileDelete{\n\t\t\t\tPath: entry.Path,\n\t\t\t\tMode: entry.Mode,\n\t\t\t\tType: entry.Type,\n\t\t\t\tSize: entry.Size,\n\t\t\t\tURL:  entry.URL,\n\t\t\t})\n\t\t\tcontinue\n\t\t}\n\t\tnewEntries = append(newEntries, entry)\n\t}\n\n\tbody := &createTree{\n\t\tBaseTree: baseTree,"
+  },
+  "25": {
+    "start_line": 36,
+    "focus_line": 38,
+    "code": "\n// ToEmail convert models.EmailAddress to api.Email\nfunc ToEmail(email *user_model.EmailAddress) *api.Email {\n\treturn &api.Email{\n\t\tEmail:    email.Email,\n\t\tVerified: email.IsActivated,\n\t\tPrimary:  email.IsPrimary,\n\t}\n}\n\n// ToEmail convert models.EmailAddress to api.Email\nfunc ToEmailSearch(email *user_model.SearchEmailResult) *api.Email {\n\treturn &api.Email{\n\t\tEmail:    email.Email,\n\t\tVerified: email.IsActivated,\n\t\tPrimary:  email.IsPrimary,\n\t\tUserID:   email.UID,\n\t\tUserName: email.Name,\n\t}\n}\n\n// ToBranch convert a git.Commit and git.Branch to an api.Branch"
+  },
+  "26": {
+    "start_line": 146,
+    "focus_line": 148,
+    "code": "\n// isPodTerminating returns true if the pod is terminating.\nfunc isPodTerminating(pod *v1.Pod) bool {\n\treturn pod.ObjectMeta.DeletionTimestamp != nil\n}\n\nfunc (gcc *PodGCController) gcTerminating(ctx context.Context, pods []*v1.Pod) {\n\tlogger := klog.FromContext(ctx)\n\tlogger.V(4).Info(\"GC'ing terminating pods that are on out-of-service nodes\")\n\tterminatingPods := []*v1.Pod{}\n\tfor _, pod := range pods {\n\t\tif isPodTerminating(pod) {\n\t\t\tnode, err := gcc.nodeLister.Get(pod.Spec.NodeName)\n\t\t\tif err != nil {\n\t\t\t\tlogger.Error(err, \"Failed to get node\", \"node\", klog.KRef(\"\", pod.Spec.NodeName))\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\t// Add this pod to terminatingPods list only if the following conditions are met:\n\t\t\t// 1. Node is not ready.\n\t\t\t// 2. Node has `node.kubernetes.io/out-of-service` taint.\n\t\t\tif !nodeutil.IsNodeReady(node) && taints.TaintKeyExists(node.Spec.Taints, v1.TaintNodeOutOfService) {\n\t\t\t\tlogger.V(4).Info(\"Garbage collecting pod that is terminating\", \"pod\", klog.KObj(pod), \"phase\", pod.Status.Phase)"
+  },
+  "27": {
+    "start_line": 293,
+    "focus_line": 295,
+    "code": "\n// Node returns overall information about this node.\nfunc (n *NodeInfo) Node() *v1.Node {\n\tif n == nil {\n\t\treturn nil\n\t}\n\treturn n.node\n}\n\n// Snapshot returns a copy of this node, same as SnapshotConcrete, but with returned type fwk.NodeInfo\n// (the purpose is to have NodeInfo implement interface fwk.NodeInfo).\nfunc (n *NodeInfo) Snapshot() fwk.NodeInfo {\n\treturn n.SnapshotConcrete()\n}\n\n// SnapshotConcrete returns a copy of this node, Except that ImageStates is copied without the Nodes field.\nfunc (n *NodeInfo) SnapshotConcrete() *NodeInfo {\n\tclone := &NodeInfo{\n\t\tnode:             n.node,\n\t\tRequested:        n.Requested.Clone(),\n\t\tNonZeroRequested: n.NonZeroRequested.Clone(),\n\t\tAllocatable:      n.Allocatable.Clone(),"
+  },
+  "28": {
+    "start_line": 246,
+    "focus_line": 248,
+    "code": "// to the same peer, and any new field that is not merged properly may lead to\n// inconsistencies or lost data in the peer status.\ntype PeerStatus struct {\n\tID        tailcfg.StableNodeID\n\tNodeID    tailcfg.NodeID\n\tPublicKey key.NodePublic\n\tHostName  string // HostInfo's Hostname (not a DNS name or necessarily unique)\n\n\t// DNSName is the Peer's FQDN. It ends with a dot.\n\t// It has the form \"host.<MagicDNSSuffix>.\"\n\tDNSName string\n\tOS      string // HostInfo.OS\n\tUserID  tailcfg.UserID\n\n\t// AltSharerUserID is the user who shared this node\n\t// if it's different than UserID. Otherwise it's zero.\n\tAltSharerUserID tailcfg.UserID `json:\",omitempty\"`\n\n\t// TailscaleIPs are the IP addresses assigned to the node.\n\tTailscaleIPs []netip.Addr\n\t// AllowedIPs are IP addresses allowed to route to this node.\n\tAllowedIPs *views.Slice[netip.Prefix] `json:\",omitempty\"`"
+  },
+  "29": {
+    "start_line": 246,
+    "focus_line": 248,
+    "code": "// to the same peer, and any new field that is not merged properly may lead to\n// inconsistencies or lost data in the peer status.\ntype PeerStatus struct {\n\tID        tailcfg.StableNodeID\n\tNodeID    tailcfg.NodeID\n\tPublicKey key.NodePublic\n\tHostName  string // HostInfo's Hostname (not a DNS name or necessarily unique)\n\n\t// DNSName is the Peer's FQDN. It ends with a dot.\n\t// It has the form \"host.<MagicDNSSuffix>.\"\n\tDNSName string\n\tOS      string // HostInfo.OS\n\tUserID  tailcfg.UserID\n\n\t// AltSharerUserID is the user who shared this node\n\t// if it's different than UserID. Otherwise it's zero.\n\tAltSharerUserID tailcfg.UserID `json:\",omitempty\"`\n\n\t// TailscaleIPs are the IP addresses assigned to the node.\n\tTailscaleIPs []netip.Addr\n\t// AllowedIPs are IP addresses allowed to route to this node.\n\tAllowedIPs *views.Slice[netip.Prefix] `json:\",omitempty\"`"
+  },
+  "30": {
+    "start_line": 61,
+    "focus_line": 63,
+    "code": "\n// Target refers to a singular HTTP or HTTPS endpoint.\ntype Target struct {\n\t// Any labels that are added to this target and its metrics.\n\tlabels labels.Labels\n\t// ScrapeConfig used to create this target.\n\tscrapeConfig *config.ScrapeConfig\n\t// Target and TargetGroup labels used to create this target.\n\ttLabels, tgLabels model.LabelSet\n\n\tmtx                sync.RWMutex\n\tlastError          error\n\tlastScrape         time.Time\n\tlastScrapeDuration time.Duration\n\thealth             TargetHealth\n\tmetadata           MetricMetadataStore\n}\n\n// NewTarget creates a reasonably configured target for querying.\nfunc NewTarget(labels labels.Labels, scrapeConfig *config.ScrapeConfig, tLabels, tgLabels model.LabelSet) *Target {\n\treturn &Target{\n\t\tlabels:       labels,"
+  },
+  "31": {
+    "start_line": 37,
+    "focus_line": 39,
+    "code": "}\n\nfunc Convert_autoscaling_ExternalMetricSource_To_v1_ExternalMetricSource(in *autoscaling.ExternalMetricSource, out *autoscalingv1.ExternalMetricSource, s conversion.Scope) error {\n\tout.MetricName = in.Metric.Name\n\tout.TargetValue = in.Target.Value\n\tout.TargetAverageValue = in.Target.AverageValue\n\tout.MetricSelector = in.Metric.Selector\n\treturn nil\n}\n\nfunc Convert_v1_ExternalMetricSource_To_autoscaling_ExternalMetricSource(in *autoscalingv1.ExternalMetricSource, out *autoscaling.ExternalMetricSource, s conversion.Scope) error {\n\tvalue := in.TargetValue\n\taverageValue := in.TargetAverageValue\n\tvar metricType autoscaling.MetricTargetType\n\tif value == nil {\n\t\tmetricType = autoscaling.AverageValueMetricType\n\t} else {\n\t\tmetricType = autoscaling.ValueMetricType\n\t}\n\tout.Target = autoscaling.MetricTarget{\n\t\tType:         metricType,\n\t\tValue:        value,"
+  },
+  "32": {
+    "start_line": 45,
+    "focus_line": 47,
+    "code": "}\n\nfunc Convert_v1_ExternalMetricSource_To_autoscaling_ExternalMetricSource(in *autoscalingv1.ExternalMetricSource, out *autoscaling.ExternalMetricSource, s conversion.Scope) error {\n\tvalue := in.TargetValue\n\taverageValue := in.TargetAverageValue\n\tvar metricType autoscaling.MetricTargetType\n\tif value == nil {\n\t\tmetricType = autoscaling.AverageValueMetricType\n\t} else {\n\t\tmetricType = autoscaling.ValueMetricType\n\t}\n\tout.Target = autoscaling.MetricTarget{\n\t\tType:         metricType,\n\t\tValue:        value,\n\t\tAverageValue: averageValue,\n\t}\n\n\tout.Metric = autoscaling.MetricIdentifier{\n\t\tName:     in.MetricName,\n\t\tSelector: in.MetricSelector,\n\t}\n\treturn nil"
+  },
+  "33": {
+    "start_line": 67,
+    "focus_line": 69,
+    "code": "}\n\nfunc Convert_autoscaling_ObjectMetricSource_To_v1_ObjectMetricSource(in *autoscaling.ObjectMetricSource, out *autoscalingv1.ObjectMetricSource, s conversion.Scope) error {\n\tif in.Target.Value != nil {\n\t\tout.TargetValue = *in.Target.Value\n\t}\n\tout.AverageValue = in.Target.AverageValue\n\tout.Target = autoscalingv1.CrossVersionObjectReference{\n\t\tKind:       in.DescribedObject.Kind,\n\t\tName:       in.DescribedObject.Name,\n\t\tAPIVersion: in.DescribedObject.APIVersion,\n\t}\n\tout.MetricName = in.Metric.Name\n\tout.Selector = in.Metric.Selector\n\treturn nil\n}\n\nfunc Convert_v1_ObjectMetricSource_To_autoscaling_ObjectMetricSource(in *autoscalingv1.ObjectMetricSource, out *autoscaling.ObjectMetricSource, s conversion.Scope) error {\n\tvar metricType autoscaling.MetricTargetType\n\tvar targetValue *resource.Quantity\n\tif in.AverageValue == nil {\n\t\tmetricType = autoscaling.ValueMetricType"
+  },
+  "34": {
+    "start_line": 82,
+    "focus_line": 84,
+    "code": "}\n\nfunc Convert_v1_ObjectMetricSource_To_autoscaling_ObjectMetricSource(in *autoscalingv1.ObjectMetricSource, out *autoscaling.ObjectMetricSource, s conversion.Scope) error {\n\tvar metricType autoscaling.MetricTargetType\n\tvar targetValue *resource.Quantity\n\tif in.AverageValue == nil {\n\t\tmetricType = autoscaling.ValueMetricType\n\t\ttargetValue = &in.TargetValue\n\t} else {\n\t\tmetricType = autoscaling.AverageValueMetricType\n\t\t// Only preserve non-zero targetValue for averageValue metrics.\n\t\t// The v1 type cannot omit the value field, and serializes value:\"0\", which fails validation on round-trip.\n\t\tif !in.TargetValue.IsZero() {\n\t\t\ttargetValue = &in.TargetValue\n\t\t}\n\t}\n\n\tout.Target = autoscaling.MetricTarget{\n\t\tType:         metricType,\n\t\tValue:        targetValue,\n\t\tAverageValue: in.AverageValue,\n\t}"
+  },
+  "35": {
+    "start_line": 114,
+    "focus_line": 116,
+    "code": "}\n\nfunc Convert_autoscaling_PodsMetricSource_To_v1_PodsMetricSource(in *autoscaling.PodsMetricSource, out *autoscalingv1.PodsMetricSource, s conversion.Scope) error {\n\tif in.Target.AverageValue != nil {\n\t\tout.TargetAverageValue = *in.Target.AverageValue\n\t}\n\n\tout.MetricName = in.Metric.Name\n\tout.Selector = in.Metric.Selector\n\treturn nil\n}\n\nfunc Convert_v1_PodsMetricSource_To_autoscaling_PodsMetricSource(in *autoscalingv1.PodsMetricSource, out *autoscaling.PodsMetricSource, s conversion.Scope) error {\n\tmetricType := autoscaling.AverageValueMetricType\n\n\tout.Target = autoscaling.MetricTarget{\n\t\tType:         metricType,\n\t\tAverageValue: &in.TargetAverageValue,\n\t}\n\tout.Metric = autoscaling.MetricIdentifier{\n\t\tName:     in.MetricName,\n\t\tSelector: in.Selector,"
+  },
+  "36": {
+    "start_line": 124,
+    "focus_line": 126,
+    "code": "}\n\nfunc Convert_v1_PodsMetricSource_To_autoscaling_PodsMetricSource(in *autoscalingv1.PodsMetricSource, out *autoscaling.PodsMetricSource, s conversion.Scope) error {\n\tmetricType := autoscaling.AverageValueMetricType\n\n\tout.Target = autoscaling.MetricTarget{\n\t\tType:         metricType,\n\t\tAverageValue: &in.TargetAverageValue,\n\t}\n\tout.Metric = autoscaling.MetricIdentifier{\n\t\tName:     in.MetricName,\n\t\tSelector: in.Selector,\n\t}\n\treturn nil\n}\n\nfunc Convert_autoscaling_ExternalMetricStatus_To_v1_ExternalMetricStatus(in *autoscaling.ExternalMetricStatus, out *autoscalingv1.ExternalMetricStatus, s conversion.Scope) error {\n\tout.MetricName = in.Metric.Name\n\tif in.Current.Value != nil {\n\t\tout.CurrentValue = *in.Current.Value\n\t}\n\tif in.Current.AverageValue != nil {"
+  },
+  "37": {
+    "start_line": 138,
+    "focus_line": 140,
+    "code": "}\n\nfunc Convert_autoscaling_ExternalMetricStatus_To_v1_ExternalMetricStatus(in *autoscaling.ExternalMetricStatus, out *autoscalingv1.ExternalMetricStatus, s conversion.Scope) error {\n\tout.MetricName = in.Metric.Name\n\tif in.Current.Value != nil {\n\t\tout.CurrentValue = *in.Current.Value\n\t}\n\tif in.Current.AverageValue != nil {\n\t\tout.CurrentAverageValue = in.Current.AverageValue\n\t}\n\tout.MetricSelector = in.Metric.Selector\n\treturn nil\n}\n\nfunc Convert_v1_ExternalMetricStatus_To_autoscaling_ExternalMetricStatus(in *autoscalingv1.ExternalMetricStatus, out *autoscaling.ExternalMetricStatus, s conversion.Scope) error {\n\tvalue := in.CurrentValue\n\taverageValue := in.CurrentAverageValue\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tValue:        &value,\n\t\tAverageValue: averageValue,\n\t}\n\tout.Metric = autoscaling.MetricIdentifier{"
+  },
+  "38": {
+    "start_line": 150,
+    "focus_line": 152,
+    "code": "}\n\nfunc Convert_v1_ExternalMetricStatus_To_autoscaling_ExternalMetricStatus(in *autoscalingv1.ExternalMetricStatus, out *autoscaling.ExternalMetricStatus, s conversion.Scope) error {\n\tvalue := in.CurrentValue\n\taverageValue := in.CurrentAverageValue\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tValue:        &value,\n\t\tAverageValue: averageValue,\n\t}\n\tout.Metric = autoscaling.MetricIdentifier{\n\t\tName:     in.MetricName,\n\t\tSelector: in.MetricSelector,\n\t}\n\treturn nil\n}\n\nfunc Convert_autoscaling_ObjectMetricStatus_To_v1_ObjectMetricStatus(in *autoscaling.ObjectMetricStatus, out *autoscalingv1.ObjectMetricStatus, s conversion.Scope) error {\n\tif in.Current.Value != nil {\n\t\tout.CurrentValue = *in.Current.Value\n\t}\n\tif in.Current.AverageValue != nil {\n\t\tcurrentAverageValue := *in.Current.AverageValue"
+  },
+  "39": {
+    "start_line": 164,
+    "focus_line": 166,
+    "code": "}\n\nfunc Convert_autoscaling_ObjectMetricStatus_To_v1_ObjectMetricStatus(in *autoscaling.ObjectMetricStatus, out *autoscalingv1.ObjectMetricStatus, s conversion.Scope) error {\n\tif in.Current.Value != nil {\n\t\tout.CurrentValue = *in.Current.Value\n\t}\n\tif in.Current.AverageValue != nil {\n\t\tcurrentAverageValue := *in.Current.AverageValue\n\t\tout.AverageValue = &currentAverageValue\n\t}\n\tout.Target = autoscalingv1.CrossVersionObjectReference{\n\t\tKind:       in.DescribedObject.Kind,\n\t\tName:       in.DescribedObject.Name,\n\t\tAPIVersion: in.DescribedObject.APIVersion,\n\t}\n\tout.MetricName = in.Metric.Name\n\tout.Selector = in.Metric.Selector\n\treturn nil\n}\n\nfunc Convert_v1_ObjectMetricStatus_To_autoscaling_ObjectMetricStatus(in *autoscalingv1.ObjectMetricStatus, out *autoscaling.ObjectMetricStatus, s conversion.Scope) error {\n\tout.Current = autoscaling.MetricValueStatus{"
+  },
+  "40": {
+    "start_line": 199,
+    "focus_line": 201,
+    "code": "}\n\nfunc Convert_autoscaling_PodsMetricStatus_To_v1_PodsMetricStatus(in *autoscaling.PodsMetricStatus, out *autoscalingv1.PodsMetricStatus, s conversion.Scope) error {\n\tif in.Current.AverageValue != nil {\n\t\tout.CurrentAverageValue = *in.Current.AverageValue\n\t}\n\tout.MetricName = in.Metric.Name\n\tout.Selector = in.Metric.Selector\n\treturn nil\n}\n\nfunc Convert_v1_PodsMetricStatus_To_autoscaling_PodsMetricStatus(in *autoscalingv1.PodsMetricStatus, out *autoscaling.PodsMetricStatus, s conversion.Scope) error {\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tAverageValue: &in.CurrentAverageValue,\n\t}\n\tout.Metric = autoscaling.MetricIdentifier{\n\t\tName:     in.MetricName,\n\t\tSelector: in.Selector,\n\t}\n\treturn nil\n}\n"
+  },
+  "41": {
+    "start_line": 208,
+    "focus_line": 210,
+    "code": "}\n\nfunc Convert_v1_PodsMetricStatus_To_autoscaling_PodsMetricStatus(in *autoscalingv1.PodsMetricStatus, out *autoscaling.PodsMetricStatus, s conversion.Scope) error {\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tAverageValue: &in.CurrentAverageValue,\n\t}\n\tout.Metric = autoscaling.MetricIdentifier{\n\t\tName:     in.MetricName,\n\t\tSelector: in.Selector,\n\t}\n\treturn nil\n}\n\nfunc Convert_v1_ResourceMetricSource_To_autoscaling_ResourceMetricSource(in *autoscalingv1.ResourceMetricSource, out *autoscaling.ResourceMetricSource, s conversion.Scope) error {\n\tout.Name = core.ResourceName(in.Name)\n\tutilization := in.TargetAverageUtilization\n\taverageValue := in.TargetAverageValue\n\tvar metricType autoscaling.MetricTargetType\n\tif utilization == nil {\n\t\tmetricType = autoscaling.AverageValueMetricType\n\t} else {\n\t\tmetricType = autoscaling.UtilizationMetricType"
+  },
+  "42": {
+    "start_line": 237,
+    "focus_line": 239,
+    "code": "}\n\nfunc Convert_autoscaling_ResourceMetricSource_To_v1_ResourceMetricSource(in *autoscaling.ResourceMetricSource, out *autoscalingv1.ResourceMetricSource, s conversion.Scope) error {\n\tout.Name = v1.ResourceName(in.Name)\n\tout.TargetAverageUtilization = in.Target.AverageUtilization\n\tout.TargetAverageValue = in.Target.AverageValue\n\treturn nil\n}\n\nfunc Convert_v1_ContainerResourceMetricStatus_To_autoscaling_ContainerResourceMetricStatus(in *autoscalingv1.ContainerResourceMetricStatus, out *autoscaling.ContainerResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = core.ResourceName(in.Name)\n\tout.Container = in.Container\n\tutilization := in.CurrentAverageUtilization\n\taverageValue := &in.CurrentAverageValue\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tAverageValue:       averageValue,\n\t\tAverageUtilization: utilization,\n\t}\n\treturn nil\n}\n\nfunc Convert_autoscaling_ContainerResourceMetricStatus_To_v1_ContainerResourceMetricStatus(in *autoscaling.ContainerResourceMetricStatus, out *autoscalingv1.ContainerResourceMetricStatus, s conversion.Scope) error {"
+  },
+  "43": {
+    "start_line": 244,
+    "focus_line": 246,
+    "code": "}\n\nfunc Convert_v1_ContainerResourceMetricStatus_To_autoscaling_ContainerResourceMetricStatus(in *autoscalingv1.ContainerResourceMetricStatus, out *autoscaling.ContainerResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = core.ResourceName(in.Name)\n\tout.Container = in.Container\n\tutilization := in.CurrentAverageUtilization\n\taverageValue := &in.CurrentAverageValue\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tAverageValue:       averageValue,\n\t\tAverageUtilization: utilization,\n\t}\n\treturn nil\n}\n\nfunc Convert_autoscaling_ContainerResourceMetricStatus_To_v1_ContainerResourceMetricStatus(in *autoscaling.ContainerResourceMetricStatus, out *autoscalingv1.ContainerResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = v1.ResourceName(in.Name)\n\tout.Container = in.Container\n\tout.CurrentAverageUtilization = in.Current.AverageUtilization\n\tif in.Current.AverageValue != nil {\n\t\tout.CurrentAverageValue = *in.Current.AverageValue\n\t}\n\treturn nil"
+  },
+  "44": {
+    "start_line": 256,
+    "focus_line": 258,
+    "code": "}\n\nfunc Convert_autoscaling_ContainerResourceMetricStatus_To_v1_ContainerResourceMetricStatus(in *autoscaling.ContainerResourceMetricStatus, out *autoscalingv1.ContainerResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = v1.ResourceName(in.Name)\n\tout.Container = in.Container\n\tout.CurrentAverageUtilization = in.Current.AverageUtilization\n\tif in.Current.AverageValue != nil {\n\t\tout.CurrentAverageValue = *in.Current.AverageValue\n\t}\n\treturn nil\n}\n\nfunc Convert_v1_ResourceMetricStatus_To_autoscaling_ResourceMetricStatus(in *autoscalingv1.ResourceMetricStatus, out *autoscaling.ResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = core.ResourceName(in.Name)\n\tutilization := in.CurrentAverageUtilization\n\taverageValue := &in.CurrentAverageValue\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tAverageValue:       averageValue,\n\t\tAverageUtilization: utilization,\n\t}\n\treturn nil\n}"
+  },
+  "45": {
+    "start_line": 266,
+    "focus_line": 268,
+    "code": "}\n\nfunc Convert_v1_ResourceMetricStatus_To_autoscaling_ResourceMetricStatus(in *autoscalingv1.ResourceMetricStatus, out *autoscaling.ResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = core.ResourceName(in.Name)\n\tutilization := in.CurrentAverageUtilization\n\taverageValue := &in.CurrentAverageValue\n\tout.Current = autoscaling.MetricValueStatus{\n\t\tAverageValue:       averageValue,\n\t\tAverageUtilization: utilization,\n\t}\n\treturn nil\n}\n\nfunc Convert_autoscaling_ResourceMetricStatus_To_v1_ResourceMetricStatus(in *autoscaling.ResourceMetricStatus, out *autoscalingv1.ResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = v1.ResourceName(in.Name)\n\tout.CurrentAverageUtilization = in.Current.AverageUtilization\n\tif in.Current.AverageValue != nil {\n\t\tout.CurrentAverageValue = *in.Current.AverageValue\n\t}\n\treturn nil\n}\n"
+  },
+  "46": {
+    "start_line": 277,
+    "focus_line": 279,
+    "code": "}\n\nfunc Convert_autoscaling_ResourceMetricStatus_To_v1_ResourceMetricStatus(in *autoscaling.ResourceMetricStatus, out *autoscalingv1.ResourceMetricStatus, s conversion.Scope) error {\n\tout.Name = v1.ResourceName(in.Name)\n\tout.CurrentAverageUtilization = in.Current.AverageUtilization\n\tif in.Current.AverageValue != nil {\n\t\tout.CurrentAverageValue = *in.Current.AverageValue\n\t}\n\treturn nil\n}\n\nfunc Convert_autoscaling_HorizontalPodAutoscaler_To_v1_HorizontalPodAutoscaler(in *autoscaling.HorizontalPodAutoscaler, out *autoscalingv1.HorizontalPodAutoscaler, s conversion.Scope) error {\n\tif err := autoConvert_autoscaling_HorizontalPodAutoscaler_To_v1_HorizontalPodAutoscaler(in, out, s); err != nil {\n\t\treturn err\n\t}\n\n\t// clear any pre-existing round-trip annotations to make sure the only ones set are ones we produced during conversion\n\tannotations, copiedAnnotations := autoscaling.DropRoundTripHorizontalPodAutoscalerAnnotations(out.Annotations)\n\tout.Annotations = annotations\n\n\totherMetrics := make([]autoscalingv1.MetricSpec, 0, len(in.Spec.Metrics))\n\tfor _, metric := range in.Spec.Metrics {"
+  },
+  "47": {
+    "start_line": 48,
+    "focus_line": 50,
+    "code": "}\n\nfunc Convert_autoscaling_ScaleStatus_To_v1beta1_ScaleStatus(in *autoscaling.ScaleStatus, out *appsv1beta1.ScaleStatus, s conversion.Scope) error {\n\tout.Replicas = int32(in.Replicas)\n\tout.TargetSelector = in.Selector\n\n\tout.Selector = nil\n\tselector, err := metav1.ParseToLabelSelector(in.Selector)\n\tif err != nil {\n\t\treturn fmt.Errorf(\"failed to parse selector: %v\", err)\n\t}\n\tif len(selector.MatchExpressions) == 0 {\n\t\tout.Selector = selector.MatchLabels\n\t}\n\n\treturn nil\n}\n\nfunc Convert_v1beta1_ScaleStatus_To_autoscaling_ScaleStatus(in *appsv1beta1.ScaleStatus, out *autoscaling.ScaleStatus, s conversion.Scope) error {\n\tout.Replicas = in.Replicas\n\n\tif in.TargetSelector != \"\" {"
+  },
+  "48": {
+    "start_line": 144,
+    "focus_line": 146,
+    "code": "}\n\nfunc Convert_v1beta1_IPBlock_To_networking_IPBlock(in *extensionsv1beta1.IPBlock, out *networking.IPBlock, s conversion.Scope) error {\n\tout.CIDR = in.CIDR\n\n\tout.Except = make([]string, len(in.Except))\n\tcopy(out.Except, in.Except)\n\treturn nil\n}\n\nfunc Convert_networking_IPBlock_To_v1beta1_IPBlock(in *networking.IPBlock, out *extensionsv1beta1.IPBlock, s conversion.Scope) error {\n\tout.CIDR = in.CIDR\n\n\tout.Except = make([]string, len(in.Except))\n\tcopy(out.Except, in.Except)\n\treturn nil\n}\n\nfunc Convert_v1beta1_IngressBackend_To_networking_IngressBackend(in *extensionsv1beta1.IngressBackend, out *networking.IngressBackend, s conversion.Scope) error {\n\tif err := autoConvert_v1beta1_IngressBackend_To_networking_IngressBackend(in, out, s); err != nil {\n\t\treturn err\n\t}"
+  },
+  "49": {
+    "start_line": 128,
+    "focus_line": 130,
+    "code": "}\n\nfunc Convert_v1_ReplicationControllerStatus_To_apps_ReplicaSetStatus(in *v1.ReplicationControllerStatus, out *apps.ReplicaSetStatus, s conversion.Scope) error {\n\tout.Replicas = in.Replicas\n\tout.FullyLabeledReplicas = in.FullyLabeledReplicas\n\tout.ReadyReplicas = in.ReadyReplicas\n\tout.AvailableReplicas = in.AvailableReplicas\n\tout.ObservedGeneration = in.ObservedGeneration\n\tfor _, cond := range in.Conditions {\n\t\tout.Conditions = append(out.Conditions, apps.ReplicaSetCondition{\n\t\t\tType:               apps.ReplicaSetConditionType(cond.Type),\n\t\t\tStatus:             core.ConditionStatus(cond.Status),\n\t\t\tLastTransitionTime: cond.LastTransitionTime,\n\t\t\tReason:             cond.Reason,\n\t\t\tMessage:            cond.Message,\n\t\t})\n\t}\n\treturn nil\n}\n\nfunc Convert_apps_ReplicaSet_To_v1_ReplicationController(in *apps.ReplicaSet, out *v1.ReplicationController, s conversion.Scope) error {\n\tout.ObjectMeta = in.ObjectMeta"
+  },
+  "50": {
+    "start_line": 173,
+    "focus_line": 175,
+    "code": "}\n\nfunc Convert_networking_IngressBackend_To_v1beta1_IngressBackend(in *networking.IngressBackend, out *extensionsv1beta1.IngressBackend, s conversion.Scope) error {\n\tif err := autoConvert_networking_IngressBackend_To_v1beta1_IngressBackend(in, out, s); err != nil {\n\t\treturn err\n\t}\n\tif in.Service != nil {\n\t\tout.ServiceName = in.Service.Name\n\t\tif len(in.Service.Port.Name) > 0 {\n\t\t\tout.ServicePort = intstr.FromString(in.Service.Port.Name)\n\t\t} else {\n\t\t\tout.ServicePort = intstr.FromInt32(in.Service.Port.Number)\n\t\t}\n\t}\n\treturn nil\n}\n\nfunc Convert_v1beta1_IngressSpec_To_networking_IngressSpec(in *extensionsv1beta1.IngressSpec, out *networking.IngressSpec, s conversion.Scope) error {\n\tif err := autoConvert_v1beta1_IngressSpec_To_networking_IngressSpec(in, out, s); err != nil {\n\t\treturn err\n\t}\n\tif in.Backend != nil {"
+  },
+  "51": {
+    "start_line": 119,
+    "focus_line": 121,
+    "code": "\n// User2UserSettings return UserSettings based on a user\nfunc User2UserSettings(user *user_model.User) api.UserSettings {\n\treturn api.UserSettings{\n\t\tFullName:      user.FullName,\n\t\tWebsite:       user.Website,\n\t\tLocation:      user.Location,\n\t\tLanguage:      user.Language,\n\t\tDescription:   user.Description,\n\t\tTheme:         user.Theme,\n\t\tHideEmail:     user.KeepEmailPrivate,\n\t\tHideActivity:  user.KeepActivityPrivate,\n\t\tDiffViewStyle: user.DiffViewStyle,\n\t}\n}\n\n// ToUserAndPermission return User and its collaboration permission for a repository\nfunc ToUserAndPermission(ctx context.Context, user, doer *user_model.User, accessMode perm.AccessMode) api.RepoCollaboratorPermission {\n\treturn api.RepoCollaboratorPermission{\n\t\tUser:       ToUser(ctx, user, doer),\n\t\tPermission: api.AccessLevelName(accessMode.ToString()),\n\t\tRoleName:   accessMode.ToString(),"
+  },
+  "52": {
+    "start_line": 59,
+    "focus_line": 61,
+    "code": "\n// ToUsers convert list of user_model.User to list of api.User\nfunc ToUsers(ctx context.Context, doer *user_model.User, users []*user_model.User) []*api.User {\n\tresult := make([]*api.User, len(users))\n\tfor i := range users {\n\t\tresult[i] = ToUser(ctx, users[i], doer)\n\t}\n\treturn result\n}\n\n// ToUserWithAccessMode convert user_model.User to api.User\n// AccessMode is not none show add some more information\nfunc ToUserWithAccessMode(ctx context.Context, user *user_model.User, accessMode perm.AccessMode) *api.User {\n\tif user == nil {\n\t\treturn nil\n\t}\n\treturn toUser(ctx, user, accessMode != perm.AccessModeNone, false)\n}\n\n// toUser convert user_model.User to api.User\n// signed shall only be set if requester is logged in. authed shall only be set if user is site admin or user himself\nfunc toUser(ctx context.Context, user *user_model.User, signed, authed bool) *api.User {"
+  },
+  "53": {
+    "start_line": 321,
+    "focus_line": 323,
+    "code": "\n// ToGPGKeyEmail convert models.EmailAddress to api.GPGKeyEmail\nfunc ToGPGKeyEmail(email *user_model.EmailAddress) *api.GPGKeyEmail {\n\treturn &api.GPGKeyEmail{\n\t\tEmail:    email.Email,\n\t\tVerified: email.IsActivated,\n\t}\n}\n\n// ToGitHook convert git.Hook to api.GitHook\nfunc ToGitHook(h *git.Hook) *api.GitHook {\n\treturn &api.GitHook{\n\t\tName:     h.Name(),\n\t\tIsActive: h.IsActive,\n\t\tContent:  h.Content,\n\t}\n}\n\n// ToDeployKey convert deploykey_model.DeployKey to api.DeployKey\nfunc ToDeployKey(ctx context.Context, repo *repo_model.Repository, deployKey *deploykey_model.DeployKey) *api.DeployKey {\n\tk := &api.DeployKey{\n\t\tID:          deployKey.ID,"
+  },
+  "54": {
+    "start_line": 329,
+    "focus_line": 331,
+    "code": "\n// ToGitHook convert git.Hook to api.GitHook\nfunc ToGitHook(h *git.Hook) *api.GitHook {\n\treturn &api.GitHook{\n\t\tName:     h.Name(),\n\t\tIsActive: h.IsActive,\n\t\tContent:  h.Content,\n\t}\n}\n\n// ToDeployKey convert deploykey_model.DeployKey to api.DeployKey\nfunc ToDeployKey(ctx context.Context, repo *repo_model.Repository, deployKey *deploykey_model.DeployKey) *api.DeployKey {\n\tk := &api.DeployKey{\n\t\tID:          deployKey.ID,\n\t\tKeyType:     util.Iif(deployKey.KeyType == deploykey_model.KeyTypeSSH, \"ssh\", \"token\"),\n\t\tKeyID:       deployKey.KeyID,\n\t\tToken:       deployKey.Token,\n\t\tURL:         repo.APIURL(ctx) + fmt.Sprintf(\"/keys/%d\", deployKey.ID),\n\t\tTitle:       deployKey.Name,\n\t\tFingerprint: deployKey.Fingerprint,\n\t\tCreated:     deployKey.CreatedUnix.AsTime(),\n\t\tReadOnly:    deployKey.IsReadOnly(),"
+  },
+  "55": {
+    "start_line": 338,
+    "focus_line": 340,
+    "code": "\n// ToDeployKey convert deploykey_model.DeployKey to api.DeployKey\nfunc ToDeployKey(ctx context.Context, repo *repo_model.Repository, deployKey *deploykey_model.DeployKey) *api.DeployKey {\n\tk := &api.DeployKey{\n\t\tID:          deployKey.ID,\n\t\tKeyType:     util.Iif(deployKey.KeyType == deploykey_model.KeyTypeSSH, \"ssh\", \"token\"),\n\t\tKeyID:       deployKey.KeyID,\n\t\tToken:       deployKey.Token,\n\t\tURL:         repo.APIURL(ctx) + fmt.Sprintf(\"/keys/%d\", deployKey.ID),\n\t\tTitle:       deployKey.Name,\n\t\tFingerprint: deployKey.Fingerprint,\n\t\tCreated:     deployKey.CreatedUnix.AsTime(),\n\t\tReadOnly:    deployKey.IsReadOnly(),\n\t}\n\tif deployKey.KeyType == deploykey_model.KeyTypeSSH && deployKey.LoadPublicKey(ctx) == nil {\n\t\tk.Key = deployKey.PublicKey.Content\n\t}\n\treturn k\n}\n\n// ToOrganization convert user_model.User to api.Organization\nfunc ToOrganization(ctx context.Context, org *organization.Organization) *api.Organization {"
+  },
+  "56": {
+    "start_line": 357,
+    "focus_line": 359,
+    "code": "\n// ToOrganization convert user_model.User to api.Organization\nfunc ToOrganization(ctx context.Context, org *organization.Organization) *api.Organization {\n\treturn &api.Organization{\n\t\tID:                        org.ID,\n\t\tAvatarURL:                 org.AsUser().AvatarLink(ctx),\n\t\tName:                      org.Name,\n\t\tUserName:                  org.Name,\n\t\tFullName:                  org.FullName,\n\t\tEmail:                     org.Email,\n\t\tDescription:               org.Description,\n\t\tWebsite:                   org.Website,\n\t\tLocation:                  org.Location,\n\t\tVisibility:                api.VisibilityString(org.Visibility.String()),\n\t\tRepoAdminChangeTeamAccess: org.RepoAdminChangeTeamAccess,\n\t}\n}\n\n// ToTeam convert models.Team to api.Team\nfunc ToTeam(ctx context.Context, team *organization.Team, loadOrg ...bool) (*api.Team, error) {\n\tteams, err := ToTeams(ctx, []*organization.Team{team}, len(loadOrg) != 0 && loadOrg[0])\n\tif err != nil || len(teams) == 0 {"
+  },
+  "57": {
+    "start_line": 436,
+    "focus_line": 438,
+    "code": "\n// ToAnnotatedTagObject convert a git.Commit to an api.AnnotatedTagObject\nfunc ToAnnotatedTagObject(repo *repo_model.Repository, commit *git.Commit) *api.AnnotatedTagObject {\n\treturn &api.AnnotatedTagObject{\n\t\tSHA:  commit.ID.String(),\n\t\tType: string(git.ObjectCommit),\n\t\tURL:  repo.APIURL() + \"/git/commits/\" + commit.ID.String(),\n\t}\n}\n\n// ToTagProtection convert a git.ProtectedTag to an api.TagProtection\nfunc ToTagProtection(ctx context.Context, pt *git_model.ProtectedTag, repo *repo_model.Repository) *api.TagProtection {\n\treaders, err := access_model.GetUsersWithAnyUnitAccess(ctx, repo, perm.AccessModeRead, unit.TypeCode, unit.TypePullRequests)\n\tif err != nil {\n\t\tlog.Error(\"GetRepoReaders: %v\", err)\n\t}\n\n\twhitelistUsernames := getAllowListUserNames(readers, pt.AllowlistUserIDs)\n\n\tteamReaders, err := organization.GetTeamsWithAccessToAnyRepoUnit(ctx, repo.Owner.ID, repo.ID, perm.AccessModeRead, unit.TypeCode, unit.TypePullRequests)\n\tif err != nil {\n\t\tlog.Error(\"Repo.Owner.TeamsWithAccessToRepo: %v\", err)"
+  },
+  "58": {
+    "start_line": 34,
+    "focus_line": 36,
+    "code": "\n// ToCommitMeta convert a git.Tag to an api.CommitMeta\nfunc ToCommitMeta(repo *repo_model.Repository, tag *git.Tag) *api.CommitMeta {\n\treturn &api.CommitMeta{\n\t\tSHA:     tag.Object.String(),\n\t\tURL:     repo.APIURL() + \"/git/commits/\" + tag.ID.String(),\n\t\tCreated: tag.Tagger.When,\n\t}\n}\n\n// ToPayloadCommit convert a git.Commit to api.PayloadCommit\nfunc ToPayloadCommit(ctx context.Context, repo *repo_model.Repository, c *git.Commit) *api.PayloadCommit {\n\tauthorUsername := \"\"\n\tif author, err := user_model.GetUserByEmail(ctx, c.Author.Email); err == nil {\n\t\tauthorUsername = author.Name\n\t} else if !user_model.IsErrUserNotExist(err) {\n\t\tlog.Error(\"GetUserByEmail: %v\", err)\n\t}\n\n\tcommitterUsername := \"\"\n\tif committer, err := user_model.GetUserByEmail(ctx, c.Committer.Email); err == nil {\n\t\tcommitterUsername = committer.Name"
+  },
+  "59": {
+    "start_line": 43,
+    "focus_line": 45,
+    "code": "\n// ToPayloadCommit convert a git.Commit to api.PayloadCommit\nfunc ToPayloadCommit(ctx context.Context, repo *repo_model.Repository, c *git.Commit) *api.PayloadCommit {\n\tauthorUsername := \"\"\n\tif author, err := user_model.GetUserByEmail(ctx, c.Author.Email); err == nil {\n\t\tauthorUsername = author.Name\n\t} else if !user_model.IsErrUserNotExist(err) {\n\t\tlog.Error(\"GetUserByEmail: %v\", err)\n\t}\n\n\tcommitterUsername := \"\"\n\tif committer, err := user_model.GetUserByEmail(ctx, c.Committer.Email); err == nil {\n\t\tcommitterUsername = committer.Name\n\t} else if !user_model.IsErrUserNotExist(err) {\n\t\tlog.Error(\"GetUserByEmail: %v\", err)\n\t}\n\n\treturn &api.PayloadCommit{\n\t\tID:      c.ID.String(),\n\t\tTreeID:  c.TreeID.String(),\n\t\tMessage: c.MessageUTF8(),\n\t\tURL:     repo.HTMLURL() + \"/commit/\" + c.ID.String(),"
+  },
+  "60": {
+    "start_line": 15,
+    "focus_line": 17,
+    "code": "\n// ToCommitStatus converts git_model.CommitStatus to api.CommitStatus\nfunc ToCommitStatus(ctx context.Context, status *git_model.CommitStatus) *api.CommitStatus {\n\tapiStatus := &api.CommitStatus{\n\t\tCreated:     status.CreatedUnix.AsTime(),\n\t\tUpdated:     status.CreatedUnix.AsTime(),\n\t\tState:       status.State,\n\t\tTargetURL:   status.TargetURL,\n\t\tDescription: status.Description,\n\t\tID:          status.Index,\n\t\tURL:         status.APIURL(ctx),\n\t\tContext:     status.Context,\n\t}\n\n\tif status.CreatorID != 0 {\n\t\tcreator, _ := user_model.GetUserByID(ctx, status.CreatorID)\n\t\tapiStatus.Creator = ToUser(ctx, creator, nil)\n\t}\n\n\treturn apiStatus\n}\n"
+  },
+  "61": {
+    "start_line": 35,
+    "focus_line": 37,
+    "code": "}\n\nfunc ToCommitStatuses(ctx context.Context, statuses []*git_model.CommitStatus) []*api.CommitStatus {\n\tapiStatuses := make([]*api.CommitStatus, len(statuses))\n\tfor i, status := range statuses {\n\t\tapiStatuses[i] = ToCommitStatus(ctx, status)\n\t}\n\treturn apiStatuses\n}\n\n// ToCombinedStatus converts List of CommitStatus to a CombinedStatus\nfunc ToCombinedStatus(ctx context.Context, commitID string, statuses []*git_model.CommitStatus, repo *api.Repository) *api.CombinedStatus {\n\tstatus := api.CombinedStatus{\n\t\tSHA:        commitID,\n\t\tTotalCount: len(statuses),\n\t\tRepository: repo,\n\t\tCommitURL:  repo.URL + \"/commits/\" + url.PathEscape(commitID),\n\t\tURL:        repo.URL + \"/commits/\" + url.PathEscape(commitID) + \"/status\",\n\t}\n\n\tcombinedStatus := git_model.CalcCommitStatus(statuses)\n\tif combinedStatus != nil {"
+  },
+  "62": {
+    "start_line": 197,
+    "focus_line": 199,
+    "code": "}\n\nfunc ToProjectWorkflow(wf *project_model.Workflow) *api.ProjectWorkflow {\n\treturn &api.ProjectWorkflow{\n\t\tID:      wf.ID,\n\t\tEvent:   string(wf.WorkflowEvent),\n\t\tEnabled: wf.Enabled,\n\t\tFilters: api.ProjectWorkflowFilters(wf.WorkflowFilters),\n\t\tActions: api.ProjectWorkflowActions(wf.WorkflowActions),\n\t\tCreated: wf.CreatedUnix.AsTime(),\n\t\tUpdated: wf.UpdatedUnix.AsTime(),\n\t}\n}\n\nfunc ToProjectWorkflowList(workflows []*project_model.Workflow) []*api.ProjectWorkflow {\n\tresult := make([]*api.ProjectWorkflow, len(workflows))\n\tfor i, wf := range workflows {\n\t\tresult[i] = ToProjectWorkflow(wf)\n\t}\n\treturn result\n}"
+  },
+  "63": {
+    "start_line": 209,
+    "focus_line": 211,
+    "code": "}\n\nfunc ToProjectWorkflowList(workflows []*project_model.Workflow) []*api.ProjectWorkflow {\n\tresult := make([]*api.ProjectWorkflow, len(workflows))\n\tfor i, wf := range workflows {\n\t\tresult[i] = ToProjectWorkflow(wf)\n\t}\n\treturn result\n}"
+  },
+  "64": {
+    "start_line": 10,
+    "focus_line": 12,
+    "code": "\n// ToWikiCommit convert a git commit into a WikiCommit\nfunc ToWikiCommit(commit *git.Commit) *api.WikiCommit {\n\treturn &api.WikiCommit{\n\t\tID:        commit.ID.String(),\n\t\tAuthor:    ToCommitUser(commit.Author),\n\t\tCommitter: ToCommitUser(commit.Committer),\n\t\tMessage:   commit.MessageUTF8(),\n\t}\n}\n\n// ToWikiCommitList convert a list of git commits into a WikiCommitList\nfunc ToWikiCommitList(commits []*git.Commit, total int64) *api.WikiCommitList {\n\tresult := make([]*api.WikiCommit, len(commits))\n\tfor i := range commits {\n\t\tresult[i] = ToWikiCommit(commits[i])\n\t}\n\treturn &api.WikiCommitList{\n\t\tWikiCommits: result,\n\t\tCount:       total,\n\t}\n}"
+  },
+  "65": {
+    "start_line": 20,
+    "focus_line": 22,
+    "code": "\n// ToWikiCommitList convert a list of git commits into a WikiCommitList\nfunc ToWikiCommitList(commits []*git.Commit, total int64) *api.WikiCommitList {\n\tresult := make([]*api.WikiCommit, len(commits))\n\tfor i := range commits {\n\t\tresult[i] = ToWikiCommit(commits[i])\n\t}\n\treturn &api.WikiCommitList{\n\t\tWikiCommits: result,\n\t\tCount:       total,\n\t}\n}"
+  },
+  "66": {
+    "start_line": 156,
+    "focus_line": 158,
+    "code": "\n// ToTrackedTime converts TrackedTime to API format\nfunc ToTrackedTime(ctx context.Context, doer *user_model.User, t *issues_model.TrackedTime) (apiT *api.TrackedTime) {\n\tapiT = &api.TrackedTime{\n\t\tID:      t.ID,\n\t\tIssueID: t.IssueID,\n\t\tUserID:  t.UserID,\n\t\tTime:    t.Time,\n\t\tCreated: t.Created,\n\t}\n\tif t.Issue != nil {\n\t\tapiT.Issue = ToAPIIssue(ctx, doer, t.Issue)\n\t}\n\tif t.User != nil {\n\t\tapiT.UserName = t.User.Name\n\t}\n\treturn apiT\n}\n\n// ToStopWatches convert Stopwatch list to api.StopWatches\nfunc ToStopWatches(ctx context.Context, doer *user_model.User, sws []*issues_model.Stopwatch) (api.StopWatches, error) {\n\tresult := api.StopWatches(make([]api.StopWatch, 0, len(sws)))"
+  },
+  "67": {
+    "start_line": 297,
+    "focus_line": 299,
+    "code": "\n// ToAPIMilestone converts Milestone into API Format\nfunc ToAPIMilestone(m *issues_model.Milestone) *api.Milestone {\n\tapiMilestone := &api.Milestone{\n\t\tID:           m.ID,\n\t\tState:        m.State(),\n\t\tTitle:        m.Name,\n\t\tDescription:  m.Content,\n\t\tOpenIssues:   m.NumOpenIssues,\n\t\tClosedIssues: m.NumClosedIssues,\n\t\tCreated:      m.CreatedUnix.AsTime(),\n\t\tUpdated:      m.UpdatedUnix.AsTimePtr(),\n\t}\n\tif m.IsClosed {\n\t\tapiMilestone.Closed = m.ClosedDateUnix.AsTimePtr()\n\t}\n\tif m.DeadlineUnix > 0 {\n\t\tapiMilestone.Deadline = m.DeadlineUnix.AsTimePtr()\n\t}\n\treturn apiMilestone\n}\n"
+  },
+  "68": {
+    "start_line": 318,
+    "focus_line": 320,
+    "code": "\n// ToLabelTemplate converts Label to API format\nfunc ToLabelTemplate(label *label.Label) *api.LabelTemplate {\n\tresult := &api.LabelTemplate{\n\t\tName:        label.Name,\n\t\tExclusive:   label.Exclusive,\n\t\tColor:       strings.TrimLeft(label.Color, \"#\"),\n\t\tDescription: label.Description,\n\t}\n\n\treturn result\n}\n\n// ToLabelTemplateList converts list of Label to API format\nfunc ToLabelTemplateList(labels []*label.Label) []*api.LabelTemplate {\n\tresult := make([]*api.LabelTemplate, len(labels))\n\tfor i := range labels {\n\t\tresult[i] = ToLabelTemplate(labels[i])\n\t}\n\treturn result\n}"
+  },
+  "69": {
+    "start_line": 330,
+    "focus_line": 332,
+    "code": "\n// ToLabelTemplateList converts list of Label to API format\nfunc ToLabelTemplateList(labels []*label.Label) []*api.LabelTemplate {\n\tresult := make([]*api.LabelTemplate, len(labels))\n\tfor i := range labels {\n\t\tresult[i] = ToLabelTemplate(labels[i])\n\t}\n\treturn result\n}"
+  },
+  "70": {
+    "start_line": 13,
+    "focus_line": 15,
+    "code": "\n// ToAPIRelease convert a repo_model.Release to api.Release\nfunc ToAPIRelease(ctx context.Context, repo *repo_model.Repository, r *repo_model.Release) *api.Release {\n\treturn &api.Release{\n\t\tID:           r.ID,\n\t\tTagName:      r.TagName,\n\t\tTarget:       r.Target,\n\t\tTitle:        r.Title,\n\t\tNote:         r.Note,\n\t\tURL:          r.APIURL(),\n\t\tHTMLURL:      r.HTMLURL(),\n\t\tTarURL:       r.TarURL(),\n\t\tZipURL:       r.ZipURL(),\n\t\tUploadURL:    r.APIUploadURL(),\n\t\tIsDraft:      r.IsDraft,\n\t\tIsPrerelease: r.IsPrerelease,\n\t\tCreatedAt:    r.CreatedUnix.AsTime(),\n\t\tPublishedAt:  util.Iif(r.IsDraft, nil, r.PublishedUnix.AsTimePtr()),\n\t\tPublisher:    ToAuthor(ctx, r.Publisher, r.OriginalAuthor, nil),\n\t\tAttachments:  ToAPIAttachments(ctx, repo, r.Attachments),\n\t}\n}"
+  },
+  "71": {
+    "start_line": 12,
+    "focus_line": 14,
+    "code": "\n// ToPushMirror convert from repo_model.PushMirror and remoteAddress to api.TopicResponse\nfunc ToPushMirror(ctx context.Context, pm *repo_model.PushMirror) (*api.PushMirror, error) {\n\trepo := pm.GetRepository(ctx)\n\treturn &api.PushMirror{\n\t\tRepoName:       repo.Name,\n\t\tRemoteName:     pm.RemoteName,\n\t\tRemoteAddress:  pm.RemoteAddress,\n\t\tCreatedUnix:    pm.CreatedUnix.AsTime(),\n\t\tLastUpdateUnix: pm.LastUpdateUnix.AsTimePtr(),\n\t\tLastError:      pm.LastError,\n\t\tInterval:       pm.Interval.String(),\n\t\tSyncOnCommit:   pm.SyncOnCommit,\n\t}, nil\n}"
+  },
+  "72": {
+    "start_line": 78,
+    "focus_line": 80,
+    "code": "}\n\nfunc ToMergeQueueEntry(ctx context.Context, entry *pull_model.MergeQueueEntry, position int, prIndex int64, enqueuer *user_model.User) *api.MergeQueueEntry {\n\treturn &api.MergeQueueEntry{\n\t\tPosition:          position,\n\t\tState:             api.MergeQueueEntryState(entry.State),\n\t\tPullRequestIndex:  prIndex,\n\t\tBaseBranch:        entry.BaseBranch,\n\t\tHeadSHA:           entry.HeadSHA,\n\t\tMergeGroupHeadSHA: entry.GroupHeadSHA,\n\t\tMergeGroupHeadRef: entry.GroupRef,\n\t\tJump:              entry.JumpUnix > 0,\n\t\tEnqueuer:          ToUser(ctx, enqueuer, nil),\n\t\tEnqueuedAt:        entry.CreatedUnix.AsTime(),\n\t}\n}"
+  },
+  "73": {
+    "start_line": 590,
+    "focus_line": 592,
+    "code": "\n// ToActionRunnerGroup converts a runner group listed for ownerID, groupsURL is the API URL of that owner's runner groups\nfunc ToActionRunnerGroup(group *actions_model.ActionRunnerGroup, ownerID int64, groupsURL string) *api.ActionRunnerGroup {\n\treturn &api.ActionRunnerGroup{\n\t\tID:                       group.ID,\n\t\tName:                     group.Name,\n\t\tVisibility:               util.Iif(group.IncludesAllRepositories, \"all\", \"selected\"),\n\t\tDefault:                  group.ID == 0,\n\t\tInherited:                group.OwnerID != ownerID,\n\t\tAllowsPublicRepositories: true,\n\t\tRunnersURL:               fmt.Sprintf(\"%s/%d/runners\", groupsURL, group.ID),\n\t}\n}"
+  },
+  "74": {
+    "start_line": 16,
+    "focus_line": 18,
+    "code": "\n// ToAPIComment converts a issues_model.Comment to the api.Comment format for API usage\nfunc ToAPIComment(ctx context.Context, repo *repo_model.Repository, c *issues_model.Comment) *api.Comment {\n\treturn &api.Comment{\n\t\tID:          c.ID,\n\t\tPoster:      ToAuthor(ctx, c.Poster, c.OriginalAuthor, nil),\n\t\tHTMLURL:     c.HTMLURL(ctx),\n\t\tIssueURL:    c.IssueURL(ctx),\n\t\tPRURL:       c.PRURL(ctx),\n\t\tBody:        c.Content,\n\t\tAttachments: ToAPIAttachments(ctx, repo, c.Attachments),\n\t\tCreated:     c.CreatedUnix.AsTime(),\n\t\tUpdated:     c.UpdatedUnix.AsTime(),\n\t}\n}\n\n// ToTimelineComment converts a issues_model.Comment to the api.TimelineComment format\nfunc ToTimelineComment(ctx context.Context, repo *repo_model.Repository, c *issues_model.Comment, doer *user_model.User) *api.TimelineComment {\n\terr := c.LoadMilestone(ctx)\n\tif err != nil {\n\t\tlog.Error(\"LoadMilestone: %v\", err)\n\t\treturn nil"
+  },
+  "75": {
+    "start_line": 16,
+    "focus_line": 18,
+    "code": ")\n\nfunc ToCodeSearchResultItem(ctx context.Context, repo *repo_model.Repository, apiRepo *api.Repository, result *code_indexer.Result) *api.CodeSearchResultItem {\n\tfragments := code_indexer.BuildResultFragments(result.Content, result.ContentMatches)\n\titem := &api.CodeSearchResultItem{\n\t\tName:        path.Base(result.Filename),\n\t\tPath:        result.Filename,\n\t\tURL:         repo.APIURL(ctx) + \"/contents/\" + util.PathEscapeSegments(result.Filename) + \"?ref=\" + url.QueryEscape(result.CommitID),\n\t\tHTMLURL:     repo.HTMLURL(ctx) + \"/src/\" + git.RefNameFromCommit(result.CommitID).RefWebLinkPath() + \"/\" + util.PathEscapeSegments(result.Filename),\n\t\tLanguage:    result.Language,\n\t\tRepository:  apiRepo,\n\t\tTextMatches: make([]*api.CodeSearchTextMatch, 0, len(fragments)),\n\t}\n\tfor _, fragment := range fragments {\n\t\ttextMatch := &api.CodeSearchTextMatch{\n\t\t\tObjectURL:  item.URL,\n\t\t\tObjectType: \"FileContent\",\n\t\t\tProperty:   \"content\",\n\t\t\tFragment:   fragment.Content,\n\t\t\tMatches:    make([]*api.CodeSearchTextMatchTerm, 0, len(fragment.Matches)),\n\t\t}\n\t\tfor _, matchRange := range fragment.Matches {"
+  },
+  "76": {
+    "start_line": 16,
+    "focus_line": 18,
+    "code": "\n// ToPackage convert a packages.PackageDescriptor to api.Package\nfunc ToPackage(ctx context.Context, pd *packages.PackageDescriptor, doer *user_model.User) (*api.Package, error) {\n\tvar repo *api.Repository\n\tif pd.Repository != nil {\n\t\tpermission, err := access_model.GetDoerRepoPermission(ctx, pd.Repository, doer)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}\n\n\t\tif permission.HasAnyUnitAccess() {\n\t\t\trepo = ToRepo(ctx, pd.Repository, permission)\n\t\t}\n\t}\n\n\treturn &api.Package{\n\t\tID:         pd.Version.ID,\n\t\tOwner:      ToUser(ctx, pd.Owner, doer),\n\t\tRepository: repo,\n\t\tCreator:    ToUser(ctx, pd.Creator, doer),\n\t\tType:       string(pd.Package.Type),\n\t\tName:       pd.Package.Name,"
+  },
+  "77": {
+    "start_line": 234,
+    "focus_line": 236,
+    "code": "}\n\nfunc agentgatewayListenerStatusCondition(c *Condition) *gatewaycommon.ListenerStatusCondition {\n\tif c == nil {\n\t\treturn &gatewaycommon.ListenerStatusCondition{}\n\t}\n\tout := &gatewaycommon.ListenerStatusCondition{\n\t\tReason:  c.reason,\n\t\tMessage: c.message,\n\t\tStatus:  c.status,\n\t\tSetOnce: c.setOnce,\n\t}\n\tif c.error != nil {\n\t\tout.Error = &gatewaycommon.ListenerStatusConfigError{Reason: c.error.Reason, Message: c.error.Message}\n\t}\n\treturn out\n}\n\nfunc applyAgentgatewayConditionFromListenerStatus(c *Condition, u *gatewaycommon.ListenerStatusCondition) {\n\tif c == nil || u == nil {\n\t\treturn\n\t}"
+  },
+  "78": {
+    "start_line": 250,
+    "focus_line": 252,
+    "code": "}\n\nfunc applyAgentgatewayConditionFromListenerStatus(c *Condition, u *gatewaycommon.ListenerStatusCondition) {\n\tif c == nil || u == nil {\n\t\treturn\n\t}\n\tc.reason = u.Reason\n\tc.message = u.Message\n\tc.status = u.Status\n\tc.setOnce = u.SetOnce\n\tif u.Error != nil {\n\t\tc.error = &ConfigError{Reason: u.Error.Reason, Message: u.Error.Message}\n\t} else {\n\t\tc.error = nil\n\t}\n}\n\nfunc getListenerNames(spec *gatewayv1.GatewaySpec) sets.Set[gatewayv1.SectionName] {\n\tres := sets.New[gatewayv1.SectionName]()\n\tfor _, l := range spec.Listeners {\n\t\tres.Insert(l.Name)\n\t}"
+  },
+  "79": {
+    "start_line": 67,
+    "focus_line": 69,
+    "code": "}\n\nfunc toInternalParentReference(p gatewayv1.ParentReference, localNamespace string) (AgwParentKey, error) {\n\tref := normalizeReference(p.Group, p.Kind, gvk.KubernetesGateway)\n\tif !allowedParentReferences.Contains(ref) {\n\t\treturn AgwParentKey{}, fmt.Errorf(\"unsupported parent: %v/%v\", p.Group, p.Kind)\n\t}\n\treturn AgwParentKey{\n\t\tKind: ref.Kubernetes(),\n\t\tName: string(p.Name),\n\t\t// Unset namespace means \"same namespace\"\n\t\tNamespace: defaultString(p.Namespace, localNamespace),\n\t}, nil\n}\n\n// ReferenceAllowed validates if a route can reference a specified parent based on rules like section, port, and hostnames.\n// Returns a *ParentError if the reference violates any constraints or is disallowed.\n// Returns nil if the reference is valid and permitted for the given route and ParentInfo.\nfunc ReferenceAllowed(\n\tctx RouteContext,\n\tparent *AgwParentInfo,\n\trouteKind schema.GroupVersionKind,"
+  },
+  "80": {
+    "start_line": 265,
+    "focus_line": 267,
+    "code": "\n// FilteredReferences filters out references that are not accepted by the Parent.\nfunc FilteredReferences(parents []RouteParentReference) []RouteParentReference {\n\tret := make([]RouteParentReference, 0, len(parents))\n\tfor _, p := range parents {\n\t\tif p.DeniedReason != nil {\n\t\t\t// We should filter this out\n\t\t\tcontinue\n\t\t}\n\t\tret = append(ret, p)\n\t}\n\t// To ensure deterministic order, sort them\n\tsort.Slice(ret, func(i, j int) bool {\n\t\treturn ret[i].InternalName < ret[j].InternalName\n\t})\n\treturn ret\n}"
+  },
+  "81": {
+    "start_line": 203,
+    "focus_line": 205,
+    "code": "\t}\n\t// Prune listeners that have been removed\n\thaveListeners := getListenerNames(&obj.Spec)\n\tlisteners := make([]gatewayv1.ListenerStatus, 0, len(gs.Listeners))\n\tfor _, l := range gs.Listeners {\n\t\tif haveListeners.Contains(l.Name) {\n\t\t\thaveListeners.Delete(l.Name)\n\t\t\tlisteners = append(listeners, l)\n\t\t}\n\t}\n\tgs.Listeners = listeners\n\tgs.Conditions = gatewaycommon.SetListenerConditions(obj.Generation, gs.Conditions, toSharedConditions(gatewayConditions))\n}\n\nfunc setProgrammedCondition(gatewayConditions map[string]*Condition, internal []string, gatewayServices []string, warnings []string, allUsable bool) {\n\tprogrammed := gatewayConditions[string(gatewayv1.GatewayConditionProgrammed)]\n\tmapped := map[string]*gatewaycommon.ListenerStatusCondition{\n\t\tstring(gatewayv1.GatewayConditionProgrammed): agentgatewayListenerStatusCondition(programmed),\n\t}\n\tgatewaycommon.SetProgrammedCondition(mapped, internal, gatewayServices, warnings, allUsable)\n\tapplyAgentgatewayConditionFromListenerStatus(programmed, mapped[string(gatewayv1.GatewayConditionProgrammed)])\n}"
+  },
+  "82": {
+    "start_line": 203,
+    "focus_line": 205,
+    "code": "// utility funcs for converting to/from DTO\n\nfunc convertSessionListToDTO(sl cloudmigration.CloudMigrationSessionListResponse) CloudMigrationSessionListResponseDTO {\n\tslDTOs := make([]CloudMigrationSessionResponseDTO, len(sl.Sessions))\n\tfor i := range slDTOs {\n\t\ts := sl.Sessions[i]\n\t\tslDTOs[i] = CloudMigrationSessionResponseDTO{\n\t\t\tUID:     s.UID,\n\t\t\tSlug:    s.Slug,\n\t\t\tCreated: s.Created,\n\t\t\tUpdated: s.Updated,\n\t\t}\n\t}\n\treturn CloudMigrationSessionListResponseDTO{\n\t\tSessions: slDTOs,\n\t}\n}\n\n// Base snapshot without results\ntype SnapshotDTO struct {\n\tSnapshotUID string         `json:\"uid\"`\n\tStatus      SnapshotStatus `json:\"status\"`"
+  },
+  "83": {
+    "start_line": 62,
+    "focus_line": 64,
+    "code": "// 403: forbiddenError\n// 500: internalServerError\nfunc (hs *HTTPServer) GetOrgByName(c *contextmodel.ReqContext) response.Response {\n\torga, err := hs.orgService.GetByName(c.Req.Context(), &org.GetOrgByNameQuery{Name: web.Params(c.Req)[\":name\"]})\n\tif err != nil {\n\t\tif errors.Is(err, org.ErrOrgNotFound) {\n\t\t\treturn response.Error(http.StatusNotFound, \"Organization not found\", err)\n\t\t}\n\n\t\treturn response.Error(http.StatusInternalServerError, \"Failed to get organization\", err)\n\t}\n\tresult := org.OrgDetailsDTO{\n\t\tID:   orga.ID,\n\t\tName: orga.Name,\n\t\tAddress: org.Address{\n\t\t\tAddress1: orga.Address1,\n\t\t\tAddress2: orga.Address2,\n\t\t\tCity:     orga.City,\n\t\t\tZipCode:  orga.ZipCode,\n\t\t\tState:    orga.State,\n\t\t\tCountry:  orga.Country,\n\t\t},"
+  },
+  "84": {
+    "start_line": 1930,
+    "focus_line": 1932,
+    "code": "}\n\nfunc (dr *DashboardServiceImpl) deleteDashboardThroughK8s(ctx context.Context, cmd *dashboards.DeleteDashboardCommand, validateProvisionedDashboard bool) error {\n\t// get uid if not passed in\n\tif cmd.UID == \"\" {\n\t\tresult, err := dr.GetDashboardUIDByID(ctx, &dashboards.GetDashboardRefByIDQuery{\n\t\t\tID: cmd.ID,\n\t\t})\n\t\tif err != nil {\n\t\t\treturn err\n\t\t}\n\n\t\tcmd.UID = result.UID\n\t}\n\n\t// use a grace period of 0 to indicate to skip the check of deleting provisioned dashboards\n\tvar gracePeriod *int64\n\tif !validateProvisionedDashboard {\n\t\tnoGracePeriod := int64(0)\n\t\tgracePeriod = &noGracePeriod\n\t}\n"
+  },
+  "85": {
+    "start_line": 443,
+    "focus_line": 445,
+    "code": ")\n\nfunc FromDashboard(dash *Dashboard) *folder.Folder {\n\tmetrics.MFolderIDsServiceCount.WithLabelValues(metrics.Dashboard).Inc()\n\treturn &folder.Folder{\n\t\tID:        dash.ID, // nolint:staticcheck\n\t\tUID:       dash.UID,\n\t\tOrgID:     dash.OrgID,\n\t\tTitle:     dash.Title,\n\t\tHasACL:    dash.HasACL,\n\t\tURL:       GetFolderURL(dash.UID, dash.Slug),\n\t\tVersion:   dash.Version,\n\t\tCreated:   dash.Created,\n\t\tCreatedBy: dash.CreatedBy,\n\t\tUpdated:   dash.Updated,\n\t\tUpdatedBy: dash.UpdatedBy,\n\t}\n}\n\n//\n// DASHBOARD ACL\n//"
+  },
+  "86": {
+    "start_line": 647,
+    "focus_line": 649,
+    "code": "// Responses:\n// 200: resourceDependenciesResponse\nfunc (cma *CloudMigrationAPI) GetResourceDependencies(c *contextmodel.ReqContext) response.Response {\n\t_, span := cma.tracer.Start(c.Req.Context(), \"MigrationAPI.GetResourceDependencies\")\n\tdefer span.End()\n\n\tresourceDependencies := make([]ResourceDependencyDTO, 0, len(cma.resourceDependencyMap))\n\tfor resourceType, dependencies := range cma.resourceDependencyMap {\n\t\tdependencyNames := make([]MigrateDataType, 0, len(dependencies))\n\t\tfor _, dependency := range dependencies {\n\t\t\tdependencyNames = append(dependencyNames, MigrateDataType(dependency))\n\t\t}\n\n\t\tresourceDependencies = append(resourceDependencies, ResourceDependencyDTO{\n\t\t\tResourceType: MigrateDataType(resourceType),\n\t\t\tDependencies: dependencyNames,\n\t\t})\n\t}\n\n\treturn response.JSON(http.StatusOK, ResourceDependenciesResponseDTO{\n\t\tResourceDependencies: resourceDependencies,\n\t})"
+  },
+  "87": {
+    "start_line": 114,
+    "focus_line": 116,
+    "code": "}\n\nfunc membersToProtoMembers(membs []*membership.Member) []*pb.Member {\n\tprotoMembs := make([]*pb.Member, len(membs))\n\tfor i := range membs {\n\t\tprotoMembs[i] = &pb.Member{\n\t\t\tName:       membs[i].Name,\n\t\t\tID:         uint64(membs[i].ID),\n\t\t\tPeerURLs:   membs[i].PeerURLs,\n\t\t\tClientURLs: membs[i].ClientURLs,\n\t\t\tIsLearner:  membs[i].IsLearner,\n\t\t}\n\t}\n\treturn protoMembs\n}"
+  },
+  "88": {
+    "start_line": 41,
+    "focus_line": 43,
+    "code": "}\n\nfunc (cs *ClusterServer) MemberAdd(ctx context.Context, r *pb.MemberAddRequest) (*pb.MemberAddResponse, error) {\n\turls, err := types.NewURLs(r.PeerURLs)\n\tif err != nil {\n\t\treturn nil, rpctypes.ErrGRPCMemberBadURLs\n\t}\n\n\tnow := time.Now()\n\tvar m *membership.Member\n\tif r.IsLearner {\n\t\tm = membership.NewMemberAsLearner(\"\", urls, \"\", &now)\n\t} else {\n\t\tm = membership.NewMember(\"\", urls, \"\", &now)\n\t}\n\tmembs, merr := cs.server.AddMember(ctx, *m)\n\tif merr != nil {\n\t\treturn nil, togRPCError(merr)\n\t}\n\n\treturn &pb.MemberAddResponse{\n\t\tHeader: cs.header(),"
+  },
+  "89": {
+    "start_line": 78,
+    "focus_line": 80,
+    "code": "}\n\nfunc (cs *ClusterServer) MemberUpdate(ctx context.Context, r *pb.MemberUpdateRequest) (*pb.MemberUpdateResponse, error) {\n\tm := membership.Member{\n\t\tID:             types.ID(r.ID),\n\t\tRaftAttributes: membership.RaftAttributes{PeerURLs: r.PeerURLs},\n\t}\n\tmembs, err := cs.server.UpdateMember(ctx, m)\n\tif err != nil {\n\t\treturn nil, togRPCError(err)\n\t}\n\treturn &pb.MemberUpdateResponse{Header: cs.header(), Members: membersToProtoMembers(membs)}, nil\n}\n\nfunc (cs *ClusterServer) MemberList(ctx context.Context, r *pb.MemberListRequest) (*pb.MemberListResponse, error) {\n\tmembers, err := cs.server.MemberList(ctx, r)\n\tif err != nil {\n\t\treturn nil, togRPCError(err)\n\t}\n\n\tmembs := membersToProtoMembers(members)\n\treturn &pb.MemberListResponse{Header: cs.header(), Members: membs}, nil"
+  },
+  "90": {
+    "start_line": 114,
+    "focus_line": 116,
+    "code": "}\n\nfunc membersToProtoMembers(membs []*membership.Member) []*pb.Member {\n\tprotoMembs := make([]*pb.Member, len(membs))\n\tfor i := range membs {\n\t\tprotoMembs[i] = &pb.Member{\n\t\t\tName:       membs[i].Name,\n\t\t\tID:         uint64(membs[i].ID),\n\t\t\tPeerURLs:   membs[i].PeerURLs,\n\t\t\tClientURLs: membs[i].ClientURLs,\n\t\t\tIsLearner:  membs[i].IsLearner,\n\t\t}\n\t}\n\treturn protoMembs\n}"
+  },
+  "91": {
+    "start_line": 554,
+    "focus_line": 556,
+    "code": "}\n\nfunc fromAPISession(s session) *Session {\n\tresult := Session{\n\t\tID:              s.ID,\n\t\tName:            s.Name,\n\t\tUserID:          s.UserID,\n\t\tAgentID:         s.AgentID,\n\t\tLogs:            s.Logs,\n\t\tState:           s.State,\n\t\tOwnerID:         s.OwnerID,\n\t\tRepoID:          s.RepoID,\n\t\tResourceType:    s.ResourceType,\n\t\tResourceID:      s.ResourceID,\n\t\tLastUpdatedAt:   s.LastUpdatedAt,\n\t\tCreatedAt:       s.CreatedAt,\n\t\tCompletedAt:     s.CompletedAt,\n\t\tEventURL:        s.EventURL,\n\t\tEventType:       s.EventType,\n\t\tPremiumRequests: s.PremiumRequests,\n\t\tWorkflowRunID:   s.WorkflowRunID,\n\t}"
+  },
+  "92": {
+    "start_line": 71,
+    "focus_line": 73,
+    "code": "}\n\nfunc (c *artifactClient) UploadTarget(repo ghrepo.Interface, number int) (*UploadTarget, error) {\n\tissue, err := issueShared.FindIssueOrPR(c.httpClient, repo, number, []string{\"number\", \"repository\"})\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn &UploadTarget{\n\t\tIsPullRequest:    issue.IsPullRequest(),\n\t\tRepositoryID:     issue.RepositoryDatabaseID(),\n\t\tViewerPermission: issue.RepositoryViewerPermission(),\n\t}, nil\n}\n\n// List requests pages until one comes back short or the limit is reached.\n// Every request asks for the same page size, so the page numbers line up.\nfunc (c *artifactClient) List(repo ghrepo.Interface, issueNumber int, artifactType string, limit int) ([]Artifact, error) {\n\tu, err := safeurl.JoinPath(\"repos\", repo.RepoOwner(), repo.RepoName(), \"issues\", strconv.Itoa(issueNumber), \"artifacts\")\n\tif err != nil {\n\t\treturn nil, err\n\t}\n"
+  },
+  "93": {
+    "start_line": 891,
+    "focus_line": 893,
+    "code": "\n// ToLabelMatchers converts Prometheus label matchers to protobuf label matchers.\nfunc ToLabelMatchers(matchers []*labels.Matcher) ([]*prompb.LabelMatcher, error) {\n\tpbMatchers := make([]*prompb.LabelMatcher, 0, len(matchers))\n\tfor _, m := range matchers {\n\t\tvar mType prompb.LabelMatcher_Type\n\t\tswitch m.Type {\n\t\tcase labels.MatchEqual:\n\t\t\tmType = prompb.LabelMatcher_EQ\n\t\tcase labels.MatchNotEqual:\n\t\t\tmType = prompb.LabelMatcher_NEQ\n\t\tcase labels.MatchRegexp:\n\t\t\tmType = prompb.LabelMatcher_RE\n\t\tcase labels.MatchNotRegexp:\n\t\t\tmType = prompb.LabelMatcher_NRE\n\t\tdefault:\n\t\t\treturn nil, errors.New(\"invalid matcher type\")\n\t\t}\n\t\tpbMatchers = append(pbMatchers, &prompb.LabelMatcher{\n\t\t\tType:  mType,\n\t\t\tName:  m.Name,\n\t\t\tValue: m.Value,"
+  },
+  "94": {
+    "start_line": 286,
+    "focus_line": 288,
+    "code": "}\n\nfunc (d *EC2Discovery) refreshAZIDs(ctx context.Context) error {\n\tazs, err := d.ec2.DescribeAvailabilityZones(ctx, &ec2.DescribeAvailabilityZonesInput{})\n\tif err != nil {\n\t\treturn err\n\t}\n\tif azs.AvailabilityZones == nil {\n\t\td.azToAZID = make(map[string]string)\n\t\treturn nil\n\t}\n\td.azToAZID = make(map[string]string, len(azs.AvailabilityZones))\n\tfor _, az := range azs.AvailabilityZones {\n\t\tif az.ZoneName == nil || az.ZoneId == nil {\n\t\t\tcontinue\n\t\t}\n\t\td.azToAZID[*az.ZoneName] = *az.ZoneId\n\t}\n\treturn nil\n}\n\nfunc (d *EC2Discovery) refresh(ctx context.Context) ([]*targetgroup.Group, error) {"
+  },
+  "95": {
+    "start_line": 917,
+    "focus_line": 919,
+    "code": "\n// FromLabelMatchers converts protobuf label matchers to Prometheus label matchers.\nfunc FromLabelMatchers(matchers []*prompb.LabelMatcher) ([]*labels.Matcher, error) {\n\tresult := make([]*labels.Matcher, 0, len(matchers))\n\tfor _, matcher := range matchers {\n\t\tvar mtype labels.MatchType\n\t\tswitch matcher.Type {\n\t\tcase prompb.LabelMatcher_EQ:\n\t\t\tmtype = labels.MatchEqual\n\t\tcase prompb.LabelMatcher_NEQ:\n\t\t\tmtype = labels.MatchNotEqual\n\t\tcase prompb.LabelMatcher_RE:\n\t\t\tmtype = labels.MatchRegexp\n\t\tcase prompb.LabelMatcher_NRE:\n\t\t\tmtype = labels.MatchNotRegexp\n\t\tdefault:\n\t\t\treturn nil, errors.New(\"invalid matcher type\")\n\t\t}\n\t\tmatcher, err := labels.NewMatcher(mtype, matcher.Name, matcher.Value)\n\t\tif err != nil {\n\t\t\treturn nil, err\n\t\t}"
+  },
+  "96": {
+    "start_line": 20,
+    "focus_line": 22,
+    "code": "\n// CheckpointCreate creates a checkpoint from the given container.\nfunc (cli *Client) CheckpointCreate(ctx context.Context, containerID string, options CheckpointCreateOptions) (CheckpointCreateResult, error) {\n\tcontainerID, err := trimID(\"container\", containerID)\n\tif err != nil {\n\t\treturn CheckpointCreateResult{}, err\n\t}\n\tresp, err := cli.post(ctx, \"/containers/\"+containerID+\"/checkpoints\", nil, nil, checkpoint.CreateRequest{\n\t\tCheckpointID:  options.CheckpointID,\n\t\tCheckpointDir: options.CheckpointDir,\n\t\tExit:          options.Exit,\n\t})\n\tdefer ensureReaderClosed(resp)\n\treturn CheckpointCreateResult{}, err\n}"
+  },
+  "97": {
+    "start_line": 19,
+    "focus_line": 21,
+    "code": "\n// ConfigCreate creates a new config.\nfunc (cli *Client) ConfigCreate(ctx context.Context, options ConfigCreateOptions) (ConfigCreateResult, error) {\n\tresp, err := cli.post(ctx, \"/configs/create\", nil, nil, options.Spec)\n\tdefer ensureReaderClosed(resp)\n\tif err != nil {\n\t\treturn ConfigCreateResult{}, err\n\t}\n\n\tvar out swarm.ConfigCreateResponse\n\terr = json.NewDecoder(resp.Body).Decode(&out)\n\tif err != nil {\n\t\treturn ConfigCreateResult{}, err\n\t}\n\treturn ConfigCreateResult{ID: out.ID}, nil\n}"
+  },
+  "98": {
+    "start_line": 668,
+    "focus_line": 670,
+    "code": "}\n\nfunc (cmr *CachedManifestResponse) shallowCopy() *CachedManifestResponse {\n\tif cmr == nil {\n\t\treturn nil\n\t}\n\n\treturn &CachedManifestResponse{\n\t\tCacheEntryHash:                  cmr.CacheEntryHash,\n\t\tFirstFailureTimestamp:           cmr.FirstFailureTimestamp,\n\t\tManifestResponse:                cmr.ManifestResponse,\n\t\tMostRecentError:                 cmr.MostRecentError,\n\t\tNumberOfCachedResponsesReturned: cmr.NumberOfCachedResponsesReturned,\n\t\tNumberOfConsecutiveFailures:     cmr.NumberOfConsecutiveFailures,\n\t}\n}\n\nfunc (cmr *CachedManifestResponse) generateCacheEntryHash() (string, error) {\n\t// Copy, then remove the old hash\n\tshallowCopy := cmr.shallowCopy()\n\tshallowCopy.CacheEntryHash = \"\"\n"
+  },
+  "99": {
+    "start_line": 388,
+    "focus_line": 390,
+    "code": "// deduplicateAndSort removes duplicate logs from the given slice and sorts them by timestamp.\n// The first log entry in the slice will be retained, subsequent logs with the same EventID will be discarded.\nfunc deduplicateAndSort(txns []*transaction) []*transaction {\n\tseen := set.Set[string]{}\n\tdeduped := make([]*transaction, 0, len(txns))\n\tfor _, txn := range txns {\n\t\tif !seen.Contains(txn.EventID) {\n\t\t\tdeduped = append(deduped, txn)\n\t\t\tseen.Add(txn.EventID)\n\t\t}\n\t}\n\t// Sort logs by timestamp - oldest to newest. This will put the oldest logs at\n\t// the front of the queue.\n\tsort.Slice(deduped, func(i, j int) bool {\n\t\treturn deduped[i].TimeStamp.Before(deduped[j].TimeStamp)\n\t})\n\treturn deduped\n}\n\nfunc (al *Logger) enqueue(txn *transaction) error {\n\tal.mu.Lock()\n\tdefer al.mu.Unlock()"
+  },
+  "100": {
+    "start_line": 51,
+    "focus_line": 53,
+    "code": "\n// NewClient creates a client that reads the resources from the given clientsets, with the options of the provider.\nfunc NewClient(provider *Provider, csKube kclientset.Interface, csCrd traefikclientset.Interface) *Client {\n\treturn &Client{\n\t\tcsCrd:                       csCrd,\n\t\tcsKube:                      csKube,\n\t\tfactoriesCrd:                make(map[string]traefikinformers.SharedInformerFactory),\n\t\tfactoriesKube:               make(map[string]kinformers.SharedInformerFactory),\n\t\tfactoriesSecret:             make(map[string]kinformers.SharedInformerFactory),\n\t\tlabelSelector:               provider.LabelSelector,\n\t\tdisableClusterScopeInformer: provider.DisableClusterScopeResources,\n\t}\n}\n\n// WatchAll starts namespace-specific controllers for all relevant kinds.\nfunc (c *Client) WatchAll(namespaces []string, stopCh <-chan struct{}) (<-chan any, error) {\n\teventCh := make(chan any, 1)\n\teventHandler := &k8s.ResourceEventHandler{Ev: eventCh}\n\n\tif len(namespaces) == 0 {\n\t\tnamespaces = []string{metav1.NamespaceAll}\n\t\tc.isNamespaceAll = true"
+  }
+}

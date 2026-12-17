@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>gollm — Interactive Test Runner &amp; Tuning Inspector</title>
+<style>
+  :root {
+    --bg: #0a0f16;
+    --surface: #111824;
+    --surface-2: #162030;
+    --border: #223047;
+    --border-strong: #2e4260;
+    --text: #e6eef8;
+    --muted: #8b9bb4;
+    --go-cyan: #00ADD8;
+    --go-cyan-dim: rgba(0, 173, 216, 0.14);
+    --go-cyan-glow: rgba(0, 173, 216, 0.35);
+    --pass: #10b981;
+    --pass-bg: rgba(16, 185, 129, 0.14);
+    --t2: #f59e0b;
+    --t2-bg: rgba(245, 158, 11, 0.14);
+    --t3: #a855f7;
+    --t3-bg: rgba(168, 85, 247, 0.14);
+    --fail: #f43f5e;
+    --fail-bg: rgba(244, 63, 94, 0.14);
+    --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; min-height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--go-cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select { font-family: inherit; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+    background: linear-gradient(180deg, #0f1724 0%, #0b111a 100%);
+    border-bottom: 1px solid var(--border);
+    gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #00ADD8 0%, #0284c7 100%);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 800; font-size: 15px; color: #04131c;
+    box-shadow: 0 0 18px var(--go-cyan-glow);
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand h1 span { color: var(--go-cyan); font-family: var(--mono); }
+  .brand .sub { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .env-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    font-family: var(--mono); font-size: 11px; padding: 4px 10px;
+    border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+  .pill.cyan { border-color: rgba(0,173,216,0.4); color: var(--go-cyan); background: var(--go-cyan-dim); }
+  .pill.t3 { border-color: rgba(168,85,247,0.45); color: #d8b4fe; background: var(--t3-bg); }
+
+  /* Parameter Tuning Toolbar */
+  .tuning-bar {
+    display: flex; align-items: flex-end; justify-content: space-between;
+    gap: 14px; flex-wrap: wrap;
+    padding: 12px 24px;
+    background: #0d1420;
+    border-bottom: 1px solid var(--border);
+  }
+  .tuning-controls {
+    display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; flex: 1;
+  }
+  .ctrl {
+    display: flex; flex-direction: column; gap: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 11px;
+  }
+  .ctrl-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 11px; color: var(--muted); font-family: var(--mono);
+  }
+  .ctrl-val { color: var(--go-cyan); font-weight: 700; }
+  .ctrl input[type="range"] {
+    width: 140px; accent-color: var(--go-cyan); cursor: pointer; margin: 2px 0 0;
+  }
+  .ctrl input[type="text"] {
+    width: 155px; padding: 4px 7px; border-radius: 5px;
+    background: #0a0f16; border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 11.5px; outline: none;
+  }
+  .ctrl input[type="text"]:focus { border-color: var(--go-cyan); }
+  .ctrl input[type="text"]:disabled { opacity: 0.45; cursor: not-allowed; }
+  .ctrl.wide input[type="text"] { width: 215px; }
+  .chk-label {
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    color: var(--text); font-size: 11px; font-family: var(--mono); user-select: none;
+  }
+  .chk-label input { accent-color: var(--go-cyan); cursor: pointer; }
+  .ctrl-ctx {
+    display: flex; align-items: center; height: 50px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0 12px;
+  }
+
+  .run-actions {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border-strong);
+    background: var(--surface-2); color: var(--text);
+    transition: all .14s ease; white-space: nowrap;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--go-cyan); color: #fff; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-primary {
+    background: linear-gradient(135deg, #00ADD8 0%, #0284c7 100%);
+    border-color: #0ea5e9; color: #031520; font-weight: 700;
+    box-shadow: 0 0 14px rgba(0, 173, 216, 0.25);
+  }
+  .btn-primary:hover:not(:disabled) { filter: brightness(1.08); color: #031520; }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+  .run-status {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+    padding: 6px 10px; border-radius: 7px; background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .run-status.running { color: var(--go-cyan); border-color: rgba(0,173,216,0.45); background: var(--go-cyan-dim); }
+  .run-status.err { color: #fecdd3; border-color: rgba(244,63,94,0.5); background: var(--fail-bg); }
+  .spinner {
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid rgba(0, 173, 216, 0.25);
+    border-top-color: var(--go-cyan);
+    animation: spin .75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Confidence Barrier Sweep 3-Bar Chart */
+  .sweep-panel {
+    margin: 14px 24px 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 18px 14px;
+  }
+  .sweep-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; flex-wrap: wrap; margin-bottom: 10px;
+  }
+  .sweep-title-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .sweep-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .sweep-sub { font-size: 11.5px; font-family: var(--mono); color: var(--muted); }
+  .sweep-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .legend { display: flex; align-items: center; gap: 12px; font-size: 11.5px; font-family: var(--mono); color: var(--muted); }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; }
+  .sweep-summary-pill {
+    font-family: var(--mono); font-size: 11.5px; padding: 4px 11px;
+    border-radius: 7px; background: #0a1019; border: 1px solid var(--border-strong);
+    color: var(--text); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+  @media (max-width: 1320px) {
+    .charts-row { grid-template-columns: 1fr; }
+  }
+  .chart-card {
+    display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow: hidden;
+  }
+  .chart-card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; font-size: 12px; font-weight: 700; color: var(--text);
+  }
+  .chart-card-sub {
+    font-family: var(--mono); font-size: 11px; font-weight: 500; color: var(--muted);
+  }
+  .hist-col {
+    position: relative;
+    flex: 1; min-width: 44px; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: 4px 3px 0;
+    border-radius: 8px 8px 4px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  .hist-col:hover { background: rgba(22, 32, 48, 0.65); border-color: var(--border-strong); }
+  .hist-col.active { background: rgba(0, 173, 216, 0.11); border-color: var(--go-cyan); }
+  .hist-stack-wrap {
+    width: 100%; height: 148px;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    z-index: 1;
+  }
+  .hist-acc {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    color: var(--go-cyan); margin-bottom: 2px; line-height: 1.1;
+  }
+  .hist-acc.empty { color: #4b5c75; font-weight: 500; }
+  .hist-stack {
+    width: 26px; max-width: 80%;
+    display: flex; flex-direction: column-reverse;
+    border-radius: 4px 4px 1px 1px; overflow: hidden;
+    min-height: 2px; background: #1c283b;
+  }
+  .hist-seg { width: 100%; transition: height .22s ease; }
+  .hist-seg.pass { background: linear-gradient(180deg, #34d399, #10b981); }
+  .hist-seg.fc { background: linear-gradient(180deg, #fbbf24, #d97706); }
+  .hist-seg.fail { background: linear-gradient(180deg, #fb7185, #e11d48); }
+  .chart-frame {
+    position: relative;
+    background: #0b111b;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 20px 10px 10px 38px;
+    overflow: hidden;
+  }
+  .chart-grid {
+    position: relative;
+    height: 176px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .y-line {
+    position: absolute; left: 0; right: 0;
+    border-top: 1px dashed rgba(46, 66, 96, 0.55);
+    pointer-events: none;
+  }
+  .y-label {
+    position: absolute; left: -34px; top: -8px; width: 28px;
+    text-align: right; font-family: var(--mono); font-size: 10px; color: var(--muted);
+  }
+  .barrier-col {
+    position: relative;
+    flex: 1; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    padding: 4px 2px 0;
+    border-radius: 8px 8px 4px 4px;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+    transition: background .12s, border-color .12s;
+  }
+  .barrier-col:hover {
+    background: rgba(22, 32, 48, 0.65);
+    border-color: var(--border-strong);
+  }
+  .barrier-col.active {
+    background: rgba(0, 173, 216, 0.11);
+    border-color: var(--go-cyan);
+    box-shadow: inset 0 0 0 1px rgba(0, 173, 216, 0.35);
+  }
+  .bars-wrap {
+    width: 100%; height: 148px;
+    display: flex; align-items: flex-end; justify-content: center; gap: 2px;
+    z-index: 1;
+  }
+  .bar-slot {
+    flex: 1; max-width: 14px; min-width: 0; height: 100%;
+    display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  }
+  .bar-val {
+    font-family: var(--mono); font-size: 8.5px; font-weight: 700;
+    line-height: 1.1; margin-bottom: 2px; color: var(--text);
+  }
+  .bar-val.zero { color: #4b5c75; font-weight: 500; }
+  .bar-rect {
+    width: 100%; border-radius: 3px 3px 1px 1px;
+    min-height: 2px; transition: height .22s ease;
+  }
+  .bar-rect.pass { background: linear-gradient(180deg, #34d399 0%, #10b981 100%); }
+  .bar-rect.fc   { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%); }
+  .bar-rect.fail { background: linear-gradient(180deg, #fb7185 0%, #f43f5e 100%); }
+  .bar-rect.zero { opacity: 0.25; }
+  .x-lbl {
+    margin-top: 6px; padding-bottom: 4px;
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    color: var(--muted); display: flex; align-items: center; gap: 3px;
+  }
+  .barrier-col.active .x-lbl { color: var(--go-cyan); font-weight: 800; }
+  .x-badge {
+    font-size: 9px; padding: 0 4px; border-radius: 4px;
+    background: var(--go-cyan); color: #031520; font-weight: 800;
+  }
+  .chart-tooltip {
+    position: fixed; z-index: 50; pointer-events: none;
+    background: #090e16; border: 1px solid var(--go-cyan);
+    border-radius: 8px; padding: 8px 11px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+    font-family: var(--mono); font-size: 11px; color: var(--text);
+    display: none; min-width: 205px;
+  }
+  .chart-tooltip .tt-title { font-weight: 700; color: var(--go-cyan); margin-bottom: 4px; }
+  .chart-tooltip .tt-row { display: flex; justify-content: space-between; gap: 12px; }
+  .chart-tooltip .tt-hint { margin-top: 5px; font-size: 10px; color: var(--muted); }
+
+  /* KPI Strip */
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px; padding: 14px 24px;
+    background: #0d131d; border-bottom: 1px solid var(--border);
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 14px;
+    transition: border-color .15s;
+  }
+  .kpi.projected { border-color: rgba(0, 173, 216, 0.55); }
+  .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; }
+  .kpi .val { font-size: 21px; font-weight: 700; font-family: var(--mono); margin-top: 3px; }
+  .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .kpi.pass .val { color: var(--pass); }
+  .kpi.cyan .val { color: var(--go-cyan); }
+  .kpi.t2 .val { color: var(--t2); }
+  .kpi.t3 .val { color: #c084fc; }
+  .kpi.fail .val { color: var(--fail); }
+
+  /* Case Workbench */
+  .workbench {
+    display: grid; grid-template-columns: 370px 1fr;
+    min-height: 580px; height: calc(100vh - 120px);
+  }
+  @media (max-width: 980px) {
+    .workbench { grid-template-columns: 1fr; height: auto; }
+  }
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: #0d131c; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .filters {
+    padding: 12px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .search {
+    width: 100%; padding: 8px 10px; border-radius: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .search:focus { border-color: var(--go-cyan); }
+  .filter-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .fbtn {
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; transition: all .12s;
+  }
+  .fbtn:hover { border-color: var(--border-strong); color: var(--text); }
+  .fbtn.active { background: var(--go-cyan-dim); border-color: var(--go-cyan); color: var(--go-cyan); }
+  .repo-select {
+    width: 100%; padding: 6px 8px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 11px;
+  }
+  .case-list { overflow-y: auto; flex: 1; padding: 6px; }
+  .case-item {
+    padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; margin-bottom: 4px; transition: all .1s;
+  }
+  .case-item:hover { background: var(--surface); border-color: var(--border); }
+  .case-item.active {
+    background: var(--surface-2); border-color: var(--go-cyan);
+    box-shadow: inset 3px 0 0 var(--go-cyan);
+  }
+  .case-item .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .case-item .title { font-weight: 600; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .case-item .meta { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap;
+  }
+  .b-pass1 { background: var(--pass-bg); color: var(--pass); border: 1px solid rgba(16,185,129,0.35); }
+  .b-pass2 { background: var(--t2-bg); color: var(--t2); border: 1px solid rgba(245,158,11,0.35); }
+  .b-pass3 { background: var(--t3-bg); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.45); }
+  .b-fc    { background: var(--t2-bg); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+  .b-fail  { background: var(--fail-bg); color: var(--fail); border: 1px solid rgba(244,63,94,0.35); }
+  .b-proj  { font-size: 9.5px; padding: 1px 5px; margin-left: 4px; }
+
+  .inspector { overflow-y: auto; padding: 20px 26px 40px; background: var(--bg); }
+  .detail-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .detail-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+  .detail-head .src-link {
+    font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .detail-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .gh-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 5px;
+    background: var(--go-cyan-dim); border: 1px solid rgba(0,173,216,0.35);
+    color: var(--go-cyan); font-size: 11px; font-family: var(--mono);
+  }
+
+  .timing-bar-wrap { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .timing-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-family: var(--mono); margin-bottom: 8px; gap: 8px; flex-wrap: wrap; }
+  .waterfall { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #0a0f16; }
+  .wf-t1 { background: var(--go-cyan); }
+  .wf-t2 { background: var(--t2); }
+  .wf-t3 { background: var(--t3); }
+
+  .tabs { display: flex; gap: 6px; margin-top: 18px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    cursor: pointer; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--go-cyan); border-bottom-color: var(--go-cyan); }
+
+  .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 1180px) { .code-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .card-head {
+    padding: 9px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .card-head .tag { font-size: 11px; color: var(--muted); font-weight: 400; }
+  pre.code {
+    margin: 0; padding: 14px; overflow-x: auto;
+    font-family: var(--mono); font-size: 12px; line-height: 1.6; color: #dbeafe;
+  }
+  .kw { color: #7dd3fc; font-weight: 600; }
+  .ty { color: #a7f3d0; }
+  .str { color: #fde68a; }
+  .cmt { color: #64748b; font-style: italic; }
+  .t3-review {
+    display: inline-block;
+    background: rgba(168, 85, 247, 0.22);
+    color: #e9d5ff;
+    border: 1px solid rgba(168, 85, 247, 0.55);
+    padding: 1px 6px; border-radius: 4px; font-weight: 600; font-style: normal;
+  }
+  .gollm-from {
+    background: rgba(0, 173, 216, 0.22); color: #38bdf8;
+    border: 1px solid rgba(0, 173, 216, 0.55);
+    padding: 0 5px; border-radius: 4px; font-weight: 700;
+  }
+  .err-box {
+    margin: 14px; padding: 14px; border-radius: 8px;
+    background: var(--fail-bg); border: 1px solid rgba(244,63,94,0.4);
+    font-family: var(--mono); font-size: 12px; white-space: pre-wrap; color: #fecdd3;
+  }
+
+  .section { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .kv-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .kv-row { display: flex; gap: 12px; font-family: var(--mono); font-size: 12px; }
+  .kv-key { color: var(--go-cyan); min-width: 190px; font-weight: 600; }
+  .kv-val { color: var(--text); }
+  .empty-note { padding: 16px; color: var(--muted); font-size: 12.5px; font-style: italic; }
+
+  .trace-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .trace-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .prompt-box {
+    background: #0b1119; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
+  }
+  .prompt-box .plabel { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .prob-grid { grid-template-columns: 1fr; } }
+  .prob-panel { background: #0b1119; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .prob-panel h4 { margin: 0 0 8px 0; font-size: 11.5px; font-family: var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+  .prob-row { margin-bottom: 6px; }
+  .prob-row .pr-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; margin-bottom: 2px; }
+  .prob-bar-bg { height: 7px; border-radius: 999px; background: #172130; overflow: hidden; }
+  .prob-bar-fill { height: 100%; border-radius: 999px; background: var(--go-cyan); }
+  .prob-bar-fill.win { background: var(--pass); }
+  details.raw-json summary {
+    cursor: pointer; font-family: var(--mono); font-size: 11.5px; color: var(--go-cyan);
+    user-select: none; padding: 4px 0;
+  }
+  details.raw-json pre {
+    margin: 8px 0 0 0; padding: 10px; background: #070b10;
+    border: 1px solid var(--border); border-radius: 6px;
+    font-family: var(--mono); font-size: 11px; overflow-x: auto; color: #cbd5e1;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">go</div>
+    <div>
+      <h1><span>gollm</span> · Test Runner</h1>
+      <div class="sub" id="subtitle">Loading telemetry...</div>
+    </div>
+  </div>
+  <div class="env-pills" id="envPills"></div>
+</header>
+
+<section class="sweep-panel">
+  <div class="sweep-head">
+    <div class="sweep-title-wrap">
+      <div class="sweep-title">Confidence Threshold (0.05 steps)</div>
+      <span class="sweep-sub">Click any bar to select threshold, then run</span>
+      <div class="sweep-summary-pill" id="barrierSummaryPill"></div>
+    </div>
+    <div class="sweep-right">
+      <div class="legend">
+        <span class="leg-item"><span class="leg-dot" style="background:var(--pass)"></span>Passed</span>
+        <span class="leg-item"><span class="leg-dot" style="background:var(--t2)"></span>Fail-Closed</span>
+        <span class="leg-item"><span class="leg-dot" style="background:var(--fail)"></span>Failed</span>
+      </div>
+      <div class="run-status" id="runStatus">Ready to run a new test</div>
+      <button class="btn" id="btnCancel" style="display:none;border-color:var(--fail);color:var(--fail)">Cancel</button>
+      <button class="btn" id="btnRunSweep">Run All Barriers</button>
+      <button class="btn btn-primary" id="btnRunAll">Run 100 Tests @ 0.70</button>
+    </div>
+  </div>
+  <div class="charts-row">
+    <div class="chart-card">
+      <div class="chart-card-head">
+        <span>Confidence Threshold (0.05 steps)</span>
+        <span class="chart-card-sub">Click a bar to select threshold</span>
+      </div>
+      <div class="chart-frame">
+        <div class="chart-grid" id="barrierChart"></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-card-head">
+        <span>Accuracy vs. Speed Sweet Spot</span>
+        <span class="chart-card-sub" id="optCurveSub">Bell curve = Accuracy &times; Speed · click to select</span>
+      </div>
+      <div class="chart-frame" style="padding:10px 12px 8px 12px">
+        <div id="optCurveChart" style="width:100%;height:190px;position:relative"></div>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="chart-tooltip" id="chartTooltip"></div>
+
+<section class="kpi-strip" id="kpiStrip"></section>
+
+<main class="workbench">
+  <aside class="sidebar">
+    <div class="filters">
+      <input class="search" id="searchInput" placeholder="Filter by function, repo, field..." />
+      <div class="filter-row" id="statusFilters">
+        <button class="fbtn active" data-status="ALL">All</button>
+        <button class="fbtn" data-status="PASS_T1">Tier 1</button>
+        <button class="fbtn" data-status="PASS_T2">Tier 2</button>
+        <button class="fbtn" data-status="FAIL_CLOSED">Fail-Closed</button>
+        <button class="fbtn" data-status="WRONG">Failed</button>
+      </div>
+      <select class="repo-select" id="repoFilter">
+        <option value="ALL">All Repositories</option>
+      </select>
+    </div>
+    <div class="case-list" id="caseList"></div>
+  </aside>
+
+  <section class="inspector" id="inspector"></section>
+</main>
+
+<script>
+const DEFAULT_BARRIERS = [0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90];
+
+let REPORT = null;
+let state = {
+  selectedId: null,
+  status: "ALL",
+  repo: "ALL",
+  speedBucket: null,
+  query: "",
+  tab: "code",
+  running: false,
+  sweepSource: "server",
+  tunedConf: 0.70,
+  tunedMargin: 0.40
+};
+
+function esc(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function highlightGo(code) {
+  const tokenRe = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|\b(package|import|type|struct|func|return|var|if|for|range|map|make|len)\b|\b(string|int|int64|float64|bool|any|byte)\b|\b(from)\b/g;
+  let out = "";
+  let last = 0;
+  let m;
+  const s = String(code || "");
+  while ((m = tokenRe.exec(s)) !== null) {
+    if (m.index > last) out += esc(s.slice(last, m.index));
+    if (m[1]) {
+      const cls = m[1].includes("gollm:tier3-review") ? "t3-review" : "cmt";
+      out += `<span class="${cls}">${esc(m[1])}</span>`;
+    } else if (m[2]) {
+      out += `<span class="str">${esc(m[2])}</span>`;
+    } else if (m[3]) {
+      out += `<span class="kw">${esc(m[3])}</span>`;
+    } else if (m[4]) {
+      out += `<span class="ty">${esc(m[4])}</span>`;
+    } else if (m[5]) {
+      out += `<span class="gollm-from">from</span>`;
+    }
+    last = tokenRe.lastIndex;
+  }
+  if (last < s.length) out += esc(s.slice(last));
+  return out;
+}
+
+function statusBadge(st) {
+  if (st === "PASS_T1") return '<span class="badge b-pass1">PASS · T1</span>';
+  if (st === "PASS_T2") return '<span class="badge b-pass2">PASS · T2</span>';
+  if (st === "PASS_T3") return '<span class="badge b-pass3">PASS · T3</span>';
+  if (st === "FAIL_CLOSED") return '<span class="badge b-fc">FAIL-CLOSED</span>';
+  return '<span class="badge b-fail">WRONG</span>';
+}
+
+function projectedBadge(outcome) {
+  if (outcome === "passed") return '<span class="badge b-pass1 b-proj">@B PASS</span>';
+  if (outcome === "failed") return '<span class="badge b-fail b-proj">@B FAIL</span>';
+  return '<span class="badge b-fc b-proj">@B F-C</span>';
+}
+
+// Client-side trace projection matching Go's ClassifyCaseAtBarrier
+function isModelTrace(tr) {
+  if (!tr || tr.method === "tier3") return false;
+  return Boolean(tr.state || tr.fwd_selected || tr.rev_selected || (tr.fwd_probs && tr.fwd_probs.length));
+}
+
+function latestTracesByDest(traces) {
+  const list = traces || [];
+  if (list.length <= 1) return list;
+  const idxByDest = {};
+  const ordered = [];
+  list.forEach((tr, i) => {
+    const key = tr.dest || `#${i}`;
+    if (key in idxByDest) {
+      ordered[idxByDest[key]] = tr;
+    } else {
+      idxByDest[key] = ordered.length;
+      ordered.push(tr);
+    }
+  });
+  return ordered;
+}
+
+function tierAcceptsAt(traces, barrier, minMargin) {
+  const sel = {};
+  let hasModel = false;
+  for (const tr of latestTracesByDest(traces)) {
+    if (!isModelTrace(tr)) continue;
+    hasModel = true;
+    const avgConf = ((tr.fwd_conf || 0) + (tr.rev_conf || 0)) / 2;
+    const avgMargin = ((tr.fwd_margin || 0) + (tr.rev_margin || 0)) / 2;
+    if (!tr.fwd_selected || tr.fwd_selected !== tr.rev_selected || avgConf + 1e-9 < barrier || avgMargin + 1e-9 < minMargin) {
+      return { hasModel: true, accepted: false, selected: {} };
+    }
+    sel[tr.dest] = tr.fwd_selected;
+  }
+  return { hasModel, accepted: hasModel, selected: sel };
+}
+
+function hasVerifiedT3(traces) {
+  return (traces || []).some(tr => tr.method === "tier3" && tr.selected === "verified");
+}
+
+function t1MatchesT2(t1Sel, t2Traces) {
+  const t2Map = {};
+  for (const tr of (t2Traces || [])) {
+    if (tr.selected && (tr.method === "model" || tr.method === "lockfile")) {
+      t2Map[tr.dest] = tr.selected;
+    }
+  }
+  for (const [dest, sel] of Object.entries(t1Sel)) {
+    if (t2Map[dest] && t2Map[dest] !== sel) return false;
+  }
+  return true;
+}
+
+function selectionsMatchWantSubs(c, sel) {
+  const wants = c.want_subs || [];
+  if (!wants.length) return false;
+  for (const [dest, chosen] of Object.entries(sel)) {
+    let field = dest;
+    const dot = dest.lastIndexOf(".");
+    if (dot >= 0 && dot + 1 < dest.length) {
+      field = dest.slice(dot + 1).replace(/\[i\]$/, "");
+    }
+    let sawFieldRule = false;
+    let matchedSpecific = false;
+    for (const w of wants) {
+      if (field && w.includes(field + ":")) {
+        sawFieldRule = true;
+        if (w.includes(chosen)) matchedSpecific = true;
+      }
+    }
+    if (sawFieldRule) {
+      if (!matchedSpecific) return false;
+      continue;
+    }
+    if (!wants.some(w => w.includes(chosen))) return false;
+  }
+  return true;
+}
+
+function classifyCaseAtBarrier(c, barrier, minMargin) {
+  const t1 = tierAcceptsAt(c.tier1_traces, barrier, minMargin);
+  const t2 = tierAcceptsAt(c.tier2_traces, barrier, minMargin);
+
+  if (!t1.hasModel && !t2.hasModel) {
+    if (c.status === "PASS_T1" || c.status === "PASS_T2" || c.status === "PASS_T3") return "passed";
+    if (c.status === "WRONG") return "failed";
+    return "fail_closed";
+  }
+
+  if (c.status === "PASS_T1") {
+    if (t1.accepted) return "passed";
+    if (t2.hasModel && t2.accepted) return "passed";
+    if (hasVerifiedT3(c.tier3_traces)) return "passed";
+    return "fail_closed";
+  }
+  if (c.status === "PASS_T2") {
+    if (t1.hasModel && t1.accepted) {
+      return t1MatchesT2(t1.selected, c.tier2_traces) ? "passed" : "failed";
+    }
+    if (t2.accepted) return "passed";
+    if (hasVerifiedT3(c.tier3_traces)) return "passed";
+    return "fail_closed";
+  }
+  if (c.status === "PASS_T3") {
+    if (t1.hasModel && t1.accepted) return selectionsMatchWantSubs(c, t1.selected) ? "passed" : "failed";
+    if (t2.hasModel && t2.accepted) return selectionsMatchWantSubs(c, t2.selected) ? "passed" : "failed";
+    return "passed";
+  }
+  if (c.status === "WRONG") {
+    if (t2.hasModel) {
+      if (t1.hasModel && t1.accepted) return selectionsMatchWantSubs(c, t1.selected) ? "passed" : "failed";
+      if (t2.accepted) return "failed";
+      return hasVerifiedT3(c.tier3_traces) ? "failed" : "fail_closed";
+    }
+    if (t1.hasModel && t1.accepted) return "failed";
+    return hasVerifiedT3(c.tier3_traces) ? "failed" : "fail_closed";
+  }
+  if (t1.hasModel && t1.accepted) return selectionsMatchWantSubs(c, t1.selected) ? "passed" : "failed";
+  if (t2.hasModel && t2.accepted) return selectionsMatchWantSubs(c, t2.selected) ? "passed" : "failed";
+  return "fail_closed";
+}
+
+function buildBarrierAxis(activeBarrier) {
+  const list = [...DEFAULT_BARRIERS];
+  if (activeBarrier > 0 && !list.some(b => Math.abs(b - activeBarrier) < 1e-4)) {
+    list.push(Math.round(activeBarrier * 100) / 100);
+  }
+  list.sort((a, b) => a - b);
+  return list;
+}
+
+function getActiveSweepPoints() {
+  if (!REPORT) return [];
+  const stats = REPORT.barrier_stats || {};
+  const overlay = pt => {
+    const bs = stats[pt.barrier.toFixed(2)];
+    if (!bs) return pt;
+    return {
+      ...pt,
+      passed: (bs.passed_t1 || 0) + (bs.passed_t2 || 0),
+      fail_closed: bs.fail_closed || 0,
+      failed: bs.wrong || 0
+    };
+  };
+  const marginMatchesServer = Math.abs(state.tunedMargin - (REPORT.min_margin ?? 0.40)) < 1e-4;
+  if (marginMatchesServer && REPORT.barrier_sweep && REPORT.barrier_sweep.length) {
+    const serverHasConf = REPORT.barrier_sweep.some(p => Math.abs(p.barrier - state.tunedConf) < 1e-4);
+    if (serverHasConf) {
+      return REPORT.barrier_sweep.map(p => overlay({
+        ...p,
+        is_current: Math.abs(p.barrier - state.tunedConf) < 1e-4
+      }));
+    }
+  }
+  const barriers = buildBarrierAxis(state.tunedConf);
+  return barriers.map(b => {
+    let passed = 0, fail_closed = 0, failed = 0;
+    for (const c of REPORT.cases) {
+      const cls = classifyCaseAtBarrier(c, b, state.tunedMargin);
+      if (cls === "passed") passed++;
+      else if (cls === "failed") failed++;
+      else fail_closed++;
+    }
+    return overlay({
+      barrier: b,
+      passed,
+      fail_closed,
+      failed,
+      total: REPORT.cases.length,
+      is_current: Math.abs(b - state.tunedConf) < 1e-4
+    });
+  });
+}
+
+function syncControlsFromReport() {
+  if (!REPORT) return;
+  state.tunedConf = Number((REPORT.min_confidence ?? 0.70).toFixed(2));
+  state.tunedMargin = 0.40;
+  updateRunButtonLabel();
+}
+
+function updateRunButtonLabel() {
+  const n = REPORT ? (REPORT.total_cases || (REPORT.cases || []).length) : 100;
+  const btn = document.getElementById("btnRunAll");
+  if (btn) btn.textContent = `Run ${n} Tests @ ${state.tunedConf.toFixed(2)}`;
+}
+
+function formatDuration(ms) {
+  if (!ms || ms <= 0) return "0 ms";
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function renderHeader() {
+  const cases = REPORT.cases || [];
+  const total = REPORT.total_cases || cases.length;
+
+  document.getElementById("subtitle").textContent =
+    `Updated ${REPORT.generated_at} · ${total} Real-World GitHub Tests · Tier 1 & Tier 2 + LSP/AST Active`;
+
+  document.getElementById("envPills").innerHTML = [
+    `<span class="pill cyan">T1: <strong>coba:68m-ternary</strong></span>`,
+    `<span class="pill">T2: <strong>coba:1b</strong></span>`,
+    `<span class="pill">LSP / AST: <strong>on</strong></span>`
+  ].join("");
+
+  const sel = document.getElementById("repoFilter");
+  const prevRepo = state.repo;
+  const repos = [...new Set(cases.map(c => c.repo))].sort();
+  sel.innerHTML = '<option value="ALL">All Repositories</option>' +
+    repos.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join("");
+  if (repos.includes(prevRepo)) {
+    sel.value = prevRepo;
+  } else {
+    state.repo = "ALL";
+    sel.value = "ALL";
+  }
+}
+
+function renderBarrierChart() {
+  const points = getActiveSweepPoints();
+  const chart = document.getElementById("barrierChart");
+  const total = REPORT.total_cases || REPORT.cases.length || 1;
+  const maxVal = Math.max(1, total);
+
+  const gridLines = [1, 0.75, 0.5, 0.25, 0].map(frac => {
+    const pct = (1 - frac) * 148 + 4;
+    const count = Math.round(maxVal * frac);
+    return `<div class="y-line" style="top:${pct}px"><span class="y-label">${count}</span></div>`;
+  }).join("");
+
+  const cols = points.map((pt, idx) => {
+    const pH = pt.passed > 0 ? Math.max(5, (pt.passed / maxVal) * 134) : 2;
+    const fcH = pt.fail_closed > 0 ? Math.max(5, (pt.fail_closed / maxVal) * 134) : 2;
+    const fH = pt.failed > 0 ? Math.max(5, (pt.failed / maxVal) * 134) : 2;
+    const isAct = pt.is_current;
+    return `
+      <button type="button" class="barrier-col ${isAct ? "active" : ""}" data-barrier="${pt.barrier.toFixed(2)}" data-idx="${idx}">
+        <div class="bars-wrap">
+          <div class="bar-slot">
+            <div class="bar-val ${pt.passed === 0 ? "zero" : ""}">${pt.passed}</div>
+            <div class="bar-rect pass ${pt.passed === 0 ? "zero" : ""}" style="height:${pH.toFixed(1)}px"></div>
+          </div>
+          <div class="bar-slot">
+            <div class="bar-val ${pt.fail_closed === 0 ? "zero" : ""}">${pt.fail_closed}</div>
+            <div class="bar-rect fc ${pt.fail_closed === 0 ? "zero" : ""}" style="height:${fcH.toFixed(1)}px"></div>
+          </div>
+          <div class="bar-slot">
+            <div class="bar-val ${pt.failed === 0 ? "zero" : ""}">${pt.failed}</div>
+            <div class="bar-rect fail ${pt.failed === 0 ? "zero" : ""}" style="height:${fH.toFixed(1)}px"></div>
+          </div>
+        </div>
+        <div class="x-lbl">${pt.barrier.toFixed(2)}${isAct ? '<span class="x-badge">NOW</span>' : ''}</div>
+      </button>
+    `;
+  }).join("");
+
+  chart.innerHTML = gridLines + cols;
+
+  const activePt = points.find(p => p.is_current) || points[0];
+  if (activePt) {
+    const acc = activePt.passed + activePt.failed;
+    const prec = acc > 0 ? ((activePt.passed / acc) * 100).toFixed(1) : "100.0";
+    const cov = activePt.total > 0 ? ((activePt.passed / activePt.total) * 100).toFixed(1) : "0.0";
+    document.getElementById("barrierSummaryPill").innerHTML = `
+      <span>Barrier <strong>${activePt.barrier.toFixed(2)}</strong> (&Delta;&ge;${state.tunedMargin.toFixed(2)})</span>
+      <span style="color:var(--pass)">${activePt.passed} Passed</span>
+      <span style="color:var(--t2)">${activePt.fail_closed} Fail-Closed</span>
+      <span style="color:var(--fail)">${activePt.failed} Failed</span>
+      <span style="color:var(--go-cyan)">${prec}% Prec · ${cov}% Cov</span>
+    `;
+  }
+
+  const tooltip = document.getElementById("chartTooltip");
+  chart.querySelectorAll(".barrier-col").forEach(btn => {
+    const idx = Number(btn.dataset.idx);
+    const pt = points[idx];
+    btn.addEventListener("click", () => {
+      if (state.running) return;
+      const b = Number(btn.dataset.barrier);
+      state.tunedConf = b;
+      updateRunButtonLabel();
+      renderBarrierChart();
+      renderOptCurve();
+      renderKPIs();
+      renderList();
+    });
+    btn.addEventListener("mouseenter", e => {
+      const acc = pt.passed + pt.failed;
+      const prec = acc > 0 ? ((pt.passed / acc) * 100).toFixed(1) : "100.0";
+      const cov = pt.total > 0 ? ((pt.passed / pt.total) * 100).toFixed(1) : "0.0";
+      tooltip.innerHTML = `
+        <div class="tt-title">Confidence Barrier ${pt.barrier.toFixed(2)}</div>
+        <div class="tt-row"><span style="color:var(--pass)">Passed</span><strong>${pt.passed} / ${pt.total}</strong></div>
+        <div class="tt-row"><span style="color:var(--t2)">Fail-Closed</span><strong>${pt.fail_closed} / ${pt.total}</strong></div>
+        <div class="tt-row"><span style="color:var(--fail)">Failed</span><strong>${pt.failed} / ${pt.total}</strong></div>
+        <div class="tt-row" style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px">
+          <span>Precision / Coverage</span><strong>${prec}% / ${cov}%</strong>
+        </div>
+        <div class="tt-hint">Click to select confidence ${pt.barrier.toFixed(2)}</div>
+      `;
+      tooltip.style.display = "block";
+      positionTooltip(e);
+    });
+    btn.addEventListener("mousemove", positionTooltip);
+    btn.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function positionTooltip(e) {
+  const tooltip = document.getElementById("chartTooltip");
+  const x = Math.min(window.innerWidth - 230, e.clientX + 14);
+  const y = Math.max(8, e.clientY - 12);
+  tooltip.style.left = x + "px";
+  tooltip.style.top = y + "px";
+}
+
+function isViewingProjectedBarrier() {
+  if (!REPORT) return false;
+  return Math.abs(state.tunedConf - (REPORT.min_confidence ?? 0.70)) > 1e-4 ||
+         Math.abs(state.tunedMargin - (REPORT.min_margin ?? 0.40)) > 1e-4;
+}
+
+function renderKPIs() {
+  const projected = isViewingProjectedBarrier();
+  const points = getActiveSweepPoints();
+  const activePt = points.find(p => p.is_current);
+
+  const total = REPORT.total_cases || REPORT.cases.length;
+  const bKey = state.tunedConf.toFixed(2);
+  const bStats = (REPORT.barrier_stats || {})[bKey];
+
+  const passedLive = (REPORT.passed_t1 || 0) + (REPORT.passed_t2 || 0) + (REPORT.passed_t3 || 0);
+  const passed = bStats ? (bStats.passed_t1 + bStats.passed_t2) : (projected && activePt ? activePt.passed : passedLive);
+  const failClosed = bStats ? bStats.fail_closed : (projected && activePt ? activePt.fail_closed : (REPORT.fail_closed || 0));
+  const wrong = bStats ? bStats.wrong : (projected && activePt ? activePt.failed : (REPORT.wrong || 0));
+
+  const accepted = passed + wrong;
+  const prec = accepted > 0 ? ((passed / accepted) * 100).toFixed(2) : "100.00";
+  const cov = total > 0 ? ((passed / total) * 100).toFixed(1) : "0.0";
+  const tag = projected ? `<span style="color:var(--go-cyan)">@ ${bKey}</span>` : "";
+  const projClass = (!bStats && projected) ? "projected" : "";
+
+  const t1Val = bStats ? bStats.passed_t1 : "—";
+  const t1Hint = bStats ? formatDuration(bStats.tier1_time_ms || 0) : `Not run yet · @ ${bKey}`;
+  const t2Val = bStats ? `+${bStats.passed_t2}` : "—";
+  const t2Hint = bStats ? formatDuration(bStats.tier2_time_ms || 0) : `Not run yet · @ ${bKey}`;
+  const timeVal = bStats ? formatDuration(bStats.total_time_ms || 0) : "—";
+  const timeHint = bStats
+    ? `${total > 0 ? Math.round((bStats.total_time_ms || 0) / total) : 0} ms avg · measured @ ${bKey}`
+    : `Not run yet · click Run @ ${bKey}`;
+
+  document.getElementById("kpiStrip").innerHTML = `
+    <div class="kpi pass ${projClass}"><div class="label"><span>Accuracy</span>${tag}</div><div class="val">${prec}%</div><div class="hint">${wrong} wrong · ${failClosed} fail-closed</div></div>
+    <div class="kpi cyan ${projClass}"><div class="label"><span>Passed</span>${tag}</div><div class="val">${passed}/${total}</div><div class="hint">${cov}% of suite passed</div></div>
+    <div class="kpi pass"><div class="label">Tier 1 · Fast</div><div class="val">${t1Val}</div><div class="hint">${t1Hint}</div></div>
+    <div class="kpi t2"><div class="label">Tier 2 · Escalated</div><div class="val">${t2Val}</div><div class="hint">${t2Hint}</div></div>
+    <div class="kpi"><div class="label"><span>Total Run Time</span><span style="color:var(--go-cyan)">@ ${bKey}</span></div><div class="val">${timeVal}</div><div class="hint">${timeHint}</div></div>
+  `;
+}
+
+function computeOptimizationCurve() {
+  const sweep = getActiveSweepPoints();
+  const cases = REPORT.cases || [];
+
+  // Derive realistic per-tier average latencies from recorded runs (with sensible defaults).
+  let t1Sum = 0, t1N = 0, t2Sum = 0, t2N = 0;
+  for (const c of cases) {
+    if (c.tier1_ms > 0) { t1Sum += c.tier1_ms; t1N++; }
+    if (c.tier2_ms > 0) { t2Sum += c.tier2_ms; t2N++; }
+  }
+  const avgT1 = t1N > 0 ? t1Sum / t1N : 15;
+  const avgT2 = t2N > 0 ? t2Sum / t2N : 50;
+
+  const raw = sweep.map(pt => {
+    const b = pt.barrier;
+    const bStat = (REPORT.barrier_stats || {})[b.toFixed(2)];
+    let estMs = 0;
+    let fastCount = 0;
+    for (const c of cases) {
+      const t1 = tierAcceptsAt(c.tier1_traces, b, state.tunedMargin);
+      const t2 = tierAcceptsAt(c.tier2_traces, b, state.tunedMargin);
+      const cT1 = c.tier1_ms > 0 ? c.tier1_ms : avgT1;
+      if (!t1.hasModel || t1.accepted) {
+        estMs += cT1;
+        fastCount++;
+      } else if (t2.hasModel && t2.accepted) {
+        estMs += cT1 + (c.tier2_ms > 0 ? c.tier2_ms : avgT2);
+        fastCount++;
+      } else {
+        estMs += cT1 + (c.tier2_ms > 0 ? c.tier2_ms : avgT2);
+      }
+    }
+    if (bStat && bStat.total_time_ms > 0) {
+      estMs = bStat.total_time_ms;
+    }
+    const denom = pt.passed + pt.failed;
+    const acc = denom > 0 ? pt.passed / denom : 1.0;
+    const cov = pt.total > 0 ? pt.passed / pt.total : 0.0;
+    return {
+      barrier: b,
+      acc,
+      cov,
+      estMs,
+      fastPct: cases.length ? (fastCount / cases.length) : 1,
+      passed: pt.passed,
+      failed: pt.failed,
+      failClosed: pt.fail_closed,
+      isCurrent: pt.is_current
+    };
+  });
+
+  const minMs = Math.max(1, Math.min(...raw.map(r => r.estMs)));
+  const maxMs = Math.max(minMs + 1, Math.max(...raw.map(r => r.estMs)));
+
+  // Normalize speed [0..1] and accuracy [0..1] across the sweep so the bell curve
+  // clearly exposes the Pareto-optimal trade-off peak.
+  const minAcc = Math.min(...raw.map(r => r.acc));
+  const maxAcc = Math.max(...raw.map(r => r.acc));
+  const accSpan = Math.max(0.02, maxAcc - minAcc);
+
+  let bestScore = -1;
+  let bestIdx = 0;
+  const pts = raw.map((r, i) => {
+    const speedNorm = minMs / Math.max(minMs, r.estMs); // 1.0 fastest -> drops as T3 escalations grow
+    const accGain = (r.acc - minAcc) / accSpan;         // 0.0 lowest -> 1.0 highest accuracy
+    // Harmonic-style combined efficiency score (peaks where BOTH accuracy and speed are high).
+    const efficiency = (0.35 + 0.65 * accGain) * (0.25 + 0.75 * speedNorm) * (0.5 + 0.5 * r.cov);
+    if (efficiency > bestScore) {
+      bestScore = efficiency;
+      bestIdx = i;
+    }
+    return { ...r, speedNorm, efficiency };
+  });
+
+  const maxEff = Math.max(1e-6, bestScore);
+  return pts.map((p, i) => ({
+    ...p,
+    effNorm: p.efficiency / maxEff,
+    isOptimal: i === bestIdx
+  }));
+}
+
+function renderOptCurve() {
+  const wrap = document.getElementById("optCurveChart");
+  if (!wrap || !REPORT) return;
+  const pts = computeOptimizationCurve();
+  if (!pts.length) { wrap.innerHTML = ""; return; }
+
+  const W = 520, H = 190;
+  const padL = 36, padR = 16, padT = 24, padB = 26;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const xAt = i => padL + (pts.length === 1 ? plotW / 2 : (i / (pts.length - 1)) * plotW);
+  const yAt = v => padT + (1 - Math.max(0, Math.min(1, v))) * plotH;
+
+  // Smooth SVG path builder (Catmull-Rom -> cubic Bezier) for a clean bell curve.
+  const smoothPath = coords => {
+    if (coords.length < 2) return "";
+    let d = `M ${coords[0][0].toFixed(1)} ${coords[0][1].toFixed(1)}`;
+    for (let i = 0; i < coords.length - 1; i++) {
+      const p0 = coords[Math.max(0, i - 1)];
+      const p1 = coords[i];
+      const p2 = coords[i + 1];
+      const p3 = coords[Math.min(coords.length - 1, i + 2)];
+      const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+      const cp1y = Math.max(padT, Math.min(padT + plotH, p1[1] + (p2[1] - p0[1]) / 6));
+      const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+      const cp2y = Math.max(padT, Math.min(padT + plotH, p2[1] - (p3[1] - p1[1]) / 6));
+      d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+    }
+    return d;
+  };
+
+  const effCoords = pts.map((p, i) => [xAt(i), yAt(p.effNorm)]);
+  const accCoords = pts.map((p, i) => [xAt(i), yAt(p.acc)]);
+  const spdCoords = pts.map((p, i) => [xAt(i), yAt(p.speedNorm)]);
+
+  const effLine = smoothPath(effCoords);
+  const effArea = `${effLine} L ${effCoords[effCoords.length - 1][0].toFixed(1)} ${(padT + plotH).toFixed(1)} L ${effCoords[0][0].toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+  const accLine = smoothPath(accCoords);
+  const spdLine = smoothPath(spdCoords);
+
+  const optIdx = pts.findIndex(p => p.isOptimal);
+  const optPt = pts[optIdx];
+  const optX = xAt(optIdx);
+  const optY = yAt(optPt.effNorm);
+
+  const curIdx = pts.findIndex(p => p.isCurrent);
+  const curX = curIdx >= 0 ? xAt(curIdx) : -1;
+
+  const gridY = [1, 0.5, 0].map(v => {
+    const y = yAt(v);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(46,66,96,0.5)" stroke-dasharray="3 3" />
+            <text x="${padL - 6}" y="${(y + 3).toFixed(1)}" text-anchor="end" fill="#8b9bb4" font-size="9.5" font-family="ui-monospace,monospace">${Math.round(v * 100)}%</text>`;
+  }).join("");
+
+  const xLabels = pts.map((p, i) => {
+    if (i % 2 !== 0 && !p.isCurrent && !p.isOptimal) return "";
+    const x = xAt(i);
+    const col = p.isCurrent ? "#00ADD8" : (p.isOptimal ? "#fbbf24" : "#8b9bb4");
+    return `<text x="${x.toFixed(1)}" y="${H - 7}" text-anchor="middle" fill="${col}" font-size="9.5" font-weight="${p.isCurrent || p.isOptimal ? 700 : 500}" font-family="ui-monospace,monospace">${p.barrier.toFixed(2)}</text>`;
+  }).join("");
+
+  const hitTargets = pts.map((p, i) => {
+    const x = xAt(i);
+    const y = yAt(p.effNorm);
+    const colW = plotW / Math.max(1, pts.length - 1);
+    const r = p.isCurrent ? 5 : (p.isOptimal ? 4.5 : 3);
+    const fill = p.isOptimal ? "#fbbf24" : (p.isCurrent ? "#00ADD8" : "#38bdf8");
+    return `
+      <g class="opt-hit" data-oidx="${i}" style="cursor:pointer">
+        <rect x="${(x - colW / 2).toFixed(1)}" y="${padT}" width="${colW.toFixed(1)}" height="${plotH}" fill="transparent" />
+        <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${fill}" stroke="#0b111b" stroke-width="1.5" />
+      </g>
+    `;
+  }).join("");
+
+  wrap.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" style="display:block">
+      <defs>
+        <linearGradient id="bellGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#00ADD8" stop-opacity="0.38" />
+          <stop offset="100%" stop-color="#00ADD8" stop-opacity="0.03" />
+        </linearGradient>
+      </defs>
+      ${gridY}
+      ${curX >= 0 ? `<line x1="${curX.toFixed(1)}" y1="${padT}" x2="${curX.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="#00ADD8" stroke-width="1.4" stroke-dasharray="3 3" opacity="0.85" />` : ""}
+      <path d="${effArea}" fill="url(#bellGrad)" />
+      <path d="${effLine}" fill="none" stroke="#00ADD8" stroke-width="2.4" />
+      <path d="${accLine}" fill="none" stroke="#10b981" stroke-width="1.8" />
+      <path d="${spdLine}" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="4 3" />
+      <text x="${Math.min(W - 64, Math.max(padL + 44, optX)).toFixed(1)}" y="${Math.max(13, optY - 8).toFixed(1)}" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="700" font-family="ui-monospace,monospace">&#9733; Peak @ ${optPt.barrier.toFixed(2)}</text>
+      ${xLabels}
+      ${hitTargets}
+    </svg>
+    <div style="position:absolute;top:2px;right:8px;display:flex;gap:10px;font-family:var(--mono);font-size:10px;color:var(--muted);pointer-events:none">
+      <span style="color:#00ADD8">&#9632; Sweet Spot</span>
+      <span style="color:#10b981">&#9473; Accuracy</span>
+      <span style="color:#f59e0b">&#9477; Speed</span>
+    </div>
+  `;
+
+  const sub = document.getElementById("optCurveSub");
+  if (sub) {
+    sub.textContent = `Sweet spot @ ${optPt.barrier.toFixed(2)} (${(optPt.acc * 100).toFixed(1)}% acc · ~${formatDuration(optPt.estMs)})`;
+  }
+
+  const tooltip = document.getElementById("chartTooltip");
+  wrap.querySelectorAll(".opt-hit").forEach(g => {
+    const p = pts[Number(g.dataset.oidx)];
+    g.addEventListener("click", () => {
+      if (state.running) return;
+      state.tunedConf = p.barrier;
+      updateRunButtonLabel();
+      renderBarrierChart();
+      renderOptCurve();
+      renderKPIs();
+      renderList();
+    });
+    g.addEventListener("mouseenter", e => {
+      tooltip.innerHTML = `
+        <div class="tt-title">Confidence ${p.barrier.toFixed(2)} ${p.isOptimal ? "&#9733; Sweet Spot" : ""}</div>
+        <div class="tt-row"><span style="color:#00ADD8">Efficiency Score</span><strong>${Math.round(p.effNorm * 100)} / 100</strong></div>
+        <div class="tt-row"><span style="color:#10b981">Accuracy</span><strong>${(p.acc * 100).toFixed(1)}% (${p.passed} pass, ${p.failed} fail)</strong></div>
+        <div class="tt-row"><span style="color:#f59e0b">Est. Run Time</span><strong>~${formatDuration(p.estMs)} (${Math.round(p.fastPct * 100)}% fast-path)</strong></div>
+        <div class="tt-hint">Click to select confidence ${p.barrier.toFixed(2)}</div>
+      `;
+      tooltip.style.display = "block";
+      positionTooltip(e);
+    });
+    g.addEventListener("mousemove", positionTooltip);
+    g.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+  });
+}
+
+function filteredCases() {
+  const q = state.query.trim().toLowerCase();
+  return (REPORT.cases || []).filter(c => {
+    if (state.status !== "ALL" && c.status !== state.status) return false;
+    if (state.repo !== "ALL" && c.repo !== state.repo) return false;
+    if (q && !(
+      (c.name || "").toLowerCase().includes(q) ||
+      (c.repo || "").toLowerCase().includes(q) ||
+      (c.source || "").toLowerCase().includes(q) ||
+      (c.input_code || "").toLowerCase().includes(q)
+    )) return false;
+    return true;
+  });
+}
+
+function renderList() {
+  const list = filteredCases();
+  const el = document.getElementById("caseList");
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-note">No cases match the current filter.</div>';
+    return;
+  }
+  if (!list.some(c => c.id === state.selectedId)) {
+    state.selectedId = list[0].id;
+  }
+  const projected = isViewingProjectedBarrier();
+
+  el.innerHTML = list.map(c => {
+    const modelCalls = ((c.tier1_traces || []).filter(t => t.state).length + (c.tier2_traces || []).filter(t => t.state).length) * 2 + (c.tier3_traces || []).length;
+    const proj = projected ? projectedBadge(classifyCaseAtBarrier(c, state.tunedConf, state.tunedMargin)) : "";
+    return `
+      <div class="case-item ${c.id === state.selectedId ? "active" : ""}" data-id="${c.id}">
+        <div class="top">
+          <div class="title">#${String(c.id).padStart(2,"0")} ${esc(c.name)}</div>
+          <span>${statusBadge(c.status)}${proj}</span>
+        </div>
+        <div class="meta">
+          <span>${esc(c.repo)}</span>
+          <span>${(c.total_ms || 0).toFixed(1)} ms · ${modelCalls} calls</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  el.querySelectorAll(".case-item").forEach(node => {
+    node.addEventListener("click", () => {
+      state.selectedId = Number(node.dataset.id);
+      renderList();
+      renderInspector();
+    });
+  });
+}
+
+function buildSystemOnePayload(tr, reversed) {
+  const opts = reversed ? [...(tr.options || [])].reverse() : (tr.options || []);
+  const criteria = {};
+  opts.forEach(o => { criteria[o.Label] = o.Description; });
+  return {
+    model: tr.model,
+    state: tr.state,
+    questions: {
+      answer: {
+        type: "choice",
+        instructions: tr.instructions,
+        criteria: criteria
+      }
+    }
+  };
+}
+
+function renderProbPanel(title, probs, selected, conf, margin) {
+  const rows = (probs || []).map(op => {
+    const pct = (op.Probability * 100).toFixed(1);
+    const isWin = op.Label === selected;
+    return `
+      <div class="prob-row">
+        <div class="pr-top">
+          <span style="color:${isWin ? '#10b981' : '#cbd5e1'};font-weight:${isWin ? 700 : 400}">${esc(op.Label)}</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="prob-bar-bg"><div class="prob-bar-fill ${isWin ? 'win' : ''}" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join("");
+  return `
+    <div class="prob-panel">
+      <h4><span>${title}</span><span>conf=${(conf||0).toFixed(2)} · &Delta;=${(margin||0).toFixed(2)}</span></h4>
+      ${rows || '<div class="empty-note">No distribution recorded</div>'}
+    </div>
+  `;
+}
+
+function renderModelTraceCard(tr, tierLabel) {
+  const avgConf = (((tr.fwd_conf || 0) + (tr.rev_conf || 0)) / 2).toFixed(2);
+  const avgMargin = (((tr.fwd_margin || 0) + (tr.rev_margin || 0)) / 2).toFixed(2);
+  const badge = tr.method === "model"
+    ? '<span class="badge b-pass1">ACCEPTED</span>'
+    : (tr.method === "rejected" ? '<span class="badge b-fail">REJECTED (FAIL-CLOSED)</span>' : '<span class="badge b-pass2">DEFERRED</span>');
+  const rawFwd = JSON.stringify(buildSystemOnePayload(tr, false), null, 2);
+  const rawRev = JSON.stringify(buildSystemOnePayload(tr, true), null, 2);
+
+  return `
+    <div class="trace-card">
+      <div class="card-head">
+        <span>${tierLabel} · <code>${esc(tr.model)}</code> · ${esc(tr.dest)} &larr; ${esc(tr.src_type)}</span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <span class="tag">${(tr.duration_ms || 0).toFixed(1)} ms · avg conf ${avgConf} · avg &Delta; ${avgMargin}</span>
+          ${badge}
+        </span>
+      </div>
+      <div class="trace-body">
+        <div class="prompt-box">
+          <div class="plabel">State sent to model</div>
+          <div>${esc(tr.state)}</div>
+          <div class="plabel" style="margin-top:8px">Instructions</div>
+          <div>${esc(tr.instructions)}</div>
+          <div class="plabel" style="margin-top:8px">Options (label &rarr; humanized + LSP doc description)</div>
+          ${(tr.options || []).map(o => `<div>&bull; <span style="color:#00ADD8">${esc(o.Label)}</span> &rarr; ${esc(o.Description)}</div>`).join("")}
+        </div>
+        <div class="prob-grid">
+          ${renderProbPanel("Forward Pass", tr.fwd_probs, tr.fwd_selected, tr.fwd_conf, tr.fwd_margin)}
+          ${renderProbPanel("Reversed Pass", tr.rev_probs, tr.rev_selected, tr.rev_conf, tr.rev_margin)}
+        </div>
+        <details class="raw-json">
+          <summary>Inspect exact POST /v1/systemone JSON requests (Forward &amp; Reversed)</summary>
+          <pre>// Forward Request\n${esc(rawFwd)}\n\n// Reversed Request\n${esc(rawRev)}</pre>
+        </details>
+      </div>
+    </div>
+  `;
+}
+
+function renderInspector() {
+  const c = (REPORT.cases || []).find(x => x.id === state.selectedId);
+  const el = document.getElementById("inspector");
+  if (!c) { el.innerHTML = '<div class="empty-note">Select a test case from the sidebar.</div>'; return; }
+
+  const totalMs = c.total_ms || 0;
+  const t1Pct = totalMs > 0 ? Math.max(4, ((c.tier1_ms || 0) / totalMs) * 100) : 100;
+  const t2Pct = totalMs > 0 ? ((c.tier2_ms || 0) / totalMs) * 100 : 0;
+
+  const allTraces = [
+    ...(c.tier1_traces || []).map(t => ({ ...t, _tier: "Tier 1" })),
+    ...(c.tier2_traces || []).map(t => ({ ...t, _tier: "Tier 2" }))
+  ];
+  const modelTraces = allTraces.filter(t => t.state);
+  const detTraces = allTraces.filter(t => !t.state);
+  const docEntries = Object.entries(c.lsp_docs || {});
+
+  let tabContent = "";
+  if (state.tab === "code") {
+    const outTag = "go/types verified · 0 runtime overhead";
+    const rightCard = c.output_code
+      ? `<div class="card"><div class="card-head"><span>Emitted Plain Go</span><span class="tag">${outTag}</span></div><pre class="code">${highlightGo(c.output_code)}</pre></div>`
+      : `<div class="card"><div class="card-head"><span>Fail-Closed Compiler Diagnostic</span><span class="tag">No broken Go emitted</span></div><div class="err-box">${esc(c.error_text || "No output emitted")}</div></div>`;
+    let ghCard = "";
+    if (c.github_snippet) {
+      const startLn = c.github_start_line || 1;
+      const focusLn = c.github_focus_line || 0;
+      const numbered = c.github_snippet.split("\n").map((ln, idx) => {
+        const num = startLn + idx;
+        const isFocus = focusLn > 0 && num === focusLn;
+        const prefix = `<span style="display:inline-block;width:44px;color:${isFocus ? 'var(--go-cyan)' : 'var(--muted)'};user-select:none;font-weight:${isFocus ? 700 : 400}">${num}</span>`;
+        const rowStyle = isFocus ? 'background:rgba(0,173,216,0.12);display:block;margin:0 -12px;padding:0 12px;' : 'display:block;';
+        return `<span style="${rowStyle}">${prefix}${highlightGo(ln)}</span>`;
+      }).join("");
+      const openLink = c.source_url
+        ? `<a class="gh-link" href="${esc(c.source_url)}" target="_blank" rel="noopener noreferrer">Open on GitHub &#8599;</a>`
+        : "";
+      ghCard = `
+        <div class="card" style="margin-bottom:12px">
+          <div class="card-head">
+            <span>Upstream GitHub Source · <code>${esc(c.repo)}/${esc(c.source)}</code></span>
+            <span style="display:flex;gap:10px;align-items:center">${openLink}</span>
+          </div>
+          <pre class="code" style="max-height:300px;overflow:auto">${numbered}</pre>
+        </div>
+      `;
+    }
+    tabContent = `
+      ${ghCard}
+      <div class="code-grid">
+        <div class="card"><div class="card-head"><span>Input .gollm</span><span class="tag">${esc(c.repo)} · ${esc(c.source)}</span></div><pre class="code">${highlightGo(c.input_code)}</pre></div>
+        ${rightCard}
+      </div>
+    `;
+  } else if (state.tab === "model") {
+    tabContent = `<div class="section">${
+      modelTraces.length
+        ? modelTraces.map(tr => renderModelTraceCard(tr, tr._tier)).join("")
+        : '<div class="card"><div class="empty-note">0 model calls — resolved 100% deterministically by go/types!</div></div>'
+    }</div>`;
+  } else if (state.tab === "lsp") {
+    const docsHTML = docEntries.length
+      ? `<div class="kv-list">${docEntries.map(([k,v]) => `<div class="kv-row"><div class="kv-key">${esc(k)}</div><div class="kv-val">${esc(v)}</div></div>`).join("")}</div>`
+      : '<div class="empty-note">No field doc comments present on this fixture.</div>';
+
+    const detHTML = detTraces.length
+      ? `<div class="kv-list">${detTraces.map(t => `<div class="kv-row"><div class="kv-key">${esc(t._tier)} · ${esc(t.method)}</div><div class="kv-val">${esc(t.dest)} &rarr; <strong>${esc(t.selected)}</strong> (${esc(t.src_type)})</div></div>`).join("")}</div>`
+      : '<div class="empty-note">No deterministic or lockfile steps recorded.</div>';
+
+    const claimed = [...new Set(allTraces.flatMap(t => t.claimed || []))];
+    const claimedHTML = claimed.length
+      ? `<div class="kv-list"><div class="kv-row"><div class="kv-key">Excluded from ambiguity</div><div class="kv-val">${claimed.map(x => '<code>' + esc(x) + '</code>').join(", ")}</div></div></div>`
+      : '<div class="empty-note">No sibling fields claimed by exact match on this case.</div>';
+
+    tabContent = `
+      <div class="section">
+        <div class="card"><div class="card-head"><span>AST / gopls Field Documentation Extracted</span><span class="tag">${docEntries.length} doc comments</span></div>${docsHTML}</div>
+        <div class="card"><div class="card-head"><span>Claimed Sibling Fields (Anti-Double-Map)</span><span class="tag">${claimed.length} fields</span></div>${claimedHTML}</div>
+        <div class="card"><div class="card-head"><span>Deterministic &amp; Lockfile Resolutions (0 ms)</span><span class="tag">${detTraces.length} steps</span></div>${detHTML}</div>
+      </div>
+    `;
+  }
+
+  const ghLink = c.source_url
+    ? `<a class="gh-link" href="${esc(c.source_url)}" target="_blank" rel="noopener noreferrer">GitHub Source &#8599;</a>`
+    : "";
+
+  el.innerHTML = `
+    <div class="detail-head">
+      <div>
+        <h2>#${String(c.id).padStart(2,"0")} ${esc(c.name)}</h2>
+        <div class="src-link">
+          <span>${esc(c.repo)} · <code>${esc(c.source)}</code></span>
+          ${ghLink}
+        </div>
+      </div>
+      <div class="detail-actions">
+        ${statusBadge(c.status)}
+        <button class="btn btn-sm" id="btnRerunCase" ${state.running ? "disabled" : ""}>Re-run Selected Case</button>
+      </div>
+    </div>
+
+    <div class="timing-bar-wrap">
+      <div class="timing-head">
+        <span>Execution Waterfall</span>
+        <span>Total: <strong>${totalMs.toFixed(1)} ms</strong> (Tier 1: ${(c.tier1_ms || 0).toFixed(1)} ms${(c.tier2_ms || 0) > 0 ? " · Tier 2: " + c.tier2_ms.toFixed(1) + " ms" : ""})</span>
+      </div>
+      <div class="waterfall">
+        <div class="wf-t1" style="width:${t1Pct.toFixed(1)}%" title="Tier 1: ${(c.tier1_ms || 0).toFixed(1)} ms"></div>
+        ${(c.tier2_ms || 0) > 0 ? `<div class="wf-t2" style="width:${t2Pct.toFixed(1)}%" title="Tier 2: ${c.tier2_ms.toFixed(1)} ms"></div>` : ""}
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab ${state.tab === 'code' ? 'active' : ''}" data-tab="code">Input &amp; Output Code</button>
+      <button class="tab ${state.tab === 'model' ? 'active' : ''}" data-tab="model">Model Requests &amp; Probs (${modelTraces.length})</button>
+      <button class="tab ${state.tab === 'lsp' ? 'active' : ''}" data-tab="lsp">LSP Docs &amp; Deterministic Steps (${docEntries.length + detTraces.length})</button>
+    </div>
+
+    ${tabContent}
+  `;
+
+  el.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      renderInspector();
+    });
+  });
+
+  const rerunBtn = document.getElementById("btnRerunCase");
+  if (rerunBtn) {
+    rerunBtn.addEventListener("click", () => executeRun([c.id], false));
+  }
+}
+
+function collectRunRequest(caseIds, runSweep) {
+  return {
+    case_ids: caseIds || [],
+    min_confidence: state.tunedConf,
+    min_margin: 0.40,
+    tier1_model: "coba:68m-ternary",
+    tier2_model: "coba:1b",
+    enable_tier2: true,
+    tier3_model: "",
+    enable_tier3: false,
+    disable_context: false,
+    run_sweep: !!runSweep
+  };
+}
+
+function setRunningUI(running, text, isErr) {
+  state.running = running;
+  const st = document.getElementById("runStatus");
+  st.className = "run-status" + (running ? " running" : (isErr ? " err" : ""));
+  st.innerHTML = running ? `<span class="spinner"></span><span>${esc(text)}</span>` : esc(text);
+
+  document.getElementById("btnRunAll").disabled = running;
+  const sweepBtn = document.getElementById("btnRunSweep");
+  if (sweepBtn) sweepBtn.disabled = running;
+  const cancelBtn = document.getElementById("btnCancel");
+  if (cancelBtn) {
+    cancelBtn.style.display = running ? "inline-flex" : "none";
+    cancelBtn.disabled = false;
+  }
+  const rerunBtn = document.getElementById("btnRerunCase");
+  if (rerunBtn) rerunBtn.disabled = running;
+}
+
+const API_BASE = (location.protocol === "http:" || location.protocol === "https:") &&
+  (location.hostname === "127.0.0.1" || location.hostname === "localhost")
+  ? ""
+  : "http://127.0.0.1:8787";
+
+async function waitForCleanupReady(prefix) {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const r = await fetch(`${API_BASE}/api/status`);
+      if (r.ok) {
+        const s = await r.json();
+        if (s.ready_for_new_run) {
+          setRunningUI(false, prefix ? `${prefix} · ${s.message}` : s.message, false);
+          return;
+        }
+        setRunningUI(true, s.message || "Cleaning up GPU models...", false);
+      }
+    } catch (_) {}
+    await new Promise(res => setTimeout(res, 250));
+  }
+  setRunningUI(false, prefix || "Ready to run a new test", false);
+}
+
+async function cancelRun() {
+  const cancelBtn = document.getElementById("btnCancel");
+  if (cancelBtn) cancelBtn.disabled = true;
+  setRunningUI(true, "Canceling and cleaning up GPU models...", false);
+  try {
+    await fetch(`${API_BASE}/api/cancel`, { method: "POST" });
+  } catch (_) {}
+}
+
+async function executeRun(caseIds, runSweep) {
+  if (state.running) return;
+  const req = collectRunRequest(caseIds, runSweep);
+  const start = performance.now();
+  setRunningUI(true, runSweep ? "Starting all barriers..." : `Running @ ${state.tunedConf.toFixed(2)}...`, false);
+
+  const poll = setInterval(async () => {
+    try {
+      const r = await fetch(`${API_BASE}/api/status`);
+      if (r.ok) {
+        const s = await r.json();
+        const dt = ((performance.now() - start) / 1000).toFixed(1);
+        if (s.message) {
+          setRunningUI(true, `${s.message} (${dt}s)`, false);
+        }
+      }
+    } catch (_) {}
+  }, 350);
+
+  try {
+    const resp = await fetch(`${API_BASE}/api/run`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(req)
+    });
+    const data = await resp.json();
+    clearInterval(poll);
+    if (!resp.ok) {
+      await waitForCleanupReady(data.error || `HTTP ${resp.status}`);
+      return;
+    }
+    if (data.canceled) {
+      await waitForCleanupReady("");
+      return;
+    }
+    REPORT = data;
+    syncControlsFromReport();
+    renderAll();
+    const elapsed = ((performance.now() - start) / 1000).toFixed(1);
+    await waitForCleanupReady(`Finished in ${elapsed}s`);
+  } catch (err) {
+    clearInterval(poll);
+    setRunningUI(false, `Run failed (${err.message})`, true);
+  }
+}
+
+function renderAll() {
+  if (!REPORT) return;
+  if (!state.selectedId && REPORT.cases && REPORT.cases.length) {
+    state.selectedId = REPORT.cases[0].id;
+  }
+  renderHeader();
+  renderBarrierChart();
+  renderOptCurve();
+  renderKPIs();
+  renderList();
+  renderInspector();
+}
+
+document.getElementById("btnRunAll").addEventListener("click", () => executeRun([], false));
+document.getElementById("btnRunSweep").addEventListener("click", () => executeRun([], true));
+document.getElementById("btnCancel").addEventListener("click", () => cancelRun());
+
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.query = e.target.value;
+  renderList();
+  renderInspector();
+});
+document.getElementById("repoFilter").addEventListener("change", e => {
+  state.repo = e.target.value;
+  renderList();
+  renderInspector();
+});
+document.querySelectorAll("#statusFilters .fbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#statusFilters .fbtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.status = btn.dataset.status;
+    renderList();
+    renderInspector();
+  });
+});
+
+async function boot() {
+  try {
+    const resp = await fetch(`${API_BASE}/api/report`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    REPORT = await resp.json();
+    syncControlsFromReport();
+    renderAll();
+    setRunningUI(false, "Ready to run a new test", false);
+  } catch (err) {
+    setRunningUI(false, `Load failed: ${err.message}`, true);
+  }
+}
+
+boot();
+</script>
+</body>
+</html>

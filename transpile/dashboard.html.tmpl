@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>gollm — Compile-Time Transpiler Test Runner</title>
+<style>
+  :root {
+    --bg: #0a0f16;
+    --surface: #111824;
+    --surface-2: #162030;
+    --border: #223047;
+    --border-strong: #2e4260;
+    --text: #e6eef8;
+    --muted: #8b9bb4;
+    --go-cyan: #00ADD8;
+    --go-cyan-dim: rgba(0, 173, 216, 0.14);
+    --go-cyan-glow: rgba(0, 173, 216, 0.35);
+    --pass: #10b981;
+    --pass-bg: rgba(16, 185, 129, 0.14);
+    --t2: #f59e0b;
+    --t2-bg: rgba(245, 158, 11, 0.14);
+    --fail: #f43f5e;
+    --fail-bg: rgba(244, 63, 94, 0.14);
+    --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: var(--sans); font-size: 14px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--go-cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    background: linear-gradient(180deg, #0f1724 0%, #0b111a 100%);
+    border-bottom: 1px solid var(--border);
+    gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #00ADD8 0%, #0284c7 100%);
+    display: grid; place-items: center;
+    font-family: var(--mono); font-weight: 800; font-size: 15px; color: #04131c;
+    box-shadow: 0 0 18px var(--go-cyan-glow);
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand h1 span { color: var(--go-cyan); font-family: var(--mono); }
+  .brand .sub { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .env-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .pill {
+    font-family: var(--mono); font-size: 11px; padding: 4px 10px;
+    border-radius: 999px; background: var(--surface-2);
+    border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+  .pill.cyan { border-color: rgba(0,173,216,0.4); color: var(--go-cyan); background: var(--go-cyan-dim); }
+
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px; padding: 14px 24px;
+    background: #0d131d; border-bottom: 1px solid var(--border);
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px;
+  }
+  .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .kpi .val { font-size: 22px; font-weight: 700; font-family: var(--mono); margin-top: 4px; }
+  .kpi .hint { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--mono); }
+  .kpi.pass .val { color: var(--pass); }
+  .kpi.cyan .val { color: var(--go-cyan); }
+  .kpi.t2 .val { color: var(--t2); }
+
+  .workbench {
+    display: grid; grid-template-columns: 360px 1fr;
+    height: calc(100vh - 166px); min-height: 540px;
+  }
+  @media (max-width: 980px) {
+    .workbench { grid-template-columns: 1fr; height: auto; }
+  }
+
+  .sidebar {
+    border-right: 1px solid var(--border);
+    background: #0d131c; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .filters {
+    padding: 12px; border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .search {
+    width: 100%; padding: 8px 10px; border-radius: 7px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 12px; outline: none;
+  }
+  .search:focus { border-color: var(--go-cyan); }
+  .filter-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .fbtn {
+    padding: 4px 9px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    cursor: pointer; transition: all .12s;
+  }
+  .fbtn:hover { border-color: var(--border-strong); color: var(--text); }
+  .fbtn.active { background: var(--go-cyan-dim); border-color: var(--go-cyan); color: var(--go-cyan); }
+  .repo-select {
+    width: 100%; padding: 6px 8px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 11px;
+  }
+  .case-list { overflow-y: auto; flex: 1; padding: 6px; }
+  .case-item {
+    padding: 10px 12px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; margin-bottom: 4px; transition: all .1s;
+  }
+  .case-item:hover { background: var(--surface); border-color: var(--border); }
+  .case-item.active {
+    background: var(--surface-2); border-color: var(--go-cyan);
+    box-shadow: inset 3px 0 0 var(--go-cyan);
+  }
+  .case-item .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .case-item .title { font-weight: 600; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .case-item .meta { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .badge {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    padding: 2px 7px; border-radius: 5px; letter-spacing: 0.03em; white-space: nowrap;
+  }
+  .b-pass1 { background: var(--pass-bg); color: var(--pass); border: 1px solid rgba(16,185,129,0.35); }
+  .b-pass2 { background: var(--t2-bg); color: var(--t2); border: 1px solid rgba(245,158,11,0.35); }
+  .b-fail  { background: var(--fail-bg); color: var(--fail); border: 1px solid rgba(244,63,94,0.35); }
+  .b-det   { background: var(--go-cyan-dim); color: var(--go-cyan); border: 1px solid rgba(0,173,216,0.35); }
+
+  .inspector { overflow-y: auto; padding: 20px 26px 40px; background: var(--bg); }
+  .detail-head {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  }
+  .detail-head h2 { margin: 0; font-size: 19px; font-weight: 700; }
+  .detail-head .src-link { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .gh-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 9px; border-radius: 999px;
+    background: var(--go-cyan-dim); border: 1px solid rgba(0, 173, 216, 0.4);
+    color: var(--go-cyan); font-family: var(--mono); font-size: 11px; font-weight: 600;
+  }
+  .gh-pill:hover { background: rgba(0, 173, 216, 0.24); text-decoration: none; }
+  .timing-bar-wrap { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .timing-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-family: var(--mono); margin-bottom: 8px; }
+  .waterfall { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: #0a0f16; }
+  .wf-t1 { background: var(--go-cyan); }
+  .wf-t2 { background: var(--t2); }
+
+  .tabs { display: flex; gap: 6px; margin-top: 18px; border-bottom: 1px solid var(--border); }
+  .tab {
+    padding: 8px 14px; font-size: 12.5px; font-weight: 600; color: var(--muted);
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    cursor: pointer; margin-bottom: -1px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--go-cyan); border-bottom-color: var(--go-cyan); }
+
+  .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
+  @media (max-width: 1180px) { .code-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .card-head {
+    padding: 9px 14px; background: var(--surface-2); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--text);
+  }
+  .card-head .tag { font-size: 11px; color: var(--muted); font-weight: 400; }
+  pre.code {
+    margin: 0; padding: 14px; overflow-x: auto;
+    font-family: var(--mono); font-size: 12px; line-height: 1.6; color: #dbeafe;
+  }
+  .kw { color: #7dd3fc; font-weight: 600; }
+  .ty { color: #a7f3d0; }
+  .str { color: #fde68a; }
+  .cmt { color: #64748b; font-style: italic; }
+  .gollm-from {
+    background: rgba(0, 173, 216, 0.22); color: #38bdf8;
+    border: 1px solid rgba(0, 173, 216, 0.55);
+    padding: 0 5px; border-radius: 4px; font-weight: 700;
+  }
+  .err-box {
+    margin: 14px; padding: 14px; border-radius: 8px;
+    background: var(--fail-bg); border: 1px solid rgba(244,63,94,0.4);
+    font-family: var(--mono); font-size: 12px; white-space: pre-wrap; color: #fecdd3;
+  }
+
+  .section { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .kv-list { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .kv-row { display: flex; gap: 12px; font-family: var(--mono); font-size: 12px; }
+  .kv-key { color: var(--go-cyan); min-width: 190px; font-weight: 600; }
+  .kv-val { color: var(--text); }
+  .empty-note { padding: 16px; color: var(--muted); font-size: 12.5px; font-style: italic; }
+
+  .trace-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .trace-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .prompt-box {
+    background: #0b1119; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; font-family: var(--mono); font-size: 11.5px;
+  }
+  .prompt-box .plabel { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .prob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 900px) { .prob-grid { grid-template-columns: 1fr; } }
+  .prob-panel { background: #0b1119; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .prob-panel h4 { margin: 0 0 8px 0; font-size: 11.5px; font-family: var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+  .prob-row { margin-bottom: 6px; }
+  .prob-row .pr-top { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; margin-bottom: 2px; }
+  .prob-bar-bg { height: 7px; border-radius: 999px; background: #172130; overflow: hidden; }
+  .prob-bar-fill { height: 100%; border-radius: 999px; background: var(--go-cyan); }
+  .prob-bar-fill.win { background: var(--pass); }
+  details.raw-json summary {
+    cursor: pointer; font-family: var(--mono); font-size: 11.5px; color: var(--go-cyan);
+    user-select: none; padding: 4px 0;
+  }
+  details.raw-json pre {
+    margin: 8px 0 0 0; padding: 10px; background: #070b10;
+    border: 1px solid var(--border); border-radius: 6px;
+    font-family: var(--mono); font-size: 11px; overflow-x: auto; color: #cbd5e1;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">go</div>
+    <div>
+      <h1><span>gollm</span> · Compile-Time Transpiler Test Runner</h1>
+      <div class="sub" id="subtitle">Loading telemetry...</div>
+    </div>
+  </div>
+  <div class="env-pills" id="envPills"></div>
+</header>
+
+<section class="kpi-strip" id="kpiStrip"></section>
+
+<main class="workbench">
+  <aside class="sidebar">
+    <div class="filters">
+      <input class="search" id="searchInput" placeholder="Filter by function, repo, field..." />
+      <div class="filter-row" id="statusFilters">
+        <button class="fbtn active" data-status="ALL">All</button>
+        <button class="fbtn" data-status="PASS_T1">Tier 1</button>
+        <button class="fbtn" data-status="PASS_T2">Tier 2</button>
+        <button class="fbtn" data-status="FAIL_CLOSED">Fail-Closed</button>
+      </div>
+      <select class="repo-select" id="repoFilter">
+        <option value="ALL">All Repositories</option>
+      </select>
+    </div>
+    <div class="case-list" id="caseList"></div>
+  </aside>
+
+  <section class="inspector" id="inspector"></section>
+</main>
+
+<script>
+const REPORT = __REPORT_DATA__;
+
+let state = {
+  selectedId: REPORT.cases.length ? REPORT.cases[0].id : null,
+  status: "ALL",
+  repo: "ALL",
+  query: "",
+  tab: "code"
+};
+
+function esc(s) {
+  return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function escAttr(s) {
+  return esc(s).replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function safeGitHubHref(url) {
+  const u = String(url || "").trim();
+  return u.startsWith("https://github.com/") ? escAttr(u) : "";
+}
+
+function highlightGo(code) {
+  const tokenRe = /(\/\/[^\n]*)|("(?:\\.|[^"\\])*")|\b(package|import|type|struct|func|return|var|if|for|range|map|make|len)\b|\b(string|int|int64|float64|bool|any|byte)\b|\b(from)\b/g;
+  let out = "";
+  let last = 0;
+  let m;
+  const s = String(code || "");
+  while ((m = tokenRe.exec(s)) !== null) {
+    if (m.index > last) out += esc(s.slice(last, m.index));
+    if (m[1]) {
+      out += `<span class="cmt">${esc(m[1])}</span>`;
+    } else if (m[2]) {
+      out += `<span class="str">${esc(m[2])}</span>`;
+    } else if (m[3]) {
+      out += `<span class="kw">${esc(m[3])}</span>`;
+    } else if (m[4]) {
+      out += `<span class="ty">${esc(m[4])}</span>`;
+    } else if (m[5]) {
+      out += `<span class="gollm-from">from</span>`;
+    }
+    last = tokenRe.lastIndex;
+  }
+  if (last < s.length) out += esc(s.slice(last));
+  return out;
+}
+
+function statusBadge(st) {
+  if (st === "PASS_T1") return '<span class="badge b-pass1">PASS · T1</span>';
+  if (st === "PASS_T2") return '<span class="badge b-pass2">PASS · T2</span>';
+  if (st === "FAIL_CLOSED") return '<span class="badge b-fail">FAIL-CLOSED</span>';
+  return '<span class="badge b-fail">WRONG</span>';
+}
+
+function initHeader() {
+  const passed = REPORT.passed_t1 + REPORT.passed_t2;
+  const accepted = passed + REPORT.wrong;
+  const prec = accepted > 0 ? ((passed / accepted) * 100).toFixed(2) : "100.00";
+  const cov = ((passed / REPORT.total_cases) * 100).toFixed(1);
+
+  document.getElementById("subtitle").textContent =
+    `Generated ${REPORT.generated_at} · ${REPORT.total_cases} Real-World GitHub Production Cases`;
+
+  document.getElementById("envPills").innerHTML = [
+    `<span class="pill cyan">T1: <strong>${esc(REPORT.tier1_model)}</strong></span>`,
+    `<span class="pill">T2: <strong>${esc(REPORT.tier2_model)}</strong></span>`,
+    `<span class="pill">Gate: <strong>conf≥${REPORT.min_confidence} · margin≥${REPORT.min_margin}</strong></span>`,
+    `<span class="pill">gopls LSP: <strong>${REPORT.gopls_ready ? "ready (" + REPORT.gopls_init_ms.toFixed(0) + "ms)" : "off"}</strong></span>`
+  ].join("");
+
+  document.getElementById("kpiStrip").innerHTML = `
+    <div class="kpi pass"><div class="label">Precision</div><div class="val">${prec}%</div><div class="hint">${REPORT.wrong} wrong emissions</div></div>
+    <div class="kpi cyan"><div class="label">Coverage</div><div class="val">${passed}/${REPORT.total_cases}</div><div class="hint">${cov}% auto-transpiled</div></div>
+    <div class="kpi pass"><div class="label">Tier 1 (${esc(REPORT.tier1_model)})</div><div class="val">${REPORT.passed_t1}</div><div class="hint">${REPORT.tier1_time_ms.toFixed(0)} ms total</div></div>
+    <div class="kpi t2"><div class="label">Tier 2 (${esc(REPORT.tier2_model)})</div><div class="val">+${REPORT.passed_t2}</div><div class="hint">${REPORT.tier2_time_ms.toFixed(0)} ms · ${REPORT.fail_closed} fail-closed</div></div>
+    <div class="kpi"><div class="label">Total Wall Time</div><div class="val">${REPORT.total_time_ms.toFixed(0)} ms</div><div class="hint">${(REPORT.total_time_ms / REPORT.total_cases).toFixed(1)} ms avg / case</div></div>
+  `;
+
+  const repos = [...new Set(REPORT.cases.map(c => c.repo))].sort();
+  const sel = document.getElementById("repoFilter");
+  repos.forEach(r => {
+    const opt = document.createElement("option");
+    opt.value = r; opt.textContent = r;
+    sel.appendChild(opt);
+  });
+}
+
+function filteredCases() {
+  const q = state.query.trim().toLowerCase();
+  return REPORT.cases.filter(c => {
+    if (state.status !== "ALL" && c.status !== state.status) return false;
+    if (state.repo !== "ALL" && c.repo !== state.repo) return false;
+    if (q && !(c.name.toLowerCase().includes(q) || c.repo.toLowerCase().includes(q) || c.source.toLowerCase().includes(q) || (c.source_url || "").toLowerCase().includes(q) || c.input_code.toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderList() {
+  const list = filteredCases();
+  const el = document.getElementById("caseList");
+  if (!list.length) {
+    el.innerHTML = '<div class="empty-note">No cases match the current filter.</div>';
+    return;
+  }
+  if (!list.some(c => c.id === state.selectedId)) {
+    state.selectedId = list[0].id;
+  }
+  el.innerHTML = list.map(c => {
+    const modelCalls = ((c.tier1_traces || []).filter(t => t.state).length + (c.tier2_traces || []).filter(t => t.state).length) * 2;
+    return `
+      <div class="case-item ${c.id === state.selectedId ? "active" : ""}" data-id="${c.id}">
+        <div class="top">
+          <div class="title">#${String(c.id).padStart(2,"0")} ${esc(c.name)}</div>
+          ${statusBadge(c.status)}
+        </div>
+        <div class="meta">
+          <span>${esc(c.repo)}</span>
+          <span>${c.total_ms.toFixed(1)} ms · ${modelCalls} calls</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  el.querySelectorAll(".case-item").forEach(node => {
+    node.addEventListener("click", () => {
+      state.selectedId = Number(node.dataset.id);
+      renderList();
+      renderInspector();
+    });
+  });
+}
+
+function buildSystemOnePayload(tr, reversed) {
+  const opts = reversed ? [...(tr.options || [])].reverse() : (tr.options || []);
+  const criteria = {};
+  opts.forEach(o => { criteria[o.Label] = o.Description; });
+  return {
+    model: tr.model,
+    state: tr.state,
+    questions: {
+      answer: {
+        type: "choice",
+        instructions: tr.instructions,
+        criteria: criteria
+      }
+    }
+  };
+}
+
+function renderProbPanel(title, probs, selected, conf, margin) {
+  const rows = (probs || []).map(op => {
+    const pct = (op.Probability * 100).toFixed(1);
+    const isWin = op.Label === selected;
+    return `
+      <div class="prob-row">
+        <div class="pr-top">
+          <span style="color:${isWin ? '#10b981' : '#cbd5e1'};font-weight:${isWin ? 700 : 400}">${esc(op.Label)}</span>
+          <span>${pct}%</span>
+        </div>
+        <div class="prob-bar-bg"><div class="prob-bar-fill ${isWin ? 'win' : ''}" style="width:${pct}%"></div></div>
+      </div>
+    `;
+  }).join("");
+  return `
+    <div class="prob-panel">
+      <h4><span>${title}</span><span>conf=${(conf||0).toFixed(2)} · Δ=${(margin||0).toFixed(2)}</span></h4>
+      ${rows || '<div class="empty-note">No distribution recorded</div>'}
+    </div>
+  `;
+}
+
+function renderModelTraceCard(tr, tierLabel) {
+  const avgConf = ((tr.fwd_conf + tr.rev_conf) / 2).toFixed(2);
+  const avgMargin = ((tr.fwd_margin + tr.rev_margin) / 2).toFixed(2);
+  const badge = tr.method === "model"
+    ? '<span class="badge b-pass1">ACCEPTED</span>'
+    : (tr.method === "rejected" ? '<span class="badge b-fail">REJECTED (FAIL-CLOSED)</span>' : '<span class="badge b-pass2">DEFERRED</span>');
+  const rawFwd = JSON.stringify(buildSystemOnePayload(tr, false), null, 2);
+  const rawRev = JSON.stringify(buildSystemOnePayload(tr, true), null, 2);
+
+  return `
+    <div class="trace-card">
+      <div class="card-head">
+        <span>${tierLabel} · <code>${esc(tr.model)}</code> · ${esc(tr.dest)} ← ${esc(tr.src_type)}</span>
+        <span style="display:flex;gap:8px;align-items:center">
+          <span class="tag">${tr.duration_ms.toFixed(1)} ms · avg conf ${avgConf} · avg Δ ${avgMargin}</span>
+          ${badge}
+        </span>
+      </div>
+      <div class="trace-body">
+        <div class="prompt-box">
+          <div class="plabel">State sent to model</div>
+          <div>${esc(tr.state)}</div>
+          <div class="plabel" style="margin-top:8px">Instructions</div>
+          <div>${esc(tr.instructions)}</div>
+          <div class="plabel" style="margin-top:8px">Options (label → humanized + LSP doc description)</div>
+          ${(tr.options || []).map(o => `<div>• <span style="color:#00ADD8">${esc(o.Label)}</span> → ${esc(o.Description)}</div>`).join("")}
+        </div>
+        <div class="prob-grid">
+          ${renderProbPanel("Forward Pass", tr.fwd_probs, tr.fwd_selected, tr.fwd_conf, tr.fwd_margin)}
+          ${renderProbPanel("Reversed Pass", tr.rev_probs, tr.rev_selected, tr.rev_conf, tr.rev_margin)}
+        </div>
+        <details class="raw-json">
+          <summary>Inspect exact POST /v1/systemone JSON requests (Forward &amp; Reversed)</summary>
+          <pre>// Forward Request\n${esc(rawFwd)}\n\n// Reversed Request\n${esc(rawRev)}</pre>
+        </details>
+      </div>
+    </div>
+  `;
+}
+
+function renderInspector() {
+  const c = REPORT.cases.find(x => x.id === state.selectedId);
+  const el = document.getElementById("inspector");
+  if (!c) { el.innerHTML = ""; return; }
+
+  const t1Pct = c.total_ms > 0 ? Math.max(4, (c.tier1_ms / c.total_ms) * 100) : 100;
+  const t2Pct = c.total_ms > 0 ? (c.tier2_ms / c.total_ms) * 100 : 0;
+
+  const allTraces = [
+    ...(c.tier1_traces || []).map(t => ({ ...t, _tier: "Tier 1" })),
+    ...(c.tier2_traces || []).map(t => ({ ...t, _tier: "Tier 2" }))
+  ];
+  const modelTraces = allTraces.filter(t => t.state);
+  const detTraces = allTraces.filter(t => !t.state);
+  const docEntries = Object.entries(c.lsp_docs || {});
+
+  const ghHref = safeGitHubHref(c.source_url);
+  const cardSourceTag = ghHref
+    ? `<a href="${ghHref}" target="_blank" rel="noopener noreferrer">${esc(c.repo)} · ${esc(c.source)} ↗</a>`
+    : `${esc(c.repo)} · ${esc(c.source)}`;
+  const headerSourceHTML = ghHref
+    ? `<a href="${ghHref}" target="_blank" rel="noopener noreferrer">${esc(c.repo)} · <code>${esc(c.source)}</code> ↗</a> <a class="gh-pill" href="${ghHref}" target="_blank" rel="noopener noreferrer">GitHub Source ↗</a>`
+    : `${esc(c.repo)} · <code>${esc(c.source)}</code>`;
+
+  let tabContent = "";
+  if (state.tab === "code") {
+    const rightCard = c.output_code
+      ? `<div class="card"><div class="card-head"><span>Emitted Plain Go</span><span class="tag">go/types verified · 0 runtime overhead</span></div><pre class="code">${highlightGo(c.output_code)}</pre></div>`
+      : `<div class="card"><div class="card-head"><span>Fail-Closed Compiler Diagnostic</span><span class="tag">No broken Go emitted</span></div><div class="err-box">${esc(c.error_text)}</div></div>`;
+    tabContent = `
+      <div class="code-grid">
+        <div class="card"><div class="card-head"><span>Input .gollm</span><span class="tag">${cardSourceTag}</span></div><pre class="code">${highlightGo(c.input_code)}</pre></div>
+        ${rightCard}
+      </div>
+    `;
+  } else if (state.tab === "model") {
+    tabContent = `<div class="section">${
+      modelTraces.length
+        ? modelTraces.map(tr => renderModelTraceCard(tr, tr._tier)).join("")
+        : '<div class="card"><div class="empty-note">0 model calls — resolved 100% deterministically by go/types!</div></div>'
+    }</div>`;
+  } else if (state.tab === "lsp") {
+    const docsHTML = docEntries.length
+      ? `<div class="kv-list">${docEntries.map(([k,v]) => `<div class="kv-row"><div class="kv-key">${esc(k)}</div><div class="kv-val">${esc(v)}</div></div>`).join("")}</div>`
+      : '<div class="empty-note">No field doc comments present on this fixture.</div>';
+
+    const detHTML = detTraces.length
+      ? `<div class="kv-list">${detTraces.map(t => `<div class="kv-row"><div class="kv-key">${esc(t._tier)} · ${esc(t.method)}</div><div class="kv-val">${esc(t.dest)} → <strong>${esc(t.selected)}</strong> (${esc(t.src_type)})</div></div>`).join("")}</div>`
+      : '<div class="empty-note">No deterministic or lockfile steps recorded.</div>';
+
+    const claimed = [...new Set(allTraces.flatMap(t => t.claimed || []))];
+    const claimedHTML = claimed.length
+      ? `<div class="kv-list"><div class="kv-row"><div class="kv-key">Excluded from ambiguity</div><div class="kv-val">${claimed.map(x => '<code>' + esc(x) + '</code>').join(", ")}</div></div></div>`
+      : '<div class="empty-note">No sibling fields claimed by exact match on this case.</div>';
+
+    tabContent = `
+      <div class="section">
+        <div class="card"><div class="card-head"><span>AST / gopls Field Documentation Extracted</span><span class="tag">${docEntries.length} doc comments</span></div>${docsHTML}</div>
+        <div class="card"><div class="card-head"><span>Claimed Sibling Fields (Anti-Double-Map)</span><span class="tag">${claimed.length} fields</span></div>${claimedHTML}</div>
+        <div class="card"><div class="card-head"><span>Deterministic &amp; Lockfile Resolutions (0 ms)</span><span class="tag">${detTraces.length} steps</span></div>${detHTML}</div>
+      </div>
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="detail-head">
+      <div>
+        <h2>#${String(c.id).padStart(2,"0")} ${esc(c.name)}</h2>
+        <div class="src-link">${headerSourceHTML}</div>
+      </div>
+      <div>${statusBadge(c.status)}</div>
+    </div>
+
+    <div class="timing-bar-wrap">
+      <div class="timing-head">
+        <span>Execution Waterfall</span>
+        <span>Total: <strong>${c.total_ms.toFixed(1)} ms</strong> (Tier 1: ${c.tier1_ms.toFixed(1)} ms${c.tier2_ms > 0 ? " · Tier 2: " + c.tier2_ms.toFixed(1) + " ms" : ""})</span>
+      </div>
+      <div class="waterfall">
+        <div class="wf-t1" style="width:${t1Pct.toFixed(1)}%" title="Tier 1: ${c.tier1_ms.toFixed(1)} ms"></div>
+        ${c.tier2_ms > 0 ? `<div class="wf-t2" style="width:${t2Pct.toFixed(1)}%" title="Tier 2: ${c.tier2_ms.toFixed(1)} ms"></div>` : ""}
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab ${state.tab === 'code' ? 'active' : ''}" data-tab="code">Input &amp; Output Code</button>
+      <button class="tab ${state.tab === 'model' ? 'active' : ''}" data-tab="model">Model Requests &amp; Probs (${modelTraces.length})</button>
+      <button class="tab ${state.tab === 'lsp' ? 'active' : ''}" data-tab="lsp">LSP Docs &amp; Deterministic Steps (${docEntries.length + detTraces.length})</button>
+    </div>
+
+    ${tabContent}
+  `;
+
+  el.querySelectorAll(".tab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      renderInspector();
+    });
+  });
+}
+
+document.getElementById("searchInput").addEventListener("input", e => {
+  state.query = e.target.value;
+  renderList();
+  renderInspector();
+});
+document.getElementById("repoFilter").addEventListener("change", e => {
+  state.repo = e.target.value;
+  renderList();
+  renderInspector();
+});
+document.querySelectorAll("#statusFilters .fbtn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("#statusFilters .fbtn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.status = btn.dataset.status;
+    renderList();
+    renderInspector();
+  });
+});
+
+initHeader();
+renderList();
+renderInspector();
+</script>
+</body>
+</html>
