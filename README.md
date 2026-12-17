@@ -290,30 +290,33 @@ go run ./examples/transpile/dashboard
 
 ---
 
-## Low-Level `gollm/decision` Package & Local Setup
+## Low-Level `gollm/decision` Packages & Local Setup
 
-Under the hood, `gollm`'s compile-time model queries are built on the [`gollm/decision`](decision) package — small, typed Go HTTP calls for **Choice**, **Score**, and **Noul** using only the Go standard library.
+Under the hood, `gollm`'s compile-time model queries are built on the focused [`gollm/decision`](decision) packages (`choice`, `score`, and `noul`) — small, typed Go HTTP calls using only the Go standard library.
 
 ```go
 import (
 	"context"
 	"gollm/decision"
+	"gollm/decision/choice"
+	"gollm/decision/noul"
+	"gollm/decision/score"
 )
 
 ctx := context.Background()
-probability, err := decision.Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
+probability, err := noul.Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
 
-choice, err := decision.Choice(ctx, "Please refund my payment.", "Route this request.",
+selected, err := choice.Choice(ctx, "Please refund my payment.", "Route this request.",
 	decision.Option{Label: "billing", Description: "Payments and refunds"},
 	decision.Option{Label: "technical", Description: "Product troubleshooting"},
 )
 
-score, err := decision.Score(ctx, "Please refund my payment.", "Rate the urgency.",
+rated, err := score.Score(ctx, "Please refund my payment.", "Rate the urgency.",
 	"low", "medium", "high",
 )
 ```
 
-For a complete runnable example, see [`examples/http/main.go`](examples/http/main.go) (`go run ./examples/http`).
+For a complete runnable example, see [`examples/decisions/main.go`](examples/decisions/main.go) (`go run ./examples/decisions`).
 
 ### HTTP Configuration
 

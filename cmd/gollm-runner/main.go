@@ -28,6 +28,8 @@ import (
 	"time"
 
 	"gollm/decision"
+	"gollm/decision/choice"
+	"gollm/decision/noul"
 	"gollm/transpile"
 )
 
@@ -509,7 +511,7 @@ func warmupLocalModel(ctx context.Context, model string) {
 			_ = os.Unsetenv("GOLLM_HTTP_MODEL")
 		}
 	}()
-	_, _ = decision.Noul(ctx, "warmup", "warmup")
+	_, _ = noul.Noul(ctx, "warmup", "warmup")
 }
 
 func barrierKey(b float64) string {
@@ -1172,7 +1174,7 @@ func (d systemOneModelDecider) Choice(ctx context.Context, state, instructions s
 			}
 		}()
 	}
-	return decision.Choice(ctx, state, instructions, options...)
+	return choice.Choice(ctx, state, instructions, options...)
 }
 
 type memoEntry struct {

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"gollm/decision"
+	"gollm/decision/noul"
 	"gollm/transpile"
 )
 
@@ -90,7 +90,7 @@ func TestGenerateHTMLDashboard(t *testing.T) {
 	}
 
 	os.Setenv("GOLLM_HTTP_MODEL", "coba:68m-ternary")
-	_, _ = decision.Noul(ctx, "warmup", "warmup")
+	_, _ = noul.Noul(ctx, "warmup", "warmup")
 
 	caseLocks := make([]*transpile.Lockfile, len(cases))
 	var escalated []int
@@ -146,7 +146,7 @@ func TestGenerateHTMLDashboard(t *testing.T) {
 
 	if len(escalated) > 0 {
 		os.Setenv("GOLLM_HTTP_MODEL", "coba:1b")
-		_, _ = decision.Noul(ctx, "warmup", "warmup")
+		_, _ = noul.Noul(ctx, "warmup", "warmup")
 
 		t2Start := time.Now()
 		for _, idx := range escalated {

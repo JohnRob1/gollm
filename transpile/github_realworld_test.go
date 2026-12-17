@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"gollm/decision"
+	"gollm/decision/noul"
 	"gollm/transpile"
 )
 
@@ -489,7 +490,7 @@ func TestGoplsHoverLive(t *testing.T) {
 func runGitHubSuite(t *testing.T, ctx context.Context, cases []ghRealCase, disableCtx bool) (int, int, int, time.Duration) {
 	t.Helper()
 	os.Setenv("GOLLM_HTTP_MODEL", "coba:68m-ternary")
-	_, _ = decision.Noul(ctx, "warmup", "warmup")
+	_, _ = noul.Noul(ctx, "warmup", "warmup")
 
 	t1Start := time.Now()
 	t1Pass, t1Wrong := 0, 0
@@ -531,7 +532,7 @@ func runGitHubSuite(t *testing.T, ctx context.Context, cases []ghRealCase, disab
 	var t2Dur time.Duration
 	if len(escalated) > 0 {
 		os.Setenv("GOLLM_HTTP_MODEL", "coba:1b")
-		_, _ = decision.Noul(ctx, "warmup", "warmup")
+		_, _ = noul.Noul(ctx, "warmup", "warmup")
 		t2Start := time.Now()
 		for _, idx := range escalated {
 			tc := cases[idx]
@@ -596,7 +597,7 @@ func TestLiveGitHubRealWorld25(t *testing.T) {
 
 	ctx := context.Background()
 	os.Setenv("GOLLM_HTTP_MODEL", "coba:68m-ternary")
-	_, _ = decision.Noul(ctx, "warmup", "warmup")
+	_, _ = noul.Noul(ctx, "warmup", "warmup")
 
 	cases := buildGitHubRealWorld25()
 	if len(cases) < 25 {
@@ -643,7 +644,7 @@ func TestLiveGitHubRealWorld25(t *testing.T) {
 	var t2Dur time.Duration
 	if len(escalated) > 0 {
 		os.Setenv("GOLLM_HTTP_MODEL", "coba:1b")
-		_, _ = decision.Noul(ctx, "warmup", "warmup")
+		_, _ = noul.Noul(ctx, "warmup", "warmup")
 		t2Start := time.Now()
 		for _, idx := range escalated {
 			tc := cases[idx]

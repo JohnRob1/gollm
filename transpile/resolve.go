@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"gollm/decision"
+	"gollm/decision/choice"
 )
 
 const (
@@ -43,7 +44,7 @@ func (d systemOneDecider) Choice(ctx context.Context, state, instructions string
 			}
 		}()
 	}
-	return decision.Choice(ctx, state, instructions, options...)
+	return choice.Choice(ctx, state, instructions, options...)
 }
 
 // Trace records a single compile-time structural decision (including exact model

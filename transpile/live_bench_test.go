@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"gollm/decision"
+	"gollm/decision/noul"
 	"gollm/transpile"
 )
 
@@ -254,7 +254,7 @@ func TestLiveIndexAndMap100(t *testing.T) {
 
 	ctx := context.Background()
 	os.Setenv("GOLLM_HTTP_MODEL", "coba:68m-ternary")
-	_, _ = decision.Noul(ctx, "warmup", "warmup")
+	_, _ = noul.Noul(ctx, "warmup", "warmup")
 
 	cases := buildIndexAndMap100()
 	if len(cases) != 100 {
@@ -302,7 +302,7 @@ func TestLiveIndexAndMap100(t *testing.T) {
 	var t2Dur time.Duration
 	if len(escalated) > 0 {
 		os.Setenv("GOLLM_HTTP_MODEL", "coba:1b")
-		_, _ = decision.Noul(ctx, "warmup", "warmup")
+		_, _ = noul.Noul(ctx, "warmup", "warmup")
 		t2Start := time.Now()
 		for _, idx := range escalated {
 			tc := cases[idx]
