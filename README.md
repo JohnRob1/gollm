@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/gollum-mascot-parens.jpg" alt="gollm mascot — the Go Gopher-inspired Gollum cradling glowing parentheses ()" width="260" />
+<img src="assets/gollum-mascot-ring.jpg" alt="gollm mascot — the Go Gopher-inspired Gollum holding a glowing interwoven knot ring" width="260" />
 
 # gollm
 
