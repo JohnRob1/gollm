@@ -28,6 +28,8 @@ In real Go services, pull request diffs are buried under mechanical plumbing —
 1. **Composed of General-Purpose Programming Abstractions that Meaningfully Reduce LoC**
 2. **Every Abstraction is Highly Accurate (99.8%) on Local Models and Non-Deterministic**
 
+[Finding abstractions](ABSTRACTIONS.md) explains how to turn recurring Go code into small, typed decisions and evaluate the result.
+
 ---
 
 ## The `gollm/decide` API
