@@ -57,7 +57,7 @@ type dashboardCase struct {
 }
 
 // TestGenerateHTMLDashboard runs the 100-case real-world GitHub suite on
-// coba:68m-ternary -> coba:1b and writes a self-contained Go-themed HTML
+// coba:1b (single tier) and writes a self-contained Go-themed HTML
 // test runner dashboard to reports/dashboard.html.
 //
 // Run with: GOLLM_DASHBOARD=1 go test -v -count=1 -run TestGenerateHTMLDashboard ./transpile
@@ -79,8 +79,8 @@ func TestGenerateHTMLDashboard(t *testing.T) {
 	cases := buildGitHubRealWorld100()
 	report := dashboardReport{
 		GeneratedAt:   time.Now().Format("2006-01-02 15:04:05 MST"),
-		Tier1Model:    "coba:68m-ternary",
-		Tier2Model:    "coba:1b",
+		Tier1Model:    "coba:1b",
+		Tier2Model:    "",
 		MinConfidence: 0.70,
 		MinMargin:     0.40,
 		GoplsReady:    goplsReady,
@@ -89,19 +89,15 @@ func TestGenerateHTMLDashboard(t *testing.T) {
 		Cases:         make([]dashboardCase, len(cases)),
 	}
 
-	os.Setenv("GOLLM_HTTP_MODEL", "coba:68m-ternary")
+	t.Setenv("GOLLM_HTTP_MODEL", "coba:1b")
 	_, _ = noul.Noul(ctx, "warmup", "warmup")
-
-	caseLocks := make([]*transpile.Lockfile, len(cases))
-	var escalated []int
 
 	t1Start := time.Now()
 	for i, tc := range cases {
 		lf := transpile.NewLockfile()
-		caseLocks[i] = lf
 		cStart := time.Now()
-		res, err := transpile.File(ctx, fmt.Sprintf("gh%d.gollm", tc.id), []byte(tc.src), transpile.Options{
-			Model:         "coba:68m-ternary",
+		res, err := transpile.File(ctx, fmt.Sprintf("gh%d.go", tc.id), []byte(tc.src), transpile.Options{
+			Model:         "coba:1b",
 			Lockfile:      lf,
 			MinConfidence: 0.70,
 			MinMargin:     0.40,
@@ -126,8 +122,9 @@ func TestGenerateHTMLDashboard(t *testing.T) {
 		}
 
 		if err != nil {
+			dc.Status = "FAIL_CLOSED"
 			dc.ErrorText = err.Error()
-			escalated = append(escalated, i)
+			report.FailClosed++
 			report.Cases[i] = dc
 			continue
 		}
@@ -143,51 +140,7 @@ func TestGenerateHTMLDashboard(t *testing.T) {
 		report.Cases[i] = dc
 	}
 	report.Tier1TimeMs = float64(time.Since(t1Start).Microseconds()) / 1000.0
-
-	if len(escalated) > 0 {
-		os.Setenv("GOLLM_HTTP_MODEL", "coba:1b")
-		_, _ = noul.Noul(ctx, "warmup", "warmup")
-
-		t2Start := time.Now()
-		for _, idx := range escalated {
-			tc := cases[idx]
-			cStart := time.Now()
-			res, err := transpile.File(ctx, fmt.Sprintf("gh%d.gollm", tc.id), []byte(tc.src), transpile.Options{
-				Model:         "coba:1b",
-				Lockfile:      caseLocks[idx],
-				MinConfidence: 0.70,
-				MinMargin:     0.40,
-			})
-			dtMs := float64(time.Since(cStart).Microseconds()) / 1000.0
-
-			dc := &report.Cases[idx]
-			dc.Tier2Ms = dtMs
-			dc.TotalMs = dc.Tier1Ms + dtMs
-			if res != nil {
-				dc.Tier2Trace = res.Traces
-				mergeDocs(dc.LSPDocs, res.Traces)
-			}
-
-			if err != nil {
-				dc.Status = "FAIL_CLOSED"
-				dc.ErrorText = err.Error()
-				report.FailClosed++
-				continue
-			}
-
-			dc.ErrorText = ""
-			dc.OutputCode = string(res.GoSource)
-			if matchesAll(dc.OutputCode, tc.wantSubs) {
-				dc.Status = "PASS_T2"
-				report.PassedT2++
-			} else {
-				dc.Status = "WRONG"
-				report.Wrong++
-			}
-		}
-		report.Tier2TimeMs = float64(time.Since(t2Start).Microseconds()) / 1000.0
-	}
-	report.TotalTimeMs = report.Tier1TimeMs + report.Tier2TimeMs
+	report.TotalTimeMs = report.Tier1TimeMs
 
 	dataJSON, err := json.Marshal(report)
 	if err != nil {

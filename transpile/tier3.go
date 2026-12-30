@@ -217,7 +217,7 @@ func envOr(name, fallback string) string {
 }
 
 // buildTier3Prompt builds minimal-token system and user prompts containing only
-// the .gollm source, the fail-closed diagnostic, and any already-resolved mappings.
+// the Go decide source, the fail-closed diagnostic, and any already-resolved mappings.
 func buildTier3Prompt(filename, modelName string, src []byte, diagErr error, traces []Trace, lf *Lockfile) (sysPrompt, userPrompt string, resolved []string) {
 	if modelName == "" {
 		modelName = DefaultTier3Model
@@ -269,7 +269,7 @@ func buildTier3Prompt(filename, modelName string, src []byte, diagErr error, tra
 		}
 		b.WriteByte('\n')
 	}
-	b.WriteString("Source (.gollm):\n")
+	b.WriteString("Source:\n")
 	b.Write(src)
 	if len(src) > 0 && src[len(src)-1] != '\n' {
 		b.WriteByte('\n')
@@ -388,11 +388,8 @@ func verifyAndFinalizeTier3(filename string, origSrc []byte, rawOutput, modelNam
 		return nil, fmt.Errorf("tier3 verification failed: empty Go output")
 	}
 
-	// Reject any remaining .gollm `from` syntax before parsing.
-	if _, _, hasLowered, err := lowerSource(filename, []byte(cleaned)); err != nil {
-		return nil, fmt.Errorf("tier3 verification failed: %w", err)
-	} else if hasLowered {
-		return nil, fmt.Errorf("tier3 verification failed: output still contains unlowered 'from' construct")
+	if importsDecideSource([]byte(cleaned)) {
+		return nil, fmt.Errorf("tier3 verification failed: output still imports %q", decideImportPath)
 	}
 
 	fset := token.NewFileSet()
@@ -401,15 +398,16 @@ func verifyAndFinalizeTier3(filename string, origSrc []byte, rawOutput, modelNam
 		return nil, fmt.Errorf("tier3 verification failed: parse: %w", err)
 	}
 
-	expectedPkg, affectedFuncs := inspectOriginalGollm(filename, origSrc)
+	expectedPkg, affectedFuncs := inspectOriginalDecide(filename, origSrc)
 	if expectedPkg != "" && file.Name.Name != expectedPkg {
 		return nil, fmt.Errorf("tier3 verification failed: package changed from %q to %q", expectedPkg, file.Name.Name)
 	}
 
-	if bad := findSyntheticIdent(file); bad != "" {
+	if bad := findDecideCallName(file, "decide"); bad != "" {
 		return nil, fmt.Errorf("tier3 verification failed: output still contains %s", bad)
 	}
 
+	stripDecideImportAndDirectives(file)
 	formatted, err := format.Source([]byte(cleaned))
 	if err != nil {
 		return nil, fmt.Errorf("tier3 verification failed: gofmt: %w", err)
@@ -420,47 +418,46 @@ func verifyAndFinalizeTier3(filename string, origSrc []byte, rawOutput, modelNam
 		return nil, fmt.Errorf("tier3 verification failed: %w", err)
 	}
 
-	finalSrc := prependGeneratedHeader(annotated)
+	finalSrc := prependGeneratedHeaderWithTag(annotated, hasGollmBuildTag(origSrc))
 	if err := verifyPlainGo(filename, finalSrc); err != nil {
 		return nil, fmt.Errorf("tier3 verification failed: type-check: %w", err)
 	}
 	return finalSrc, nil
 }
 
-func inspectOriginalGollm(filename string, origSrc []byte) (pkgName string, affectedFuncs map[string]bool) {
+func inspectOriginalDecide(filename string, origSrc []byte) (pkgName string, affectedFuncs map[string]bool) {
 	affectedFuncs = make(map[string]bool)
-	lowered, _, _, err := lowerSource(filename, origSrc)
-	if err != nil {
-		return "", affectedFuncs
-	}
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, filename, lowered, 0)
+	file, err := parser.ParseFile(fset, filename, origSrc, 0)
 	if err != nil {
 		return "", affectedFuncs
 	}
 	pkgName = file.Name.Name
+	alias, _ := findDecideAlias(file)
 	for _, decl := range file.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
 			continue
 		}
-		if findSyntheticIdent(fn.Body) != "" {
+		if findDecideCallName(fn.Body, alias) != "" {
 			affectedFuncs[fn.Name.Name] = true
 		}
 	}
 	return pkgName, affectedFuncs
 }
 
-func findSyntheticIdent(node ast.Node) string {
+func findDecideCallName(node ast.Node, alias string) string {
+	if alias == "" {
+		return ""
+	}
 	var found string
 	ast.Inspect(node, func(n ast.Node) bool {
 		if found != "" {
 			return false
 		}
-		if id, ok := n.(*ast.Ident); ok {
-			switch id.Name {
-			case "__gollm_from__", "__gollm_adapt__", "__gollm_slice_adapt__":
-				found = id.Name
+		if call, ok := n.(*ast.CallExpr); ok {
+			if m, ok := matchDecideCall(call, alias); ok {
+				found = alias + "." + m
 				return false
 			}
 		}

@@ -30,6 +30,8 @@ func TestSemanticTypesZeroModelCalls(t *testing.T) {
 
 	src := []byte(`package sample
 
+import "gollm/decide"
+
 type CommitID string
 type WebURL string
 
@@ -52,13 +54,12 @@ type CommitBody struct {
 func Assemble(msg string, tree Tree, parents []*Commit) CommitBody {
 	return CommitBody{
 		Message: msg,
-		Tree:    from tree,
-		Parents: from parents,
+		Tree:    decide.From[*CommitID](tree),
+		Parents: decide.From[[]CommitID](parents),
 	}
-}
-`)
+}`)
 
-	res, err := transpile.File(context.Background(), "sample.gollm", src, transpile.Options{Decider: dec})
+	res, err := transpile.File(context.Background(), "sample.go", src, transpile.Options{Decider: dec})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -86,10 +87,12 @@ func TestRecursiveThreeHopAndAdaptWithLockfile(t *testing.T) {
 
 	src := []byte(`package billing
 
+import "gollm/decide"
+
 type ContactInfo struct {
 	Phone    string
 	Street   string
-	MailAddr string
+	MailAddr string // contact email address
 }
 
 type Customer struct {
@@ -113,14 +116,13 @@ type InvoiceDTO struct {
 }
 
 func BuildInvoice(order Order) InvoiceDTO {
-	return InvoiceDTO from order {
+	return decide.From[InvoiceDTO](order, InvoiceDTO{
 		Total: order.Subtotal + order.Tax - order.Discount,
-	}
-}
-`)
+	})
+}`)
 
 	lf := transpile.NewLockfile()
-	res, err := transpile.File(context.Background(), "invoice.gollm", src, transpile.Options{
+	res, err := transpile.File(context.Background(), "invoice.go", src, transpile.Options{
 		Decider:  dec,
 		Lockfile: lf,
 	})
@@ -150,7 +152,7 @@ func BuildInvoice(order Order) InvoiceDTO {
 			return decision.ChoiceResult{}, nil
 		},
 	}
-	resFrozen, err := transpile.File(context.Background(), "invoice.gollm", src, transpile.Options{
+	resFrozen, err := transpile.File(context.Background(), "invoice.go", src, transpile.Options{
 		Decider:  dec2,
 		Lockfile: lf,
 		Frozen:   true,
@@ -172,9 +174,11 @@ func TestAmbiguousFailsClosed(t *testing.T) {
 
 	src := []byte(`package notice
 
+import "gollm/decide"
+
 type Account struct {
-	BillingEmail  string
-	ShippingEmail string
+	BillingEmail  string // invoice recipient email
+	ShippingEmail string // shipment notice email
 }
 
 type Notice struct {
@@ -183,12 +187,11 @@ type Notice struct {
 
 func MakeNotice(acc Account) Notice {
 	return Notice{
-		Email: from acc,
+		Email: decide.From[string](acc),
 	}
-}
-`)
+}`)
 
-	_, err := transpile.File(context.Background(), "notice.gollm", src, transpile.Options{Decider: dec})
+	_, err := transpile.File(context.Background(), "notice.go", src, transpile.Options{Decider: dec})
 	if err == nil || !strings.Contains(err.Error(), "ambiguous projection") {
 		t.Fatalf("expected ambiguous projection compile error, got: %v", err)
 	}
@@ -218,9 +221,12 @@ func TestTop2MarginRejectsLargeStructCoinFlip(t *testing.T) {
 
 	src := []byte(`package notice
 
+import "gollm/decide"
+
 type Account15 struct {
 	F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13 string
-	BillingEmail, ShippingEmail                            string
+	BillingEmail                                           string // billing contact email
+	ShippingEmail                                          string // shipping contact email
 }
 
 type Notice struct {
@@ -228,11 +234,10 @@ type Notice struct {
 }
 
 func MakeNotice(acc Account15) Notice {
-	return Notice{Email: from acc}
-}
-`)
+	return Notice{Email: decide.From[string](acc)}
+}`)
 
-	_, err := transpile.File(context.Background(), "big.gollm", src, transpile.Options{Decider: dec})
+	_, err := transpile.File(context.Background(), "big.go", src, transpile.Options{Decider: dec})
 	if err == nil || !strings.Contains(err.Error(), "ambiguous projection") {
 		t.Fatalf("expected top-2 margin gate to reject 15-field coin flip, got: %v", err)
 	}
@@ -258,19 +263,32 @@ func TestTwoTierBatchedEscalation(t *testing.T) {
 	}
 
 	f1 := []byte(`package a
-type Headers struct { UserAgent, XHubSignature string }
-type Webhook struct { Signature string }
-func f(h Headers) Webhook { return Webhook{Signature: from h} }
-`)
+
+import "gollm/decide"
+
+type Headers struct {
+	UserAgent     string // client user-agent header
+	XHubSignature string // HMAC webhook signature header
+}
+type Webhook struct{ Signature string }
+
+func f(h Headers) Webhook { return Webhook{Signature: decide.From[string](h)} }`)
 	f2 := []byte(`package b
-type LogEvent struct { Message, Host, LogLevel string }
-type Alert struct { Severity string }
-func g(e LogEvent) Alert { return Alert{Severity: from e} }
-`)
+
+import "gollm/decide"
+
+type LogEvent struct {
+	Message  string // human-readable log message
+	Host     string // source hostname
+	LogLevel string // severity level (info/warn/error)
+}
+type Alert struct{ Severity string }
+
+func g(e LogEvent) Alert { return Alert{Severity: decide.From[string](e)} }`)
 
 	results, err := transpile.Files(context.Background(), []transpile.InputFile{
-		{Filename: "a.gollm", Source: f1},
-		{Filename: "b.gollm", Source: f2},
+		{Filename: "a.go", Source: f1},
+		{Filename: "b.go", Source: f2},
 	}, transpile.Options{
 		Decider:         t1,
 		FallbackDecider: t2,
@@ -284,7 +302,7 @@ func g(e LogEvent) Alert { return Alert{Severity: from e} }
 	if !strings.Contains(string(results[1].GoSource), "e.LogLevel") {
 		t.Fatalf("missing Tier 2 output: %s", results[1].GoSource)
 	}
-	// Tier 1 ran both files (4 calls), Tier 2 ran ONLY b.gollm (2 calls).
+	// Tier 1 ran both files (4 calls), Tier 2 ran ONLY b.go (2 calls).
 	if t1.calls.Load() != 4 || t2.calls.Load() != 2 {
 		t.Fatalf("unexpected call counts: t1=%d t2=%d", t1.calls.Load(), t2.calls.Load())
 	}
@@ -323,28 +341,35 @@ func TestComposedSliceAdaptAndMapIndex(t *testing.T) {
 
 	src := []byte(`package dash
 
+import "gollm/decide"
+
 type UserRow struct {
-	UserID, EmailAddr, DisplayName, PasswordHash string
+	UserID       string // unique user identifier
+	EmailAddr    string // user email address
+	DisplayName  string // user display name
+	PasswordHash string // salted password hash
 }
 type UserDTO struct {
 	ID, Email, Name string
 }
 type Contact struct {
-	Phone, Street, PrimaryEmail string
+	Phone        string // contact phone number
+	Street       string // street address
+	PrimaryEmail string // primary contact email
 }
 type Customer struct {
 	CustomerID, Tier string
 	Contact          Contact
 }
 type Order struct {
-	OrderID                  string
-	Subtotal, Tax, Discount  int
-	Customer                 Customer
+	OrderID                 string
+	Subtotal, Tax, Discount int
+	Customer                Customer
 }
 type OrderSummary struct {
-	OrderID      string
-	ContactEmail string
-	Total        int
+	OrderID      string // unique order identifier
+	ContactEmail string // customer contact email
+	Total        int    // net order total
 }
 type DashboardResponse struct {
 	UsersByEmail map[string]UserDTO
@@ -353,18 +378,20 @@ type DashboardResponse struct {
 }
 
 func BuildDashboard(rows []UserRow, orders []Order) DashboardResponse {
-	recent := []OrderSummary from orders {
-		Total: item.Subtotal + item.Tax - item.Discount,
-	}
+	recent := decide.Slice[OrderSummary](orders, func(item Order) OrderSummary {
+
+		return OrderSummary{
+			Total: item.Subtotal + item.Tax - item.Discount,
+		}
+	})
 	return DashboardResponse{
-		UsersByEmail: from rows,
-		OrderByEmail: from recent,
+		UsersByEmail: decide.From[map[string]UserDTO](rows),
+		OrderByEmail: decide.From[map[string]OrderSummary](recent),
 		RecentOrders: recent,
 	}
-}
-`)
+}`)
 
-	res, err := transpile.File(context.Background(), "dash.gollm", src, transpile.Options{Decider: dec})
+	res, err := transpile.File(context.Background(), "dash.go", src, transpile.Options{Decider: dec})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

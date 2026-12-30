@@ -1,0 +1,7 @@
+# gollm.lock — verified compile-time resolutions (0 model calls with --frozen)
+Email (string) <- OrderSummary = ContactEmail
+Email (string) <- UserRow = EmailAddr
+OrderSummary.ContactEmail (string) <- Order = Customer.Contact.PrimaryEmail
+UserDTO.Email (string) <- UserRow = EmailAddr
+UserDTO.ID (string) <- UserRow = UserID
+UserDTO.Name (string) <- UserRow = DisplayName

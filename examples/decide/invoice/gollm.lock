@@ -1,0 +1,3 @@
+# gollm.lock — verified compile-time resolutions (0 model calls with --frozen)
+Email (string) <- InvoiceDTO = ContactEmail
+UserDTO.Email (string) <- UserRow = EmailAddr

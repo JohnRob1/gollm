@@ -512,7 +512,7 @@ function renderInspector() {
       : `<div class="card"><div class="card-head"><span>Fail-Closed Compiler Diagnostic</span><span class="tag">No broken Go emitted</span></div><div class="err-box">${esc(c.error_text)}</div></div>`;
     tabContent = `
       <div class="code-grid">
-        <div class="card"><div class="card-head"><span>Input .gollm</span><span class="tag">${cardSourceTag}</span></div><pre class="code">${highlightGo(c.input_code)}</pre></div>
+        <div class="card"><div class="card-head"><span>Input Go (gollm/decide)</span><span class="tag">${cardSourceTag}</span></div><pre class="code">${highlightGo(c.input_code)}</pre></div>
         ${rightCard}
       </div>
     `;

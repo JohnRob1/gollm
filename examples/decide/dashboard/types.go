@@ -37,17 +37,6 @@ type DashboardResponse struct {
 	RecentOrders []OrderSummary
 }
 
-func BuildDashboard(rows []UserRow, orders []Order) DashboardResponse {
-	recent := []OrderSummary from orders {
-		Total: item.Subtotal + item.Tax - item.Discount,
-	}
-	return DashboardResponse{
-		UsersByEmail: from rows,
-		OrderByEmail: from recent,
-		RecentOrders: recent,
-	}
-}
-
 func main() {
 	rows := []UserRow{
 		{UserID: "usr_1", EmailAddr: "ada@example.com", DisplayName: "Ada Lovelace", PasswordHash: "secret"},

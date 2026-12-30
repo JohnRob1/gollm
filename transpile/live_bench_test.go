@@ -21,9 +21,12 @@ type liveCase struct {
 func mkIndexSame(varName, elemS string, dist []string, wantKey string) liveCase {
 	fields := append(append([]string(nil), dist...), wantKey)
 	src := fmt.Sprintf(`package p
+
+import "gollm/decide"
+
 type %s struct { %s string }
 func f(xs []%s) map[string]%s {
-	%s := map[string]%s from xs
+	%s := decide.From[map[string]%s](xs)
 	return %s
 }`, elemS, strings.Join(fields, ", "), elemS, elemS, varName, elemS, varName)
 	return liveCase{
@@ -37,10 +40,13 @@ func mkIndexAdapt(varName, srcS, dstS string, srcDist []string, srcKey, srcValFi
 	// Source has distractors + srcKey + srcValField; Destination has dstKeyField + dstValField.
 	fields := append(append([]string(nil), srcDist...), srcValField, srcKey)
 	src := fmt.Sprintf(`package p
+
+import "gollm/decide"
+
 type %s struct { %s string }
 type %s struct { %s, %s string }
 func f(xs []%s) map[string]%s {
-	%s := map[string]%s from xs
+	%s := decide.From[map[string]%s](xs)
 	return %s
 }`, srcS, strings.Join(fields, ", "), dstS, dstKeyField, dstValField, srcS, dstS, varName, dstS, varName)
 	return liveCase{
@@ -58,10 +64,13 @@ func f(xs []%s) map[string]%s {
 func mkSliceAdaptCase(srcS, dstS string, srcDist []string, srcF1, dstF1, srcF2, dstF2 string) liveCase {
 	fields := append(append([]string(nil), srcDist...), srcF1, srcF2)
 	src := fmt.Sprintf(`package p
+
+import "gollm/decide"
+
 type %s struct { %s string }
 type %s struct { %s, %s string }
 func f(xs []%s) []%s {
-	return []%s from xs
+	return decide.Slice[%s](xs)
 }`, srcS, strings.Join(fields, ", "), dstS, dstF1, dstF2, srcS, dstS, dstS)
 	return liveCase{
 		name: fmt.Sprintf("slice+adapt []%s <- []%s", dstS, srcS),
@@ -78,10 +87,13 @@ func mkNestedIndex(varName, outerS, midF, midS string, outDist, midDist []string
 	of := strings.Join(outDist, ", ") + " string; " + midF + " " + midS
 	mf := strings.Join(append(append([]string(nil), midDist...), wantLeaf), ", ") + " string"
 	src := fmt.Sprintf(`package p
+
+import "gollm/decide"
+
 type %s struct { %s }
 type %s struct { %s }
 func f(xs []%s) map[string]%s {
-	%s := map[string]%s from xs
+	%s := decide.From[map[string]%s](xs)
 	return %s
 }`, midS, mf, outerS, of, outerS, outerS, varName, outerS, varName)
 	return liveCase{
@@ -270,7 +282,7 @@ func TestLiveIndexAndMap100(t *testing.T) {
 	for i, tc := range cases {
 		lf := transpile.NewLockfile()
 		caseLocks[i] = lf
-		res, err := transpile.File(ctx, fmt.Sprintf("c%d.gollm", i+1), []byte(tc.src), transpile.Options{
+		res, err := transpile.File(ctx, fmt.Sprintf("c%d.go", i+1), []byte(tc.src), transpile.Options{
 			Model:         "coba:68m-ternary",
 			Lockfile:      lf,
 			MinConfidence: 0.55,
@@ -306,7 +318,7 @@ func TestLiveIndexAndMap100(t *testing.T) {
 		t2Start := time.Now()
 		for _, idx := range escalated {
 			tc := cases[idx]
-			res, err := transpile.File(ctx, fmt.Sprintf("c%d.gollm", idx+1), []byte(tc.src), transpile.Options{
+			res, err := transpile.File(ctx, fmt.Sprintf("c%d.go", idx+1), []byte(tc.src), transpile.Options{
 				Model:         "coba:1b",
 				Lockfile:      caseLocks[idx],
 				MinConfidence: 0.55,

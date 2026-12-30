@@ -18,7 +18,7 @@ const (
 	defaultMinConfidence = decision.Probability(0.70)
 	defaultMinMargin     = decision.Probability(0.40)
 	defaultMaxDepth      = 6
-	defaultModel         = "coba:68m-ternary"
+	defaultModel         = "coba:1b"
 	defaultFallbackModel = "coba:1b"
 )
 
@@ -214,7 +214,7 @@ func (r *resolver) resolveWithClaimed(ctx context.Context, loc, destLabel, destF
 
 	// 5. Struct leaf-path enumeration: go/types deterministically finds all type-compatible
 	// leaf paths (handling nested structs and pointers in one shot so small models like
-	// coba:68m-ternary only answer a single plain-English Choice).
+	// coba:1b answers a single plain-English Choice).
 	if _, ok := srcType.Underlying().(*types.Struct); !ok {
 		return nil, fmt.Errorf("%s: gollm: cannot project %s (%s) from %s", loc, destLabel, r.ts(dstType), r.ts(srcType))
 	}
@@ -309,16 +309,36 @@ func (r *resolver) resolveWithClaimed(ctx context.Context, loc, destLabel, destF
 	candNames := make([]string, len(leaves))
 	fwdOpts := make([]decision.Option, len(leaves))
 	lspDocs := make(map[string]string)
+	hasEvidence := false
 	for i, lf := range leaves {
 		byPath[lf.path] = lf
 		candNames[i] = lf.path
-		desc := humanizePath(lf.path)
+		tag := "none"
+		written := "unknown"
+		used := "unknown"
+		doc := "none"
 		if r.codeCtx != nil {
-			if doc := r.codeCtx.FieldDoc(ctx, lf.ownerStruct, lf.leafField); doc != "" {
-				desc = desc + " (" + doc + ")"
-				lspDocs[lf.ownerStruct+"."+lf.leafField] = doc
+			if t := r.codeCtx.FieldTag(lf.ownerStruct, lf.leafField); t != "" {
+				tag = t
+				hasEvidence = true
+			}
+			if w, u := r.codeCtx.FieldEvidence(ctx, lf.ownerStruct, lf.leafField); w != "" || u != "" {
+				if w != "" {
+					written = w
+					hasEvidence = true
+				}
+				if u != "" {
+					used = u
+					hasEvidence = true
+				}
+			}
+			if d := r.codeCtx.FieldDoc(ctx, lf.ownerStruct, lf.leafField); d != "" {
+				doc = d
+				lspDocs[lf.ownerStruct+"."+lf.leafField] = d
+				hasEvidence = true
 			}
 		}
+		desc := fmt.Sprintf("tag: %s | written: %s | used: %s | doc: %s", tag, written, used, doc)
 		fwdOpts[i] = decision.Option{Label: lf.path, Description: desc}
 	}
 
@@ -354,6 +374,18 @@ func (r *resolver) resolveWithClaimed(ctx context.Context, loc, destLabel, destF
 	}
 	if detOnly {
 		return nil, fmt.Errorf("%s: gollm: needs model resolution for %s", loc, destLabel)
+	}
+	if r.codeCtx != nil && !hasEvidence {
+		r.traces = append(r.traces, Trace{
+			Location: loc, Dest: destLabel, SrcType: r.ts(srcType),
+			Method: "rejected", Candidates: candNames,
+			LSPDocs: lspDocs, Claimed: claimedList,
+			Options: fwdOpts,
+		})
+		return nil, fmt.Errorf(
+			"%s: gollm: no evidence for %s (%s) from %s (candidates: %s)\n  gollm does not match by field names alone without struct tags, write/call refs, or doc comments\n  fix: add doc comments, struct tags, semantic types, or write the field path explicitly",
+			loc, destLabel, r.ts(dstType), r.ts(srcType), strings.Join(candNames, ", "),
+		)
 	}
 
 	revOpts := slices.Clone(fwdOpts)
@@ -428,29 +460,47 @@ func (r *resolver) finishLeafChoice(
 
 	passed := rFwd.Selected == rRev.Selected && avgConf >= r.minConfidence && avgMargin >= r.minMargin
 
-	// When the primary view is inconclusive on Tier 2 (non-default escalated model),
-	// try concise Go struct-qualified reformulations once before failing closed.
-	if !passed && !r.deferOnAmbig && r.modelName != "" && r.modelName != defaultModel && srcStructName != "" && dstStructName != "" && !strings.HasPrefix(dstStructName, "[]") {
-		dstTypeShort := shortTypeName(r.ts(dstType))
-		altViews := []struct {
+	// When the primary view is inconclusive, try compact-evidence and
+	// Go-qualified reformulations once before failing closed.
+	if !passed && !r.deferOnAmbig && r.modelName != "" && srcStructName != "" {
+		type altView struct {
 			st     string
 			in     string
 			optFmt func(o decision.Option) string
-		}{
-			{
-				st:     fmt.Sprintf("Go struct conversion: %s -> %s. Need %s.%s.", srcStructName, dstStructName, dstStructName, targetPhrase),
-				in:     fmt.Sprintf("Which %s field provides %s?", srcStructName, targetPhrase),
-				optFmt: func(o decision.Option) string { return srcStructName + "." + o.Label + ": " + o.Description },
-			},
-			{
-				st:     fmt.Sprintf("We need a value for %s when adapting %s to %s.", targetPhrase, srcStructName, dstStructName),
-				in:     fmt.Sprintf("Which %s field is equivalent to %s?", dstTypeShort, targetPhrase),
-				optFmt: func(o decision.Option) string { return o.Description + ", field " + o.Label + " of " + srcStructName },
-			},
+		}
+		var altViews []altView
+		if dstStructName != "" && !strings.HasPrefix(dstStructName, "[]") {
+			dstTypeShort := shortTypeName(r.ts(dstType))
+			altViews = []altView{
+				{
+					st:     state,
+					in:     instr,
+					optFmt: func(o decision.Option) string { return compactEvidenceDesc(o.Description, o.Label) },
+				},
+				{
+					st:     fmt.Sprintf("Go struct conversion: %s -> %s. Need %s.%s.", srcStructName, dstStructName, dstStructName, targetPhrase),
+					in:     fmt.Sprintf("Which %s field provides %s?", srcStructName, targetPhrase),
+					optFmt: func(o decision.Option) string { return srcStructName + "." + o.Label + ": " + o.Description },
+				},
+				{
+					st:     fmt.Sprintf("We need a value for %s when adapting %s to %s.", targetPhrase, srcStructName, dstStructName),
+					in:     fmt.Sprintf("Which %s field is equivalent to %s?", dstTypeShort, targetPhrase),
+					optFmt: func(o decision.Option) string { return o.Description + ", field " + o.Label + " of " + srcStructName },
+				},
+			}
+		} else if dstStructName == "" {
+			// Map-key indexing fallback: state the indexing task explicitly with compact evidence.
+			altViews = []altView{
+				{
+					st:     fmt.Sprintf("Indexing %s slice into map %s. Choose the field used as the map key.", srcStructName, destLabel),
+					in:     fmt.Sprintf("Which %s field is the map key for %s?", srcStructName, destLabel),
+					optFmt: func(o decision.Option) string { return compactEvidenceDesc(o.Description, o.Label) },
+				},
+			}
 		}
 		for _, v := range altViews {
 			stB := v.st
-			if targetDoc != "" {
+			if targetDoc != "" && !strings.Contains(stB, "["+targetDoc+"]") {
 				stB += " [" + targetDoc + "]"
 			}
 			optsB := make([]decision.Option, len(fwdOpts))
@@ -527,6 +577,24 @@ func (r *resolver) finishLeafChoice(
 	tr.Selected = chosen.path
 	r.traces = append(r.traces, tr)
 	return chosen.plan, nil
+}
+
+// compactEvidenceDesc drops empty placeholder slots (tag: none, written: unknown,
+// used: unknown, doc: none) while preserving the key prefixes on present evidence.
+func compactEvidenceDesc(desc, fallbackLabel string) string {
+	var keep []string
+	for _, part := range strings.Split(desc, " | ") {
+		p := strings.TrimSpace(part)
+		switch p {
+		case "", "tag: none", "written: unknown", "used: unknown", "doc: none":
+			continue
+		}
+		keep = append(keep, p)
+	}
+	if len(keep) == 0 {
+		return humanizePath(fallbackLabel)
+	}
+	return strings.Join(keep, " | ")
 }
 
 // resolveStructFields resolves all exported, non-overridden fields of dstStruct

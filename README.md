@@ -4,12 +4,12 @@
 
 # gollm
 
-**`gollm` — a compile-time Go superset transpiler for zero-overhead structural abstractions.**
+**`gollm` — a Wire-style compile-time Go code generator (`gollm/decide`) for zero-overhead structural abstractions.**
 
 [![Go 1.24+](https://img.shields.io/badge/Go-1.24%2B-00ADD8?style=flat-square&logo=go&logoColor=white)](https://go.dev/)
 [![Zero Runtime Overhead](https://img.shields.io/badge/Runtime%20Overhead-Zero-00A86B?style=flat-square)](#philosophy)
-[![Fail-Closed](https://img.shields.io/badge/Precision%20%40%200.70-100%25%20Fail--Closed-D97706?style=flat-square)](#benchmarks--real-world-validation)
-[![Local-First](https://img.shields.io/badge/Models-Local--First-4F46E5?style=flat-square)](#current-compilation-hierarchy)
+[![Fail-Closed](https://img.shields.io/badge/Wrong%20Emissions%20%40%200.70-0%20(Fail--Closed)-D97706?style=flat-square)](#benchmarks--real-world-validation)
+[![Local-First](https://img.shields.io/badge/Model-coba%3A1b%20Local--First-4F46E5?style=flat-square)](#how-it-works)
 
 </div>
 
@@ -17,11 +17,9 @@
 
 ## Philosophy
 
-`gollm` exists primarily to **increase understanding** in the world of agents. The logical next step of LLM-assisted development is to create abstractions that we can understand and reuse. The ultimate achievement of `gollm` would make coding by hand "economically viable" again, maximizing understanding. The minimum achievement would be to reduce AI costs and increase accuracy.  
+`gollm` exists primarily to **increase understanding** in the world of agents. The logical next step of LLM-assisted development is to create abstractions that we can understand and reuse. The ultimate achievement of `gollm` would make coding by hand "economically viable" again, maximizing understanding. The minimum achievement would be to reduce AI costs and increase accuracy.
 
-In real Go services, a disproportionate share of pull request diff noise comes from repetitive structural plumbing — copying DTOs, projecting nested fields, adapting slices, and indexing slices into maps. Reviewing 40 lines of manual field-by-field wiring hides the 5 lines of business logic that actually matter.
-
-`gollm` introduces tiny, composable compile-time abstractions in files and compiles them down to plain, `gofmt`-formatted, `go/types`-verified `*_gollm.go` source files.
+In real Go services, pull request diffs are buried under mechanical plumbing — copying DTOs, adapting slices, indexing maps, binding `*http.Request` fields, wiring concurrent fan-out calls, and wrapping errors. `gollm` lets you express intent with a single, valid-Go package (`import "gollm/decide"`) inside `//go:build gollm` files—keeping `gopls`, `gofmt`, linting, and syntax highlighting fully intact—and generates plain, `go/types`-verified `*_gollm.go` (`//go:build !gollm`) files via `go generate`.
 
 ---
 
@@ -32,38 +30,47 @@ In real Go services, a disproportionate share of pull request diff noise comes f
 
 ---
 
-## Abstractions Showcase
+## The `gollm/decide` API
 
-Every abstraction uses the single `from` primitive, composes naturally inside nested literals and return statements, and compiles to zero-overhead Go:
+Everything lives in one cohesive package: **`import "gollm/decide"`**.
 
-| Abstraction | Syntax | What it compiles to |
-|---|---|---|
-| **Struct Adaptation** | `Dst from src` | Struct literal matching exact names, nested unique/model-resolved paths, pointer deref (`*x`) / address wrap (`&_ptr`), and inline overrides `{ Field: expr }` |
-| **Nested Field Projection** | `Field: from src` | Direct leaf or nested selector projection (e.g. `src.Customer.Contact.PrimaryEmail`) with sibling claim elimination |
-| **Slice Mapping & Projection** | `[]Dst from items` / `[]string from items` | Nil-guarded `make([]Dst, len(items))` loop adapting structs or projecting a single field/leaf from each element |
-| **Map Indexing** | `map[K]V from items` | Nil-guarded `make(map[K]V, len(items))` loop indexing by semantic key (`ID`, `UID`, `Login`, `Meta.Name`, …) and adapting element values if `V` differs |
+| What it does | Marker | Output | Prompt Wiki |
+|---|---|---|---|
+| **Shape projection & adaptation** | `decide.From[T](src, overrides...)` | Struct literal, nested leaf projection, or `map[K]V` indexing loop | [`wiki/decision/from.md`](wiki/decision/from.md) |
+| **Slice projection & adaptation** | `decide.Slice[T](items, func(item S) T)` | Nil-guarded `make([]T, len(items))` loop | [`wiki/decision/slice.md`](wiki/decision/slice.md) |
+| **HTTP request binding** | `decide.Request[Req](r, route, overrides...)` | Stdlib `r.PathValue`, `r.URL.Query`, `r.Header`, `strconv`, and `json.NewDecoder` | [`wiki/decision/request.md`](wiki/decision/request.md) |
+| **Concurrent fan-out & hydration** | `decide.Fetch[Dst](ctx, src, fetchers..., Dst{...})` | Race-free stdlib `sync.WaitGroup` + `sync.Once` + `context.WithCancel` + nil guards | [`wiki/decision/fetch.md`](wiki/decision/fetch.md) |
+| **Contextual error propagation** | `decide.Wrap(&err)` | `if err != nil { return ..., fmt.Errorf("...: %w", err) }` (excludes secrets/PII) | [`wiki/decision/wrap.md`](wiki/decision/wrap.md) |
+| **Sentinel error classification** | `decide.Error[T](err, decide.When(...))` | Typed `switch { case errors.Is(...): ... }` with explicit overrides | [`wiki/decision/error.md`](wiki/decision/error.md) |
 
-### 1. Struct Adaptation, Nested Projection & Overrides
+> Prompt docs under [`wiki/decision/`](wiki/decision/README.md) are **generated directly from `transpile/*.go`** via `go generate ./cmd/gollm-wikigen` and drift-checked by `TestWikiDecisionDocsInSync`.
 
-Adapted from [`examples/transpile/invoice/invoice.gollm`](examples/transpile/invoice/invoice.gollm) and its compiled output [`examples/transpile/invoice/invoice_gollm.go`](examples/transpile/invoice/invoice_gollm.go):
+### Shape & Map Projection (`decide.From`) — [Prompt Wiki](wiki/decision/from.md)
 
 <table>
 <tr>
-<th>Before (<code>invoice.gollm</code>)</th>
-<th>After (<code>invoice_gollm.go</code>)</th>
+<th>Before (<code>invoice.go</code>, <code>//go:build gollm</code>)</th>
+<th>After (<code>invoice_gollm.go</code>, <code>//go:build !gollm</code>)</th>
 </tr>
 <tr>
 <td>
 
 ```go
+//go:build gollm
+//go:generate gollm generate .
+
+package main
+
+import "gollm/decide"
+
 func BuildInvoice(order Order) InvoiceDTO {
-	return InvoiceDTO from order {
+	return decide.From[InvoiceDTO](order, InvoiceDTO{
 		Total: order.Subtotal + order.Tax - order.Discount,
-	}
+	})
 }
 
-func ToUserDTO(row UserRow) UserDTO {
-	return UserDTO from row
+func IndexEmails(rows []EmailAddress) map[string]APIEmail {
+	return decide.From[map[string]APIEmail](rows)
 }
 ```
 
@@ -72,17 +79,28 @@ func ToUserDTO(row UserRow) UserDTO {
 
 ```go
 // Code generated by gollm; DO NOT EDIT.
+//go:build !gollm
+
+package main
 
 func BuildInvoice(order Order) InvoiceDTO {
 	return InvoiceDTO{
-		OrderID:      order.OrderID,
-		ContactEmail: order.Customer.Contact.PrimaryEmail,
-		Total:        order.Subtotal + order.Tax - order.Discount,
+		OrderID:      order.OrderID,                       // ← [deterministic] exact field match
+		ContactEmail: order.Customer.Contact.PrimaryEmail, // ← [COBA] chooses PrimaryEmail among string leaves
+		Total:        order.Subtotal + order.Tax - order.Discount, // ← [deterministic] explicit override
 	}
 }
 
-func ToUserDTO(row UserRow) UserDTO {
-	return UserDTO{ID: row.UserID, Email: row.EmailAddr, Name: row.DisplayName}
+func IndexEmails(rows []EmailAddress) map[string]APIEmail {
+	_m := make(map[string]APIEmail, len(rows)) // ← [deterministic] pre-sized map loop
+	for _, item := range rows {
+		_m[item.Email] = APIEmail{ // ← [COBA] picks map key when ambiguous
+			Email:    item.Email,       // ← [deterministic] exact field match
+			Verified: item.IsActivated, // ← [COBA] maps Verified <- IsActivated via doc
+			Primary:  item.IsPrimary,   // ← [COBA] maps Primary <- IsPrimary via doc
+		}
+	}
+	return _m
 }
 ```
 
@@ -90,264 +108,184 @@ func ToUserDTO(row UserRow) UserDTO {
 </tr>
 </table>
 
-### 2. Composable Slice Mapping & Map Indexing
-
-From [`examples/transpile/dashboard/dashboard.gollm`](examples/transpile/dashboard/dashboard.gollm) and [`examples/transpile/dashboard/dashboard_gollm.go`](examples/transpile/dashboard/dashboard_gollm.go):
-
-**Before (`dashboard.gollm`):**
+### Slice Projection & Adaptation (`decide.Slice`) — [Prompt Wiki](wiki/decision/slice.md)
 
 ```go
-func BuildDashboard(rows []UserRow, orders []Order) DashboardResponse {
-	recent := []OrderSummary from orders {
-		Total: item.Subtotal + item.Tax - item.Discount,
+// Before:
+usernames := decide.Slice[string](accounts)
+
+// After (plain Go):
+var _s1 []string
+if accounts != nil { // ← [deterministic] nil-guarded slice loop
+	_s1 = make([]string, len(accounts))
+	for i, item := range accounts {
+		_s1[i] = item.Login // ← [COBA] chooses Login over Bio using doc comments
 	}
-	return DashboardResponse{
-		UsersByEmail: from rows,
-		OrderByEmail: from recent,
-		RecentOrders: recent,
+}
+usernames := _s1
+```
+
+### HTTP Request Binding (`decide.Request`) — [Prompt Wiki](wiki/decision/request.md)
+
+```go
+// Before:
+req, err := decide.Request[GetOrdersReq](r, "POST /tenants/{tenant_id}/orders", GetOrdersReq{Source: "http"})
+
+// After (plain stdlib Go):
+var _req1 GetOrdersReq
+if _err := json.NewDecoder(r.Body).Decode(&_req1); _err != nil { // ← [deterministic] json tag on POST
+	return GetOrdersReq{}, fmt.Errorf("decode GetOrdersReq body: %w", _err)
+}
+_req1.TenantID = r.PathValue("tenant_id") // ← [deterministic] exact route param (or [COBA] if untagged)
+if _rv := r.URL.Query().Get("limit"); _rv != "" { // ← [COBA] picks path vs query vs header vs json_body when untagged
+	_pv, _perr := strconv.Atoi(_rv) // ← [deterministic] typed scalar parsing
+	if _perr != nil {
+		return GetOrdersReq{}, fmt.Errorf("parse limit: %w", _perr)
+	} else {
+		_req1.Limit = _pv
 	}
+}
+_req1.RequestID = r.Header.Get("X-Request-Id") // ← [COBA] picks header when only doc comment is present
+_req1.Source = "http"                          // ← [deterministic] explicit override
+return _req1, nil
+```
+
+### Concurrent Fan-Out (`decide.Fetch`) — [Prompt Wiki](wiki/decision/fetch.md)
+
+```go
+// Before:
+return decide.Fetch[OrderDetails](ctx, req, profiles.GetUser, billing.GetAccount, OrderDetails{
+	TotalCents: req.Subtotal + req.Tax, // ← [deterministic] explicit override
+})
+// After (plain stdlib Go — zero external deps):
+//   Stage A: _g1In0 := req.CustomerID   ← [COBA] binds fetcher arg `userID` from req
+//   Run:     sync.WaitGroup + sync.Once + context.WithCancel  ← [deterministic] race-free fan-out
+//   Guards:  if _g1Res1 == nil { ... }  ← [deterministic] nil-check when *T is dereferenced
+//   Stage B: CustomerName: _g1Res0.DisplayName  ← [COBA] hydrates Dst across {req, _g1Res0, _g1Res1}
+```
+
+### Error Propagation & Classification (`decide.Wrap` / `decide.Error`) — [Prompt Wiki: `wrap`](wiki/decision/wrap.md) · [`error`](wiki/decision/error.md)
+
+```go
+func ChargeOrder(ctx context.Context, tenantID, orderID, cardToken string, amountCents int64, db DB, stripe Stripe) (rec Receipt, err error) {
+	decide.Wrap(&err) // ← [deterministic] 0 model calls: wraps `err` with safe vars (omits cardToken) & `%w`
+	ord, err := db.GetOrder(ctx, tenantID, orderID)
+	err = stripe.Charge(ctx, cardToken, amountCents)
+	return Receipt{OrderID: ord.ID}, nil
+}
+
+func HTTPStatus(err error) int {
+	return decide.Error[int](err,
+		decide.When(os.ErrNotExist, http.StatusNotFound), // ← [deterministic] explicit override
+	)
+	// Unmentioned package Err* sentinels:
+	//   case errors.Is(err, ErrInvalidArgument): return http.StatusBadRequest  ← [COBA] classifies via doc/message
 }
 ```
 
-**After (`dashboard_gollm.go`):**
-
-```go
-// Code generated by gollm; DO NOT EDIT.
-
-func BuildDashboard(rows []UserRow, orders []Order) DashboardResponse {
-	var _mapped1 []OrderSummary
-	if orders != nil {
-		_mapped1 = make([]OrderSummary, len(orders))
-		for i, item := range orders {
-			_mapped1[i] = OrderSummary{
-				OrderID:      item.OrderID,
-				ContactEmail: item.Customer.Contact.PrimaryEmail,
-				Total:        item.Subtotal + item.Tax - item.Discount,
-			}
-		}
-	}
-	recent := _mapped1
-	var _idx2 map[string]UserDTO
-	if rows != nil {
-		_idx2 = make(map[string]UserDTO, len(rows))
-		for _, item := range rows {
-			_idx2[item.EmailAddr] = UserDTO{ID: item.UserID, Email: item.EmailAddr, Name: item.DisplayName}
-		}
-	}
-	var _idx3 map[string]OrderSummary
-	if recent != nil {
-		_idx3 = make(map[string]OrderSummary, len(recent))
-		for _, item := range recent {
-			_idx3[item.ContactEmail] = item
-		}
-	}
-	return DashboardResponse{
-		UsersByEmail: _idx2,
-		OrderByEmail: _idx3,
-		RecentOrders: recent,
-	}
-}
-```
+*(See [`examples/decide/invoice`](examples/decide/invoice) and [`examples/decide/dashboard`](examples/decide/dashboard) for runnable demos.)*
 
 ---
 
-## Current Compilation Hierarchy
-
-For the current `from` abstractions, `gollm` runs strictly on **Tier 0 + Tier 1 + Tier 2** (`coba:68m-ternary` → `coba:1b`), failing closed on irreducibly ambiguous cases so zero wrong code ships silently:
+## How It Works
 
 ```mermaid
 flowchart TD
-    Src[".gollm Source"] --> Lower["AST Lowering + go/types Pass"]
-    Lower --> T0{"Tier 0: Deterministic (0 ms)<br/>Exact name, unique type, claimed-field<br/>elimination, or gollm.lock hit"}
-    T0 -- Resolved --> Verify["gofmt + Post-Emit go/types Verification"]
-    T0 -- Ambiguous --> T1{"Tier 1: coba:68m-ternary (307 MB)<br/>Forward + Reverse Choice @ 0.70 Floor"}
-    T1 -- Agreed above floors --> Lock["Record in gollm.lock"]
-    T1 -- Deferred --> T2{"Tier 2: coba:1b<br/>Single Batched Escalation Pass"}
-    T2 -- Agreed above floors --> Lock
-    Lock --> Verify
-    T2 -- Below 0.70 or Δ<0.40 --> Fail["Fail Closed (Compile Error)"]
-    Verify --> Out["Plain *_gollm.go"]
+    Src["Go Source (//go:build gollm, gollm/decide)"] --> Parse["go/parser + go/types + AST/gopls Evidence"]
+    Parse --> T0{"Deterministic?<br/>Exact name, unique type, tag,<br/>claimed elimination, or gollm.lock"}
+    T0 -- Yes --> Verify["gofmt + Post-Emit go/types Check"]
+    T0 -- Ambiguous --> Ev{"Has Evidence?<br/>(tags, refs, docs)"}
+    Ev -- No --> Fail["Fail Closed (Compile Error)"]
+    Ev -- Yes --> Coba{"coba:1b (Single Tier)<br/>Forward + Reverse Choice<br/>conf ≥ 0.70, Δ ≥ 0.40"}
+    Coba -- Agreed --> Lock["Record in gollm.lock"] --> Verify
+    Coba -- Inconclusive --> Fail
+    Verify --> Out["Plain *_gollm.go (//go:build !gollm)"]
 ```
-
-| Tier | Engine / Model | Footprint | Role |
-|---|---|---|---|
-| **Tier 0** | `go/types` + `gollm.lock` + `go/ast`/`gopls` | 0 ms, 0 MB | Exact field match, semantic-type narrowing, sibling claimed-field elimination, lockfile cache, and doc-comment extraction. |
-| **Tier 1** | `coba:68m-ternary` (System One) | 307 MB | Ultra-fast ternary decision model resolving most model-needed sites in milliseconds. |
-| **Tier 2** | `coba:1b` (Escalated System One) | ~3.2 GB | Single batched escalation pass for cases deferred below `0.70` confidence or `0.40` margin by Tier 1. |
-| *(Future)* | Opt-in LLM code-gen (`transpile/tier3.go`) | Opt-in (`--tier3`) | Reserved in `transpile/` for upcoming generative abstractions beyond `from`. |
 
 ---
 
 ## Benchmarks & Real-World Validation
 
-All **100 real-world benchmark cases** in [`transpile/github_realworld_test.go`](transpile/github_realworld_test.go) (`#1`–`#30`) and [`transpile/github_realworld_extra_test.go`](transpile/github_realworld_extra_test.go) (`#31`–`#100`) are drawn verbatim from **12 production Go GitHub repositories**, with every test case linking directly to its upstream line (`#L...`) and verified raw source snippet in [`cmd/gollm-runner/github_snippets.json`](cmd/gollm-runner/github_snippets.json):
+All benchmark suites use real, non-deterministic Go examples sourced from open-source GitHub repositories via `gh api`, run live against single-tier **`coba:1b`** (`min_confidence=0.70`, `min_margin=0.40`):
 
-- **Repositories covered:** `kubernetes/kubernetes`, `go-gitea/gitea`, `istio/istio`, `grafana/grafana`, `etcd-io/etcd`, `cli/cli`, `prometheus/prometheus`, `moby/moby`, `google/go-github`, `tailscale/tailscale`, `argoproj/argo-cd`, `traefik/traefik`.
-- **Snapshot & accessible report:** Open the standalone static snapshot [`reports/dashboard.html`](reports/dashboard.html) in any browser to inspect all 100 test inputs, upstream GitHub snippets, LSP docs, model probability traces, and emitted Go without running a server — or run the interactive tuner locally below.
+| Suite | Cases | Passed | Fail-Closed | Wrong | Time |
+|---|---:|---:|---:|---:|---:|
+| **`decide.From` (100-case)** ([`dashboard.html`](reports/dashboard.html)) | 100 | **`94`** | `6` | **`0`** | `11.22 s` |
+| **`decide.From` V2** ([`github_realworld_v2_test.go`](transpile/github_realworld_v2_test.go)) | 28 | **`24`** | `4` | **`0`** | `3.57 s` |
+| **`decide.Fetch`** ([`gather_realworld_test.go`](transpile/gather_realworld_test.go)) | 13 | **`9`** | `4` | **`0`** | `8.40 s` |
+| **`decide.Request`** ([`request_realworld_test.go`](transpile/request_realworld_test.go)) | 11 | **`3`** | `8` | **`0`** | `5.99 s` |
+| **Hell Suite** ([`hell_suite_test.go`](transpile/hell_suite_test.go)) | 10 | `0` | **`10`** | **`0`** | `1.17 s` |
+| **`decide.Error` (7-way HTTP)** ([`handle_realworld_extra_test.go`](transpile/handle_realworld_extra_test.go)) | 100 | `40` | `51` | `9` | `26.66 s` |
 
-### Interactive Runner Snapshot (`@ 0.70` Default)
+### Interactive Test Runner
 
-![gollm interactive test runner @ 0.70 confidence](assets/gollm-dashboard-snapshot.png)
-
-At the **`0.70`** default confidence floor (`min_margin=0.40`, `coba:68m-ternary` → `coba:1b`), `0.70` hits the accuracy-vs-speed sweet spot (`★ Peak @ 0.70`):
-
-- **Accuracy / Precision:** **`100.00%`** (`0 wrong` · `1` safe fail-closed on `#84 grafana/grafana folderNames`)
-- **Passed:** **`99/100`** (`82` resolved by Tier 1 `coba:68m-ternary` + `17` rescued by Tier 2 `coba:1b`)
-- **Total Run Time (`@ 0.70`):** **`1.3–1.4 s`** (`13–14 ms` avg per test)
-
-| Confidence Sweep (`Δ≥0.40`) | Passed | Fail-Closed | Failed (`Wrong`) | Precision | Total Time |
-|---|---|---|---|---|---|
-| `0.30` | `98/100` (`95` T1 + `3` T2) | `0` | `2` | `98.0%` | `0.72 s` |
-| `0.55` | `99/100` (`89` T1 + `10` T2) | `0` | `1` | `99.0%` | `1.09 s` |
-| **`0.70` (default · sweet spot)** | **`99/100` (`82` T1 + `17` T2)** | **`1`** | **`0`** | **`100.0%`** | **`1.28 s`** |
-| `0.75` | `99/100` (`81` T1 + `18` T2) | `1` | `0` | `100.0%` | `1.41 s` |
-| `0.90` | `98/100` (`68` T1 + `30` T2) | `2` | `0` | `100.0%` | `3.08 s` |
-
-### Interactive Test Runner & Confidence-Barrier Tuner
-
-Launch the live local test runner & tuning inspector (`http://127.0.0.1:8787/`):
+Launch the local dashboard & confidence-barrier tuner (`http://127.0.0.1:8787/`):
 
 ```sh
 go run ./cmd/gollm-runner --addr 127.0.0.1:8787 --report reports/dashboard.html
 ```
 
-Or regenerate the static self-contained HTML snapshot at [`reports/dashboard.html`](reports/dashboard.html):
+Or regenerate the static snapshot [`reports/dashboard.html`](reports/dashboard.html):
 
 ```sh
 GOLLM_DASHBOARD=1 go test -v -count=1 -run TestGenerateHTMLDashboard ./transpile
-```
-
-### Offline Unit Tests & Checks
-
-These commands use deterministic mocks and fake HTTP servers — no local models, credentials, or network calls required:
-
-```sh
-go test -race ./...
-go vet ./...
-go test -race -count=20 ./...
-CGO_ENABLED=0 go test ./...
-sh -n scripts/bootstrap-linux.sh scripts/setup-models.sh scripts/doctor.sh
-git diff --check
 ```
 
 ---
 
 ## Quickstart & CLI Usage
 
-Install the CLI or run it directly with `go run`:
-
 ```sh
 go install ./cmd/gollm
-```
 
-### Subcommands & Flags
+# Generate *_gollm.go from gollm/decide files and update gollm.lock
+gollm generate ./examples/decide/invoice
 
-```sh
-gollm transpile [flags] <file.gollm | dir>   # Transpile .gollm files to *_gollm.go and update gollm.lock
-gollm check     [flags] <file.gollm | dir>   # Verify resolution and go/types without writing files
+# Offline deterministic CI check (0 model calls)
+gollm check --frozen ./examples/decide/invoice
+
+# Run the generated examples
+go run ./examples/decide/invoice
+go run ./examples/decide/dashboard
 ```
 
 | Flag | Default | Description |
 |---|---|---|
-| `--frozen` | `false` | Fail if any model resolution is missing from `gollm.lock` (0 model calls, offline CI mode). |
-| `--model` | `coba:68m-ternary` | Tier-1 compile-time model (overrides `GOLLM_HTTP_MODEL`). |
-| `--fallback-model` | `coba:1b` | Tier-2 escalation model for low-confidence fields (`""` disables Tier 2). |
+| `--frozen` | `false` | Fail if any decision is missing from `gollm.lock` (0 model calls). |
+| `--model` | `coba:1b` | Compile-time decision model (overrides `GOLLM_HTTP_MODEL`). |
 | `--min-confidence` | `0.70` | Minimum average forward/reverse confidence floor. |
 | `--min-margin` | `0.40` | Minimum average top-2 probability margin (`p1 - p2`). |
-| `--lockfile` | `<target-dir>/gollm.lock` | Path to the lockfile storing approved resolutions. |
+| `--lockfile` | `<target-dir>/gollm.lock` | Lockfile path storing approved resolutions. |
 | `--no-lsp` | `false` | Disable AST/`gopls` doc-comment context extraction. |
-| `--gopls` | `false` | Enable live `gopls` LSP hover for cross-package symbols. |
+| `--gopls` | `false` | Enable live `gopls` LSP hover/references for cross-package symbols. |
 
-### Common Workflows
-
-```sh
-# Transpile a directory and write gollm.lock
-go run ./cmd/gollm transpile ./examples/transpile/invoice
-
-# Deterministic offline CI verification (0 model calls)
-go run ./cmd/gollm check --frozen ./examples/transpile/invoice
-
-# Custom Tier-1 / Tier-2 models without doc-comment context
-go run ./cmd/gollm transpile --model coba:68m-ternary --fallback-model coba:1b --no-lsp ./examples/transpile/dashboard
-```
-
-### Run the Transpiled Examples
+### Verification Commands
 
 ```sh
-go run ./examples/transpile/invoice
-go run ./examples/transpile/dashboard
+go test -race -count=1 ./...
+go vet ./...
+GOLLM_LIVE=1 go test -v -count=1 -run 'TestLiveHellSuite|TestLiveRequestRealWorld|TestLiveGatherRealWorld|TestLiveGitHubRealWorldV2' ./transpile
 ```
-
----
-
-## Low-Level `gollm/decision` Packages & Local Setup
-
-Under the hood, `gollm`'s compile-time model queries are built on the focused [`gollm/decision`](decision) packages (`choice`, `score`, and `noul`) — small, typed Go HTTP calls using only the Go standard library.
-
-```go
-import (
-	"context"
-	"gollm/decision"
-	"gollm/decision/choice"
-	"gollm/decision/noul"
-	"gollm/decision/score"
-)
-
-ctx := context.Background()
-probability, err := noul.Noul(ctx, "Please refund my payment.", "The customer requests a refund.")
-
-selected, err := choice.Choice(ctx, "Please refund my payment.", "Route this request.",
-	decision.Option{Label: "billing", Description: "Payments and refunds"},
-	decision.Option{Label: "technical", Description: "Product troubleshooting"},
-)
-
-rated, err := score.Score(ctx, "Please refund my payment.", "Rate the urgency.",
-	"low", "medium", "high",
-)
-```
-
-For a complete runnable example, see [`examples/decisions/main.go`](examples/decisions/main.go) (`go run ./examples/decisions`).
-
-### HTTP Configuration
-
-Configuration is read from environment variables on each call:
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `GOLLM_HTTP_ENDPOINT` | `http://127.0.0.1:11435/v1/systemone` | Full HTTP endpoint URL |
-| `GOLLM_HTTP_MODEL` | `laya:en` | Model name (`transpile` defaults to `coba:68m-ternary` when unset) |
-| `GOLLM_HTTP_PROTOCOL` | `systemone` | `systemone` for Ollaya/llama.cpp typed decisions; `chat` for OpenAI-compatible `json_schema` chat completions |
-| `GOLLM_API_KEY` | empty | Optional Bearer API key |
-
-The HTTP timeout is 60 seconds (a shorter `context.Context` deadline takes precedence), redirects and automatic retries are disabled, and response bodies are capped at 4 MiB.
 
 ### Local Setup (Linux `x86_64`)
 
-If you do not already have local runtimes running, the repository provides user-local setup scripts under `~/.local` (no `sudo` or system services; requires `curl`, `tar`, `zstd`, `sha256sum`):
-
 ```sh
-# Install Go, Ollama, Ollaya, and models, and start local servers (review before running)
-sh scripts/bootstrap-linux.sh
-
-# Download models into already running Ollama/Ollaya servers
-sh scripts/setup-models.sh
-
-# Read-only diagnostics of local tools, servers, and GPU
-sh scripts/doctor.sh
+sh scripts/bootstrap-linux.sh   # installs Go, Ollama, Ollaya, and models under ~/.local
+sh scripts/setup-models.sh      # downloads models into running servers
+sh scripts/doctor.sh            # read-only diagnostics
 ```
 
-Add the installed toolchain to `PATH`:
+Add the toolchain to `PATH`:
 
 ```sh
 export PATH="$HOME/.local/bin:$HOME/.local/share/gollm-toolchain/go/bin:$PATH"
 ```
 
-Installer environment variables:
+Environment variables for `gollm/decision` (`choice`, `noul`, `score`):
 
-| Variable | Default |
-|---|---|
-| `GOLLM_PREFIX` | `$HOME/.local` |
-| `GOLLM_GENERATOR_MODEL` | `qwen3:0.6b` |
-| `GOLLM_DECISION_MODEL` | `laya:en` |
-| `GOLLM_GENERATOR_URL` | `http://127.0.0.1:11434` |
-| `GOLLM_DECISION_URL` | `http://127.0.0.1:11435` |
+| Variable | Default | Purpose |
+|---|---|---|
+| `GOLLM_HTTP_ENDPOINT` | `http://127.0.0.1:11435/v1/systemone` | Decision HTTP endpoint |
+| `GOLLM_HTTP_MODEL` | `laya:en` (`coba:1b` in `gollm`) | Model identifier |
+| `GOLLM_HTTP_PROTOCOL` | `systemone` | `systemone` or `chat` |
+| `GOLLM_API_KEY` | empty | Optional Bearer token |

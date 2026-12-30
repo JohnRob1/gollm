@@ -1,5 +1,5 @@
-// Package transpile compiles .gollm Go-superset source files into plain,
-// zero-overhead, gofmt-formatted Go files.
+// Package transpile compiles valid-Go decide markers (`gollm/decide`) into
+// plain, zero-overhead, gofmt-formatted *_gollm.go files.
 package transpile
 
 import (
@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"go/ast"
 	"go/format"
-	"go/importer"
 	"go/parser"
 	"go/token"
 	"go/types"
@@ -20,14 +19,14 @@ import (
 
 // Options configures transpilation.
 type Options struct {
-	Decider         Decider              // Optional; defaults to local System One (coba:68m-ternary).
+	Decider         Decider              // Optional; defaults to local System One (coba:1b).
 	FallbackDecider Decider              // Optional; overrides FallbackModel for tests.
 	Lockfile        *Lockfile            // Optional; read and updated with model resolutions.
 	Frozen          bool                 // If true, fail on any missing lockfile entry (0 model calls).
 	MinConfidence   decision.Probability // Optional; defaults to 0.70.
 	MinMargin       decision.Probability // Optional; top-2 probability margin floor, defaults to 0.40.
 	MaxDepth        int                  // Optional; defaults to 6.
-	Model           string               // Optional; defaults to coba:68m-ternary when GOLLM_HTTP_MODEL is unset.
+	Model           string               // Optional; defaults to coba:1b when GOLLM_HTTP_MODEL is unset.
 	FallbackModel   string               // Optional; Tier-2 escalation model (e.g. coba:1b).
 	NoFallback      bool                 // If true, disable Tier-2 fallback even when FallbackModel is empty.
 	DisableContext  bool                 // If true, disable AST/LSP doc-comment context (for A/B benchmarking).
@@ -43,14 +42,14 @@ type Result struct {
 	Traces   []Trace
 }
 
-// InputFile pairs a .gollm filename with its raw source bytes for batched multi-file transpilation.
+// InputFile pairs a Go source filename with its raw source bytes for batched multi-file code generation.
 type InputFile struct {
 	Filename string
 	Source   []byte
 }
 
-// Files transpiles a batch of .gollm files using a 3-tier model hierarchy:
-//   - Pass 1 runs all files through Tier 1 (coba:68m-ternary) in a single VRAM load.
+// Files transpiles a batch of Go files using decide markers in a 3-tier model hierarchy:
+//   - Pass 1 runs all files through the decision model (coba:1b) in a single VRAM load.
 //   - Pass 2 swaps once to Tier 2 (FallbackModel, default coba:1b) ONLY for files
 //     that had deferred fields, reusing Tier 1's resolutions via Lockfile.
 //   - Pass 3 (when Tier 3 is enabled) runs Tier 3 code-gen fallback ONLY for
@@ -135,8 +134,8 @@ func Files(ctx context.Context, inputs []InputFile, opts Options) ([]*Result, er
 	return results, nil
 }
 
-// File transpiles a single .gollm source file into plain Go and verifies the
-// emitted output with go/types.
+// File transpiles a single Go source file containing gollm/decide markers into
+// plain Go and verifies the emitted output with go/types.
 func File(ctx context.Context, filename string, src []byte, opts Options) (*Result, error) {
 	res, _, err := transpileFileInternal(ctx, filename, src, opts, false)
 	if err != nil && isTier3Eligible(opts, res, err) {
@@ -146,43 +145,37 @@ func File(ctx context.Context, filename string, src []byte, opts Options) (*Resu
 }
 
 func transpileFileInternal(ctx context.Context, filename string, src []byte, opts Options, deferOnAmbig bool) (*Result, int, error) {
-	lowered, _, hasLowered, err := lowerSource(filename, src)
-	if err != nil {
-		return nil, 0, err
-	}
-
+	flipBuildTag := hasGollmBuildTag(src)
 	fset := token.NewFileSet()
-	file, err := parser.ParseFile(fset, filename, lowered, parser.ParseComments)
+	file, err := parser.ParseFile(fset, filename, src, parser.ParseComments)
 	if err != nil {
 		return nil, 0, fmt.Errorf("parse %s: %w", filename, err)
 	}
 
-	if !hasLowered {
+	dfAlias, hasDF := findDecideAlias(file)
+	if !hasDF {
 		formatted, err := formatFile(fset, file)
 		if err != nil {
 			return nil, 0, err
 		}
-		return &Result{GoSource: prependGeneratedHeader(formatted)}, 0, nil
+		return &Result{GoSource: prependGeneratedHeaderWithTag(formatted, flipBuildTag)}, 0, nil
 	}
 
-	// Pass 1: type-check lowered AST, ignoring only the synthetic __gollm_from__
-	// return-type assignment error while failing on real user type errors.
+	// Pass 1: type-check standard Go AST (plus non-tagged sibling package files).
 	info := &types.Info{
 		Types: make(map[ast.Expr]types.TypeAndValue),
 		Defs:  make(map[*ast.Ident]types.Object),
 		Uses:  make(map[*ast.Ident]types.Object),
 	}
 	var realErrs []error
-	conf := types.Config{
-		Importer: importer.Default(),
-		Error: func(e error) {
-			if isSyntheticFromError(e, fset, file) {
-				return
-			}
-			realErrs = append(realErrs, e)
-		},
-	}
-	pkg, _ := conf.Check(file.Name.Name, fset, []*ast.File{file}, info)
+	conf := newTypeConfig(func(e error) {
+		realErrs = append(realErrs, e)
+	})
+	siblings := loadSiblingPackageFiles(fset, filename, file.Name.Name)
+	checkFiles := make([]*ast.File, 0, 1+len(siblings))
+	checkFiles = append(checkFiles, file)
+	checkFiles = append(checkFiles, siblings...)
+	pkg, _ := conf.Check(file.Name.Name, fset, checkFiles, info)
 	if len(realErrs) > 0 {
 		return nil, 0, realErrs[0]
 	}
@@ -217,7 +210,7 @@ func transpileFileInternal(ctx context.Context, filename string, src []byte, opt
 			if cl, err := StartGopls(ctx, "."); err == nil && cl != nil {
 				codeCtx.lspClient = cl
 				if codeCtx.fileURI != "" {
-					_ = cl.DidOpen(codeCtx.fileURI, string(lowered))
+					_ = cl.DidOpen(codeCtx.fileURI, string(src))
 				}
 				defer codeCtx.Close()
 			}
@@ -237,29 +230,36 @@ func transpileFileInternal(ctx context.Context, filename string, src []byte, opt
 		deferOnAmbig:  deferOnAmbig,
 	}
 
-	// Pass 2 & 3: resolve every __gollm_from__ and __gollm_adapt__ and rewrite AST.
-	e := &emitter{
-		ctx:      ctx,
-		filename: filename,
-		fset:     fset,
-		info:     info,
-		res:      res,
-	}
-	if err := e.rewriteFile(file); err != nil {
-		return &Result{Traces: res.traces}, 0, err
+	// Pass 2 & 3: resolve every decide.* call (From, Slice, Request, Fetch, Wrap, Error).
+	if hasDF {
+		e := &emitter{
+			ctx:         ctx,
+			filename:    filename,
+			fset:        fset,
+			info:        info,
+			res:         res,
+			decideAlias: dfAlias,
+			file:        file,
+		}
+		if err := e.rewriteFile(file); err != nil {
+			return &Result{Traces: res.traces}, 0, err
+		}
+		if err := rewriteHandleFile(ctx, file, fset, info, dfAlias, filename, res); err != nil {
+			return &Result{Traces: res.traces}, 0, err
+		}
 	}
 
 	if res.deferredCount > 0 {
 		return &Result{Traces: res.traces}, res.deferredCount, nil
 	}
 
-	stripSyntheticDecls(file)
+	stripDecideImportAndDirectives(file)
 
 	formatted, err := formatFile(fset, file)
 	if err != nil {
 		return nil, 0, fmt.Errorf("format emitted Go: %w", err)
 	}
-	finalSrc := prependGeneratedHeader(formatted)
+	finalSrc := prependGeneratedHeaderWithTag(formatted, flipBuildTag)
 
 	// Pass 4: strict post-emit go/types verification (0 errors tolerated).
 	if err := verifyPlainGo(filename, finalSrc); err != nil {
@@ -269,39 +269,15 @@ func transpileFileInternal(ctx context.Context, filename string, src []byte, opt
 	return &Result{GoSource: finalSrc, Traces: res.traces}, 0, nil
 }
 
-func isSyntheticFromError(e error, fset *token.FileSet, file *ast.File) bool {
-	te, ok := e.(types.Error)
-	if !ok {
-		return false
-	}
-	// Check if the error position falls inside a __gollm_from__(...) call.
-	found := false
-	ast.Inspect(file, func(n ast.Node) bool {
-		if found {
-			return false
-		}
-		call, ok := n.(*ast.CallExpr)
-		if !ok {
-			return true
-		}
-		if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "__gollm_from__" {
-			if te.Pos >= call.Pos() && te.Pos <= call.End() {
-				found = true
-				return false
-			}
-		}
-		return true
-	})
-	return found
-}
-
 type emitter struct {
-	ctx      context.Context
-	filename string
-	fset     *token.FileSet
-	info     *types.Info
-	res      *resolver
-	tmpSeq   int
+	ctx         context.Context
+	filename    string
+	fset        *token.FileSet
+	info        *types.Info
+	res         *resolver
+	decideAlias string
+	file        *ast.File
+	tmpSeq      int
 }
 
 func (e *emitter) nextTmp(prefix string) string {
@@ -375,6 +351,12 @@ func (e *emitter) rewriteNestedBlocks(stmt ast.Stmt) error {
 }
 
 func (e *emitter) rewriteStmtExprs(stmt ast.Stmt, hoisted *[]ast.Stmt) (ast.Stmt, error) {
+	if out, handled, err := e.rewriteDecideGatherStmt(stmt, hoisted); handled || err != nil {
+		return out, err
+	}
+	if out, handled, err := e.rewriteDecideRequestStmt(stmt, hoisted); handled || err != nil {
+		return out, err
+	}
 	switch s := stmt.(type) {
 	case *ast.AssignStmt:
 		for i, rhs := range s.Rhs {
@@ -438,12 +420,12 @@ func (e *emitter) rewriteExprWithTarget(expr ast.Expr, targetName string, hoiste
 	case *ast.CompositeLit:
 		return e.rewriteCompositeLit(x, hoisted)
 	case *ast.CallExpr:
-		if id, ok := x.Fun.(*ast.Ident); ok {
-			switch id.Name {
-			case "__gollm_adapt__":
-				return e.rewriteAdaptCall(x, targetName, hoisted)
-			case "__gollm_slice_adapt__":
-				return e.rewriteSliceAdaptCall(x, hoisted)
+		if method, ok := matchDecideCall(x, e.decideAlias); ok {
+			switch method {
+			case "From":
+				return e.rewriteDecideFrom(x, targetName, hoisted)
+			case "Slice":
+				return e.rewriteDecideSlice(x, targetName, hoisted)
 			}
 		}
 		for i, arg := range x.Args {
@@ -507,7 +489,7 @@ func (e *emitter) rewriteCompositeLit(lit *ast.CompositeLit, hoisted *[]ast.Stmt
 			continue
 		}
 		if call, ok := kv.Value.(*ast.CallExpr); ok {
-			if id, ok := call.Fun.(*ast.Ident); ok && id.Name == "__gollm_from__" && len(call.Args) == 1 {
+			if method, ok := matchDecideCall(call, e.decideAlias); ok && method == "From" && len(call.Args) == 1 {
 				if structType == nil {
 					return nil, fmt.Errorf("%s: gollm: cannot determine destination struct type for `from`", e.loc(call.Pos()))
 				}
@@ -597,19 +579,77 @@ func (e *emitter) rewriteCompositeLit(lit *ast.CompositeLit, hoisted *[]ast.Stmt
 	return lit, nil
 }
 
-func (e *emitter) rewriteAdaptCall(call *ast.CallExpr, targetName string, hoisted *[]ast.Stmt) (ast.Expr, error) {
-	if len(call.Args) != 2 {
-		return nil, fmt.Errorf("%s: gollm: malformed adapt expression", e.loc(call.Pos()))
+func (e *emitter) rewriteDecideFrom(call *ast.CallExpr, targetName string, hoisted *[]ast.Stmt) (ast.Expr, error) {
+	if len(call.Args) != 1 && len(call.Args) != 2 {
+		return nil, fmt.Errorf("%s: decide.From expects 1 or 2 arguments", e.loc(call.Pos()))
 	}
-	lit, ok := call.Args[0].(*ast.CompositeLit)
-	if !ok {
-		return nil, fmt.Errorf("%s: gollm: adapt target must be a type literal", e.loc(call.Pos()))
-	}
-	dstType := e.info.TypeOf(lit)
+	dstType := e.info.TypeOf(call)
 	if dstType == nil {
-		return nil, fmt.Errorf("%s: gollm: could not determine adapt target type", e.loc(lit.Pos()))
+		return nil, fmt.Errorf("%s: decide.From: could not determine target type", e.loc(call.Pos()))
 	}
-	srcExpr := call.Args[1]
+	srcExpr := call.Args[0]
+	srcType := e.info.TypeOf(srcExpr)
+	if srcType == nil {
+		return nil, fmt.Errorf("%s: decide.From: could not determine source type", e.loc(srcExpr.Pos()))
+	}
+	if len(call.Args) == 2 {
+		lit, ok := call.Args[1].(*ast.CompositeLit)
+		if !ok {
+			return nil, fmt.Errorf("%s: decide.From: override argument must be a struct composite literal", e.loc(call.Args[1].Pos()))
+		}
+		return e.rewriteAdaptTarget(call.Pos(), dstType, lit, srcExpr, targetName, hoisted)
+	}
+	if _, isStruct := dstType.Underlying().(*types.Struct); isStruct {
+		lit := &ast.CompositeLit{Type: mustParseExpr(e.res.ts(dstType))}
+		return e.rewriteAdaptTarget(call.Pos(), dstType, lit, srcExpr, targetName, hoisted)
+	}
+	return e.resolveNonStructTarget(call.Pos(), dstType, srcType, srcExpr, targetName, hoisted)
+}
+
+func (e *emitter) rewriteDecideSlice(call *ast.CallExpr, targetName string, hoisted *[]ast.Stmt) (ast.Expr, error) {
+	if len(call.Args) != 1 && len(call.Args) != 2 {
+		return nil, fmt.Errorf("%s: decide.Slice expects 1 or 2 arguments", e.loc(call.Pos()))
+	}
+	dstSliceType := e.info.TypeOf(call)
+	if dstSliceType == nil {
+		return nil, fmt.Errorf("%s: decide.Slice: could not determine slice type", e.loc(call.Pos()))
+	}
+	srcExpr := call.Args[0]
+	srcType := e.info.TypeOf(srcExpr)
+	if srcType == nil {
+		return nil, fmt.Errorf("%s: decide.Slice: could not determine source type", e.loc(srcExpr.Pos()))
+	}
+	if len(call.Args) == 1 {
+		return e.resolveNonStructTarget(call.Pos(), dstSliceType, srcType, srcExpr, targetName, hoisted)
+	}
+	fnLit, ok := call.Args[1].(*ast.FuncLit)
+	if !ok || fnLit.Body == nil || len(fnLit.Body.List) == 0 {
+		return nil, fmt.Errorf("%s: decide.Slice: override must be a func(item S) T returning a composite literal", e.loc(call.Args[1].Pos()))
+	}
+	retStmt, ok := fnLit.Body.List[len(fnLit.Body.List)-1].(*ast.ReturnStmt)
+	if !ok || len(retStmt.Results) != 1 {
+		return nil, fmt.Errorf("%s: decide.Slice: override closure must end with a single return statement", e.loc(fnLit.Pos()))
+	}
+	overrideLit, ok := retStmt.Results[0].(*ast.CompositeLit)
+	if !ok {
+		return nil, fmt.Errorf("%s: decide.Slice: override return must be a struct composite literal", e.loc(retStmt.Results[0].Pos()))
+	}
+	return e.rewriteSliceAdaptParts(call.Pos(), dstSliceType, srcExpr, srcType, overrideLit, formatSliceItemName(fnLit), hoisted)
+}
+
+func (e *emitter) resolveNonStructTarget(pos token.Pos, dstType, srcType types.Type, srcExpr ast.Expr, targetName string, hoisted *[]ast.Stmt) (ast.Expr, error) {
+	label := targetName
+	if label == "" {
+		label = e.res.ts(dstType)
+	}
+	plan, err := e.res.resolve(e.ctx, e.loc(pos), label, targetName, srcType, dstType, 0)
+	if err != nil {
+		return nil, err
+	}
+	return e.emitPlan(plan, srcExpr, hoisted), nil
+}
+
+func (e *emitter) rewriteAdaptTarget(pos token.Pos, dstType types.Type, lit *ast.CompositeLit, srcExpr ast.Expr, targetName string, hoisted *[]ast.Stmt) (ast.Expr, error) {
 	srcType := e.info.TypeOf(srcExpr)
 	if srcType == nil {
 		return nil, fmt.Errorf("%s: gollm: could not determine adapt source type", e.loc(srcExpr.Pos()))
@@ -619,18 +659,10 @@ func (e *emitter) rewriteAdaptCall(call *ast.CallExpr, targetName string, hoiste
 	// delegate directly to the recursive resolver.
 	structType, isStruct := dstType.Underlying().(*types.Struct)
 	if !isStruct {
-		label := targetName
-		if label == "" {
-			label = e.res.ts(dstType)
-		}
-		plan, err := e.res.resolve(e.ctx, e.loc(call.Pos()), label, targetName, srcType, dstType, 0)
-		if err != nil {
-			return nil, err
-		}
-		return e.emitPlan(plan, srcExpr, hoisted), nil
+		return e.resolveNonStructTarget(pos, dstType, srcType, srcExpr, targetName, hoisted)
 	}
 
-	// First rewrite any nested `from` inside the override block.
+	// First rewrite any nested `from` or `decide.*` inside the override block.
 	if _, err := e.rewriteCompositeLit(lit, hoisted); err != nil {
 		return nil, err
 	}
@@ -644,7 +676,7 @@ func (e *emitter) rewriteAdaptCall(call *ast.CallExpr, targetName string, hoiste
 		}
 	}
 
-	fields, err := e.res.resolveStructFields(e.ctx, e.loc(call.Pos()), dstType, structType, srcType, overridden, 0)
+	fields, err := e.res.resolveStructFields(e.ctx, e.loc(pos), dstType, structType, srcType, overridden, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -662,47 +694,21 @@ func (e *emitter) rewriteAdaptCall(call *ast.CallExpr, targetName string, hoiste
 	return lit, nil
 }
 
-// rewriteSliceAdaptCall handles `[]DstStruct from srcSlice { Field: expr(item), ... }`.
-func (e *emitter) rewriteSliceAdaptCall(call *ast.CallExpr, hoisted *[]ast.Stmt) (ast.Expr, error) {
-	if len(call.Args) != 3 {
-		return nil, fmt.Errorf("%s: gollm: malformed slice adapt expression", e.loc(call.Pos()))
-	}
-	sliceLit, ok := call.Args[0].(*ast.CompositeLit)
-	if !ok {
-		return nil, fmt.Errorf("%s: gollm: slice adapt target must be a slice type", e.loc(call.Pos()))
-	}
-	dstSliceType := e.info.TypeOf(sliceLit)
+func (e *emitter) rewriteSliceAdaptParts(pos token.Pos, dstSliceType types.Type, srcExpr ast.Expr, srcType types.Type, overrideLit *ast.CompositeLit, itemName string, hoisted *[]ast.Stmt) (ast.Expr, error) {
 	dstSlice, ok := dstSliceType.Underlying().(*types.Slice)
 	if !ok {
-		return nil, fmt.Errorf("%s: gollm: target %s is not a slice", e.loc(call.Pos()), e.res.ts(dstSliceType))
+		return nil, fmt.Errorf("%s: gollm: target %s is not a slice", e.loc(pos), e.res.ts(dstSliceType))
 	}
 	dstElemType := dstSlice.Elem()
 	dstStruct, ok := dstElemType.Underlying().(*types.Struct)
 	if !ok {
-		return nil, fmt.Errorf("%s: gollm: slice adapt element %s is not a struct", e.loc(call.Pos()), e.res.ts(dstElemType))
+		return nil, fmt.Errorf("%s: gollm: slice adapt element %s is not a struct", e.loc(pos), e.res.ts(dstElemType))
 	}
-
-	srcExpr := call.Args[1]
-	srcType := e.info.TypeOf(srcExpr)
 	srcSlice, ok := srcType.Underlying().(*types.Slice)
 	if !ok {
-		return nil, fmt.Errorf("%s: gollm: slice adapt source %s is not a slice", e.loc(call.Pos()), e.res.ts(srcType))
+		return nil, fmt.Errorf("%s: gollm: slice adapt source %s is not a slice", e.loc(pos), e.res.ts(srcType))
 	}
 	srcElemType := srcSlice.Elem()
-
-	// Extract override KeyValueExprs from the synthetic closure's return literal.
-	fnLit, ok := call.Args[2].(*ast.FuncLit)
-	if !ok || len(fnLit.Body.List) == 0 {
-		return nil, fmt.Errorf("%s: gollm: malformed slice adapt override closure", e.loc(call.Pos()))
-	}
-	retStmt, ok := fnLit.Body.List[len(fnLit.Body.List)-1].(*ast.ReturnStmt)
-	if !ok || len(retStmt.Results) != 1 {
-		return nil, fmt.Errorf("%s: gollm: malformed slice adapt override return", e.loc(call.Pos()))
-	}
-	overrideLit, ok := retStmt.Results[0].(*ast.CompositeLit)
-	if !ok {
-		return nil, fmt.Errorf("%s: gollm: malformed slice adapt override literal", e.loc(call.Pos()))
-	}
 
 	overridden := make(map[string]bool, len(overrideLit.Elts))
 	for _, elt := range overrideLit.Elts {
@@ -713,7 +719,7 @@ func (e *emitter) rewriteSliceAdaptCall(call *ast.CallExpr, hoisted *[]ast.Stmt)
 		}
 	}
 
-	fields, err := e.res.resolveStructFields(e.ctx, e.loc(call.Pos()), dstElemType, dstStruct, srcElemType, overridden, 0)
+	fields, err := e.res.resolveStructFields(e.ctx, e.loc(pos), dstElemType, dstStruct, srcElemType, overridden, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -721,7 +727,7 @@ func (e *emitter) rewriteSliceAdaptCall(call *ast.CallExpr, hoisted *[]ast.Stmt)
 	var bodyHoisted []ast.Stmt
 	var elts []ast.Expr
 	for _, rf := range fields {
-		valExpr := e.emitPlan(rf.plan, ast.NewIdent("item"), &bodyHoisted)
+		valExpr := e.emitPlan(rf.plan, ast.NewIdent(itemName), &bodyHoisted)
 		elts = append(elts, &ast.KeyValueExpr{
 			Key:   ast.NewIdent(rf.name),
 			Value: valExpr,
@@ -763,7 +769,7 @@ func (e *emitter) rewriteSliceAdaptCall(call *ast.CallExpr, hoisted *[]ast.Stmt)
 				},
 				&ast.RangeStmt{
 					Key:   ast.NewIdent("i"),
-					Value: ast.NewIdent("item"),
+					Value: ast.NewIdent(itemName),
 					Tok:   token.DEFINE,
 					X:     srcExpr,
 					Body:  &ast.BlockStmt{List: loopBody},
@@ -930,19 +936,6 @@ func lookupFieldType(st *types.Struct, name string) types.Type {
 	return nil
 }
 
-func stripSyntheticDecls(file *ast.File) {
-	kept := file.Decls[:0]
-	for _, d := range file.Decls {
-		if fn, ok := d.(*ast.FuncDecl); ok {
-			if fn.Name.Name == "__gollm_from__" || fn.Name.Name == "__gollm_adapt__" || fn.Name.Name == "__gollm_slice_adapt__" {
-				continue
-			}
-		}
-		kept = append(kept, d)
-	}
-	file.Decls = kept
-}
-
 func formatFile(fset *token.FileSet, file *ast.File) ([]byte, error) {
 	var buf bytes.Buffer
 	if err := format.Node(&buf, fset, file); err != nil {
@@ -965,8 +958,12 @@ func verifyPlainGo(filename string, src []byte) error {
 	if err != nil {
 		return err
 	}
-	conf := types.Config{Importer: importer.Default()}
-	_, err = conf.Check(file.Name.Name, fset, []*ast.File{file}, nil)
+	siblings := loadSiblingPackageFiles(fset, filename, file.Name.Name)
+	checkFiles := make([]*ast.File, 0, 1+len(siblings))
+	checkFiles = append(checkFiles, file)
+	checkFiles = append(checkFiles, siblings...)
+	conf := newTypeConfig(nil)
+	_, err = conf.Check(file.Name.Name, fset, checkFiles, nil)
 	return err
 }
 

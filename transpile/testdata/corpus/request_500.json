@@ -1,0 +1,1259 @@
+[
+  {
+    "id": 1,
+    "abstraction": "request",
+    "repo": "google/go-github",
+    "source": "github/issues.go:380,432",
+    "url": "",
+    "name": "GoGitHubIssueListByRepo",
+    "src": "package github\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype IssueListByRepoOptions struct {\n\tOwner string\n\tRepo  string\n\n\t// State filters issues based on their state. Possible values are: open,\n\t// closed, all. Default is \"open\".\n\tState string `url:\"state,omitempty\"`\n\n\t// Assignee filters issues based on their assignee. Possible values are a\n\t// user name, \"none\" for issues that are not assigned, \"*\" for issues with\n\t// any assigned user.\n\tAssignee string `url:\"assignee,omitempty\"`\n\n\t// Direction in which to sort issues. Possible values are: asc, desc.\n\t// Default is \"desc\".\n\tDirection string `url:\"direction,omitempty\"`\n}\n\nfunc ParseListByRepo(r *http.Request) (IssueListByRepoOptions, error) {\n\treturn decide.Request[IssueListByRepoOptions](r, \"GET /repos/{owner}/{repo}/issues\")\n}",
+    "want_subs": [
+      "r.PathValue(\"owner\")",
+      "r.PathValue(\"repo\")",
+      "r.URL.Query().Get(\"state\")",
+      "r.URL.Query().Get(\"assignee\")",
+      "r.URL.Query().Get(\"direction\")"
+    ],
+    "mock_map": {
+      "Assignee": "query",
+      "Direction": "query",
+      "State": "query"
+    }
+  },
+  {
+    "id": 2,
+    "abstraction": "request",
+    "repo": "stripe/stripe-go",
+    "source": "params.go:236,245,247 charge/client.go:38",
+    "url": "",
+    "name": "StripeChargeParamsHeaders",
+    "src": "package stripe\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ChargeParams struct {\n\tAmount   int64  `json:\"amount,omitempty\"`\n\tCurrency string `json:\"currency,omitempty\"`\n\n\tIdempotencyKey string `form:\"-\" json:\"-\"` // Passed as header\n\n\t// StripeContext is used to set the Stripe-Context header on a request.\n\t// The Stripe-Context header can be used to set the account with which\n\t// the request is made. It is preferred to using StripeAccount in new code.\n\tStripeContext string `form:\"-\" json:\"-\"` // Passed as header\n}\n\nfunc ParseChargeCreate(r *http.Request) (ChargeParams, error) {\n\treturn decide.Request[ChargeParams](r, \"POST /v1/charges\")\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode",
+      "r.Header.Get(\"Idempotency-Key\")",
+      "r.Header.Get(\"Stripe-Context\")"
+    ],
+    "mock_map": {
+      "IdempotencyKey": "header",
+      "StripeContext": "header"
+    }
+  },
+  {
+    "id": 3,
+    "abstraction": "request",
+    "repo": "aws/aws-sdk-go-v2",
+    "source": "service/s3/api_op_GetObject.go:185,254,306,421",
+    "url": "",
+    "name": "AWSS3GetObjectInput",
+    "src": "package s3\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype GetObjectInput struct {\n\tBucket string\n\tKey    string\n\n\t// Return the object only if its entity tag (ETag) is the same as the one\n\t// specified in this header; otherwise, return a 412 Precondition Failed error.\n\tIfMatch string\n\n\t// Downloads the specified byte range of an object. For more information about the\n\t// HTTP Range header, see RFC 9110.\n\tRange string\n\n\t// Version ID used to reference a specific version of the object.\n\t// You can only specify null to the versionId query parameter in the request.\n\tVersionId string\n}\n\nfunc ParseGetObject(r *http.Request) (GetObjectInput, error) {\n\treturn decide.Request[GetObjectInput](r, \"GET /{bucket}/{key}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"bucket\")",
+      "r.PathValue(\"key\")",
+      "r.Header.Get(\"If-Match\")",
+      "r.Header.Get(\"Range\")",
+      "r.URL.Query().Get(\"version_id\")"
+    ],
+    "mock_map": {
+      "IfMatch": "header",
+      "Range": "header",
+      "VersionId": "query"
+    }
+  },
+  {
+    "id": 4,
+    "abstraction": "request",
+    "repo": "PagerDuty/go-pagerduty",
+    "source": "incident.go:114,175",
+    "url": "",
+    "name": "PagerDutyListIncidentsOptions",
+    "src": "package pagerduty\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ListIncidentsOptions struct {\n\t// Limit is the pagination parameter that limits the number of results per\n\t// page. PagerDuty defaults this value to 25 if omitted, and sets an upper\n\t// bound of 100.\n\tLimit int `url:\"limit,omitempty\"`\n\n\t// Offset is the pagination parameter that specifies the offset at which to\n\t// start pagination results.\n\tOffset int `url:\"offset,omitempty\"`\n\n\t// Total is the pagination parameter to request that the API return the\n\t// total count of items in the response.\n\tTotal bool `url:\"total,omitempty\"`\n}\n\nfunc ParseListIncidents(r *http.Request) (ListIncidentsOptions, error) {\n\treturn decide.Request[ListIncidentsOptions](r, \"GET /incidents\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"limit\")",
+      "strconv.Atoi",
+      "r.URL.Query().Get(\"offset\")",
+      "r.URL.Query().Get(\"total\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "Limit": "query",
+      "Offset": "query",
+      "Total": "query"
+    }
+  },
+  {
+    "id": 5,
+    "abstraction": "request",
+    "repo": "digitalocean/godo",
+    "source": "godo.go:172 droplets.go:14",
+    "url": "",
+    "name": "DigitalOceanListOptions",
+    "src": "package godo\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ListOptions struct {\n\t// For paginated result sets, page of results to retrieve.\n\tPage int `url:\"page,omitempty\"`\n\n\t// For paginated result sets, the number of results to include per page.\n\tPerPage int `url:\"per_page,omitempty\"`\n\n\t// Whether App responses should include project_id fields. The field will be empty if false or if omitted.\n\tWithProjects bool `url:\"with_projects,omitempty\"`\n}\n\nfunc ParseListDroplets(r *http.Request) (ListOptions, error) {\n\treturn decide.Request[ListOptions](r, \"GET /v2/droplets\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"page\")",
+      "strconv.Atoi",
+      "r.URL.Query().Get(\"per_page\")",
+      "r.URL.Query().Get(\"with_projects\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "Page": "query",
+      "PerPage": "query",
+      "WithProjects": "query"
+    }
+  },
+  {
+    "id": 6,
+    "abstraction": "request",
+    "repo": "databricks/databricks-sdk-go",
+    "source": "service/compute/model.go:4091 service/compute/impl.go:95",
+    "url": "",
+    "name": "DatabricksClusterPolicyPermissions",
+    "src": "package compute\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype GetClusterPolicyPermissionsRequest struct {\n\t// The cluster policy for which to get or manage permissions.\n\t// URL path parameter {id} formatted into /api/2.0/permissions/cluster-policies/%v.\n\tClusterPolicyId string `json:\"-\" url:\"-\"`\n}\n\nfunc ParseGetClusterPolicyPermissions(r *http.Request) (GetClusterPolicyPermissionsRequest, error) {\n\treturn decide.Request[GetClusterPolicyPermissionsRequest](r, \"GET /api/2.0/permissions/cluster-policies/{id}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"id\")"
+    ],
+    "mock_map": {
+      "ClusterPolicyId": "path:id"
+    }
+  },
+  {
+    "id": 7,
+    "abstraction": "request",
+    "repo": "hashicorp/consul",
+    "source": "api/api.go:114,876,881,897 api/kv.go:133",
+    "url": "",
+    "name": "HashiCorpConsulKVQueryOptions",
+    "src": "package api\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype QueryOptions struct {\n\tKey string\n\n\t// Providing a datacenter overwrites the DC provided by the Config.\n\t// Query string parameter set by setQueryOptions (\"dc\").\n\tDatacenter string\n\n\t// AllowStale allows any Consul server (non-leader) to service a read.\n\t// Query string parameter set by setQueryOptions (\"stale\").\n\tAllowStale bool\n\n\t// Token is used to provide a per-request ACL token which overrides the agent's default token.\n\t// Sent in HTTP request header X-Consul-Token.\n\tToken string\n}\n\nfunc ParseKVGet(r *http.Request) (QueryOptions, error) {\n\treturn decide.Request[QueryOptions](r, \"GET /v1/kv/{key}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"key\")",
+      "r.URL.Query().Get(\"datacenter\")",
+      "r.URL.Query().Get(\"allow_stale\")",
+      "strconv.ParseBool",
+      "r.Header.Get(\"Token\")"
+    ],
+    "mock_map": {
+      "AllowStale": "query",
+      "Datacenter": "query",
+      "Token": "header"
+    }
+  },
+  {
+    "id": 8,
+    "abstraction": "request",
+    "repo": "hashicorp/nomad",
+    "source": "api/api.go:58,807 api/jobs.go:185",
+    "url": "",
+    "name": "HashiCorpNomadJobsQueryOptions",
+    "src": "package api\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype QueryOptions struct {\n\t// Providing a datacenter overwrites the region provided by the Config.\n\t// Query string parameter for listing jobs.\n\tRegion string\n\n\t// Namespace is the target namespace for the query.\n\tNamespace string\n\n\t// AllowStale allows any Nomad server (non-leader) to service a read.\n\t// Query string parameter on GET /v1/jobs.\n\tAllowStale bool\n\n\t// AuthToken is the secret ID of an ACL token.\n\t// Sent as HTTP request header X-Nomad-Token.\n\tAuthToken string\n}\n\nfunc ParseJobsList(r *http.Request) (QueryOptions, error) {\n\treturn decide.Request[QueryOptions](r, \"GET /v1/jobs\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"region\")",
+      "r.URL.Query().Get(\"namespace\")",
+      "r.URL.Query().Get(\"allow_stale\")",
+      "strconv.ParseBool",
+      "r.Header.Get(\"Auth-Token\")"
+    ],
+    "mock_map": {
+      "AllowStale": "query",
+      "AuthToken": "header",
+      "Namespace": "query",
+      "Region": "query"
+    }
+  },
+  {
+    "id": 9,
+    "abstraction": "request",
+    "repo": "moby/moby",
+    "source": "api/types/container/exec_create_request.go:5 client/container_exec.go:45",
+    "url": "",
+    "name": "MobyExecCreateRequest",
+    "src": "package container\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ExecCreateRequest struct {\n\tID string\n\n\t// User that will run the command. JSON request body field on POST /containers/{id}/exec.\n\tUser string\n\n\t// Is the container in privileged mode. JSON request body field on POST /containers/{id}/exec.\n\tPrivileged bool\n\n\t// Working directory. JSON request body field on POST /containers/{id}/exec.\n\tWorkingDir string\n}\n\nfunc ParseExecCreate(r *http.Request) (ExecCreateRequest, error) {\n\treturn decide.Request[ExecCreateRequest](r, \"POST /containers/{id}/exec\")\n}",
+    "want_subs": [
+      "r.PathValue(\"id\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "Privileged": "json_body",
+      "User": "json_body",
+      "WorkingDir": "json_body"
+    }
+  },
+  {
+    "id": 10,
+    "abstraction": "request",
+    "repo": "xanzy/go-gitlab",
+    "source": "issues.go:302,346",
+    "url": "",
+    "name": "GoGitLabListProjectIssuesOptions",
+    "src": "package gitlab\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ListProjectIssuesOptions struct {\n\t// ProjectID is substituted into the URL path parameter {id} in projects/%s/issues.\n\tProjectID string\n\n\tState   string `url:\"state,omitempty\" json:\"state,omitempty\"`\n\tOrderBy string `url:\"order_by,omitempty\" json:\"order_by,omitempty\"`\n}\n\nfunc ParseListProjectIssues(r *http.Request) (ListProjectIssuesOptions, error) {\n\treturn decide.Request[ListProjectIssuesOptions](r, \"GET /projects/{id}/issues\")\n}",
+    "want_subs": [
+      "r.PathValue(\"id\")",
+      "r.URL.Query().Get(\"state\")",
+      "r.URL.Query().Get(\"order_by\")"
+    ],
+    "mock_map": {
+      "OrderBy": "query",
+      "ProjectID": "path:id",
+      "State": "query"
+    }
+  },
+  {
+    "id": 11,
+    "abstraction": "request",
+    "repo": "buildkite/go-buildkite",
+    "source": "artifacts.go:37,50",
+    "url": "https://github.com/buildkite/go-buildkite/blob/main/artifacts.go#L37",
+    "name": "BuildkiteListArtifactsByBuild",
+    "src": "package buildkite\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ArtifactListOptions specifies the optional parameters to the\n// ArtifactsService.List method.\ntype ArtifactListOptions struct {\n\tOrg      string\n\tPipeline string\n\tBuild    string\n\n\t// Filters the results by the given artifact state (e.g. \"new\", \"finished\", \"error\", \"deleted\", \"expired\")\n\tState string `url:\"state,omitempty\"`\n\n\t// Filters the results by the given artifact path\n\tPath string `url:\"path,omitempty\"`\n\n\t// Page of results to return.\n\tPage int `url:\"page,omitempty\"`\n\n\t// Number of results per page.\n\tPerPage int `url:\"per_page,omitempty\"`\n}\n\nfunc ParseListArtifactsByBuild(r *http.Request) (ArtifactListOptions, error) {\n\treturn decide.Request[ArtifactListOptions](r, \"GET /v2/organizations/{org}/pipelines/{pipeline}/builds/{build}/artifacts\")\n}",
+    "want_subs": [
+      "r.PathValue(\"org\")",
+      "r.PathValue(\"pipeline\")",
+      "r.PathValue(\"build\")",
+      "r.URL.Query().Get(\"state\")",
+      "r.URL.Query().Get(\"path\")",
+      "r.URL.Query().Get(\"page\")",
+      "strconv.Atoi",
+      "r.URL.Query().Get(\"per_page\")"
+    ],
+    "mock_map": {
+      "State": "query",
+      "Path": "query",
+      "Page": "query",
+      "PerPage": "query"
+    }
+  },
+  {
+    "id": 12,
+    "abstraction": "request",
+    "repo": "buildkite/go-buildkite",
+    "source": "pipelines.go:166,223",
+    "url": "https://github.com/buildkite/go-buildkite/blob/main/pipelines.go#L166",
+    "name": "BuildkiteListPipelines",
+    "src": "package buildkite\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// PipelineListOptions specifies the optional parameters to the\n// PipelinesService.List method.\ntype PipelineListOptions struct {\n\tOrg string\n\n\t// Filters the results by the pipeline name.\n\tName string `url:\"name,omitempty\"`\n\n\t// filters the results by the name of the source repository.\n\tRepository string `url:\"repository,omitempty\"`\n\n\t// For paginated result sets, page of results to retrieve.\n\tPage    int `url:\"page,omitempty\"`\n\tPerPage int `url:\"per_page,omitempty\"`\n}\n\nfunc ParseListPipelines(r *http.Request) (PipelineListOptions, error) {\n\treturn decide.Request[PipelineListOptions](r, \"GET /v2/organizations/{org}/pipelines\", PipelineListOptions{PerPage: 30})\n}",
+    "want_subs": [
+      "r.PathValue(\"org\")",
+      "r.URL.Query().Get(\"name\")",
+      "r.URL.Query().Get(\"repository\")",
+      "r.URL.Query().Get(\"page\")",
+      "strconv.Atoi",
+      ".PerPage = 30"
+    ],
+    "mock_map": {
+      "Name": "query",
+      "Repository": "query",
+      "Page": "query"
+    }
+  },
+  {
+    "id": 13,
+    "abstraction": "request",
+    "repo": "cloudflare/cloudflare-go",
+    "source": "dns/analyticsreport.go:173",
+    "url": "https://github.com/cloudflare/cloudflare-go/blob/main/dns/analyticsreport.go#L173",
+    "name": "CloudflareDNSAnalyticsReport",
+    "src": "package dns\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype AnalyticsReportGetParams struct {\n\t// Identifier.\n\tZoneID string\n\n\t// A comma-separated list of dimensions to group results by.\n\tDimensions string\n\n\t// Segmentation filter in 'attribute operator value' format.\n\tFilters string\n\n\t// Limit number of returned metrics.\n\tLimit int64\n\n\t// A comma-separated list of metrics to query.\n\tMetrics string\n\n\t// A comma-separated list of dimensions to sort by, where each dimension may be\n\t// prefixed by - (descending) or + (ascending).\n\tSort string\n}\n\nfunc ParseAnalyticsReportGet(r *http.Request) (AnalyticsReportGetParams, error) {\n\treturn decide.Request[AnalyticsReportGetParams](r, \"GET /client/v4/zones/{zone_id}/dns_analytics/report\")\n}",
+    "want_subs": [
+      "r.PathValue(\"zone_id\")",
+      "r.URL.Query().Get(\"dimensions\")",
+      "r.URL.Query().Get(\"filters\")",
+      "r.URL.Query().Get(\"limit\")",
+      "strconv.ParseInt",
+      "r.URL.Query().Get(\"metrics\")",
+      "r.URL.Query().Get(\"sort\")"
+    ],
+    "mock_map": {
+      "Dimensions": "query",
+      "Filters": "query",
+      "Limit": "query",
+      "Metrics": "query",
+      "Sort": "query"
+    }
+  },
+  {
+    "id": 14,
+    "abstraction": "request",
+    "repo": "cloudflare/cloudflare-go",
+    "source": "zones/zone.go:579",
+    "url": "https://github.com/cloudflare/cloudflare-go/blob/main/zones/zone.go#L579",
+    "name": "CloudflareListZones",
+    "src": "package zones\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ZoneListParams struct {\n\t// Direction to order zones.\n\tDirection string\n\n\t// Whether to match all search requirements or at least one (any).\n\tMatch string\n\n\t// A domain name. Optional filter operators can be provided to refine the search.\n\tName string\n\n\t// Field to order zones by.\n\tOrder string\n\n\t// Page number of paginated results.\n\tPage float64\n\n\t// Number of zones per page.\n\tPerPage float64\n\n\t// Specify a zone status to filter by.\n\tStatus string\n}\n\nfunc ParseZoneList(r *http.Request) (ZoneListParams, error) {\n\treturn decide.Request[ZoneListParams](r, \"GET /client/v4/zones\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"direction\")",
+      "r.URL.Query().Get(\"match\")",
+      "r.URL.Query().Get(\"name\")",
+      "r.URL.Query().Get(\"order\")",
+      "r.URL.Query().Get(\"page\")",
+      "strconv.ParseFloat",
+      "r.URL.Query().Get(\"per_page\")",
+      "r.URL.Query().Get(\"status\")"
+    ],
+    "mock_map": {
+      "Direction": "query",
+      "Match": "query",
+      "Name": "query",
+      "Order": "query",
+      "Page": "query",
+      "PerPage": "query",
+      "Status": "query"
+    }
+  },
+  {
+    "id": 15,
+    "abstraction": "request",
+    "repo": "hetznercloud/hcloud-go",
+    "source": "hcloud/server.go:243,268",
+    "url": "https://github.com/hetznercloud/hcloud-go/blob/main/hcloud/server.go#L243",
+    "name": "HetznerListServers",
+    "src": "package hcloud\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ServerListOpts specifies options for listing servers.\ntype ServerListOpts struct {\n\tPage          int    // Page (starting at 1)\n\tPerPage       int    // Items per page (0 means default)\n\tLabelSelector string // Label selector for filtering by labels\n\n\t// Filter servers by name query parameter.\n\tName string\n}\n\nfunc ParseServerList(r *http.Request) (ServerListOpts, error) {\n\treturn decide.Request[ServerListOpts](r, \"GET /v1/servers\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"page\")",
+      "r.URL.Query().Get(\"per_page\")",
+      "r.URL.Query().Get(\"label_selector\")",
+      "r.URL.Query().Get(\"name\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "Page": "query",
+      "PerPage": "query",
+      "LabelSelector": "query",
+      "Name": "query"
+    }
+  },
+  {
+    "id": 16,
+    "abstraction": "request",
+    "repo": "hetznercloud/hcloud-go",
+    "source": "hcloud/server.go:825,831",
+    "url": "https://github.com/hetznercloud/hcloud-go/blob/main/hcloud/server.go#L825",
+    "name": "HetznerServerChangeType",
+    "src": "package hcloud\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ServerChangeTypeOpts specifies options for changing a server's type.\ntype ServerChangeTypeOpts struct {\n\tID          int64\n\tServerType  string // new server type\n\tUpgradeDisk bool   // whether disk should be upgraded\n}\n\nfunc ParseServerChangeType(r *http.Request) (ServerChangeTypeOpts, error) {\n\treturn decide.Request[ServerChangeTypeOpts](r, \"POST /v1/servers/{id}/actions/change_type\")\n}",
+    "want_subs": [
+      "r.PathValue(\"id\")",
+      "strconv.ParseInt",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "ServerType": "json_body",
+      "UpgradeDisk": "json_body"
+    }
+  },
+  {
+    "id": 17,
+    "abstraction": "request",
+    "repo": "linode/linodego",
+    "source": "domains.go:56",
+    "url": "https://github.com/linode/linodego/blob/main/domains.go#L56",
+    "name": "LinodeCreateDomain",
+    "src": "package linodego\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// DomainCreateOptions fields are those accepted by CreateDomain\ntype DomainCreateOptions struct {\n\t// The domain this Domain represents. These must be unique in our system.\n\tDomain string `json:\"domain\"`\n\n\t// A description for this Domain. This is for display purposes only.\n\tDescription string `json:\"description,omitzero\"`\n\n\t// Start of Authority email address. This is required for master Domains.\n\tSOAEmail string\n\n\t// The interval, in seconds, at which a failed refresh should be retried.\n\tRetrySec int\n\n\t// The amount of time in seconds that may pass before this Domain is no longer authoritative.\n\tTTLSec int\n}\n\nfunc ParseDomainCreate(r *http.Request) (DomainCreateOptions, error) {\n\treturn decide.Request[DomainCreateOptions](r, \"POST /v4/domains\")\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "SOAEmail": "json_body",
+      "RetrySec": "json_body",
+      "TTLSec": "json_body"
+    }
+  },
+  {
+    "id": 18,
+    "abstraction": "request",
+    "repo": "linode/linodego",
+    "source": "instances.go:168",
+    "url": "https://github.com/linode/linodego/blob/main/instances.go#L168",
+    "name": "LinodeCreateInstance",
+    "src": "package linodego\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// InstanceCreateOptions require only Region and Type\ntype InstanceCreateOptions struct {\n\tRegion         string `json:\"region\"`\n\tType           string `json:\"type\"`\n\tLabel          string `json:\"label,omitzero\"`\n\tImage          string `json:\"image,omitzero\"`\n\tBackupsEnabled bool   `json:\"backups_enabled,omitzero\"`\n\n\t// Creation fields that need to be set explicitly false, \"\", or 0\n\tSwapSize int\n\t// Whether the new Linode should be booted after creation.\n\tBooted bool\n}\n\nfunc ParseInstanceCreate(r *http.Request) (InstanceCreateOptions, error) {\n\treq, err := decide.Request[InstanceCreateOptions](r, \"POST /v4/linode/instances\")\n\treturn req, err\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "SwapSize": "json_body",
+      "Booted": "json_body"
+    }
+  },
+  {
+    "id": 19,
+    "abstraction": "request",
+    "repo": "vultr/govultr",
+    "source": "domain_record.go:37,64",
+    "url": "https://github.com/vultr/govultr/blob/master/domain_record.go#L37",
+    "name": "VultrCreateDomainRecord",
+    "src": "package govultr\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// DomainRecordCreateReq struct to use for create domain record calls.\ntype DomainRecordCreateReq struct {\n\t// Domain name in the URL path.\n\tDomain string\n\n\tName     string `json:\"name\"`\n\tType     string `json:\"type\"`\n\tData     string `json:\"data\"`\n\t// Time-to-live for the DNS record in seconds.\n\tTTL      int\n\t// Priority value for MX and SRV records.\n\tPriority int\n}\n\nfunc ParseDomainRecordCreate(r *http.Request) (DomainRecordCreateReq, error) {\n\treturn decide.Request[DomainRecordCreateReq](r, \"POST /v2/domains/{domain}/records\")\n}",
+    "want_subs": [
+      "r.PathValue(\"domain\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "TTL": "json_body",
+      "Priority": "json_body"
+    }
+  },
+  {
+    "id": 20,
+    "abstraction": "request",
+    "repo": "vultr/govultr",
+    "source": "instance.go:176",
+    "url": "https://github.com/vultr/govultr/blob/master/instance.go#L176",
+    "name": "VultrUpdateBackupSchedule",
+    "src": "package govultr\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// BackupScheduleReq struct used to create a backup schedule for an instance.\ntype BackupScheduleReq struct {\n\tInstanceID string\n\tType       string `json:\"type\"`\n\t// Hour of day (UTC) in which backups run.\n\tHour int\n\t// Day of week for weekly backups.\n\tDow int\n\t// Day of month for monthly backups.\n\tDom int\n}\n\nfunc ParseBackupSchedule(r *http.Request) (BackupScheduleReq, error) {\n\treturn decide.Request[BackupScheduleReq](r, \"POST /v2/instances/{instance_id}/backup-schedule\")\n}",
+    "want_subs": [
+      "r.PathValue(\"instance_id\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "Hour": "json_body",
+      "Dow": "json_body",
+      "Dom": "json_body"
+    }
+  },
+  {
+    "id": 21,
+    "abstraction": "request",
+    "repo": "fastly/go-fastly",
+    "source": "fastly/backend.go:248,269",
+    "url": "https://github.com/fastly/go-fastly/blob/main/fastly/backend.go#L248",
+    "name": "FastlyGetBackend",
+    "src": "package fastly\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// GetBackendInput is used as input to the GetBackend function.\ntype GetBackendInput struct {\n\t// Name is the name of the backend to fetch (required).\n\tName string\n\t// ServiceID is the ID of the service (required).\n\tServiceID string\n\t// ServiceVersion is the specific configuration version (required).\n\tServiceVersion int\n}\n\nfunc ParseGetBackend(r *http.Request) (GetBackendInput, error) {\n\treturn decide.Request[GetBackendInput](r, \"GET /service/{service_id}/version/{version}/backend/{name}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"name\")",
+      "r.PathValue(\"service_id\")",
+      "r.PathValue(\"version\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "ServiceVersion": "path:version"
+    }
+  },
+  {
+    "id": 22,
+    "abstraction": "request",
+    "repo": "fastly/go-fastly",
+    "source": "fastly/acl_entry.go:25,55",
+    "url": "https://github.com/fastly/go-fastly/blob/main/fastly/acl_entry.go#L25",
+    "name": "FastlyGetACLEntries",
+    "src": "package fastly\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype GetACLEntriesInput struct {\n\t// ACLID is an alphanumeric string identifying a ACL (required).\n\tACLID string\n\t// Direction is the direction in which to sort results.\n\tDirection string\n\t// Page is the current page.\n\tPage int\n\t// PerPage is the number of records per page.\n\tPerPage int\n\t// ServiceID is an alphanumeric string identifying the service (required).\n\tServiceID string\n\t// Sort is the field on which to sort.\n\tSort string\n}\n\nfunc ParseGetACLEntries(r *http.Request) (GetACLEntriesInput, error) {\n\treturn decide.Request[GetACLEntriesInput](r, \"GET /service/{service_id}/acl/{acl_id}/entries\")\n}",
+    "want_subs": [
+      "r.PathValue(\"acl_id\")",
+      "r.PathValue(\"service_id\")",
+      "r.URL.Query().Get(\"direction\")",
+      "r.URL.Query().Get(\"page\")",
+      "r.URL.Query().Get(\"per_page\")",
+      "r.URL.Query().Get(\"sort\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "Direction": "query",
+      "Page": "query",
+      "PerPage": "query",
+      "Sort": "query"
+    }
+  },
+  {
+    "id": 23,
+    "abstraction": "request",
+    "repo": "mailgun/mailgun-go",
+    "source": "domains.go:204,214",
+    "url": "https://github.com/mailgun/mailgun-go/blob/main/domains.go#L204",
+    "name": "MailgunGetDomain",
+    "src": "package mailgun\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype GetDomainOptions struct {\n\t// Name of the Mailgun domain in path /v4/domains/{name}.\n\tDomain string\n\n\t// If set to true, domain payload will include dkim_host and mailfrom_host\n\tExtended bool\n\n\t// Domain payload will include sending and receiving dns records payload\n\tWithDNS bool\n}\n\nfunc ParseGetDomain(r *http.Request) (GetDomainOptions, error) {\n\treturn decide.Request[GetDomainOptions](r, \"GET /v4/domains/{name}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"name\")",
+      "r.URL.Query().Get(\"extended\")",
+      "r.URL.Query().Get(\"with_dns\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "Domain": "path:name",
+      "Extended": "query",
+      "WithDNS": "query"
+    }
+  },
+  {
+    "id": 24,
+    "abstraction": "request",
+    "repo": "mailgun/mailgun-go",
+    "source": "domains.go:11,34",
+    "url": "https://github.com/mailgun/mailgun-go/blob/main/domains.go#L11",
+    "name": "MailgunListDomains",
+    "src": "package mailgun\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ListDomainsOptions struct {\n\t// Maximum number of domains to return.\n\tLimit int\n\n\t// If sorting is not specified domains are returned in reverse creation date order.\n\tSort string\n\n\t// Get only domains with a specific authority.\n\tAuthority string\n\n\t// Search domains by the given partial or complete name. Does not support wildcards.\n\tSearch string\n\n\t// Search on every domain that belongs to any subaccounts under this account.\n\tIncludeSubaccounts bool\n}\n\nfunc ParseListDomains(r *http.Request) (ListDomainsOptions, error) {\n\treturn decide.Request[ListDomainsOptions](r, \"GET /v4/domains\", ListDomainsOptions{Limit: 100})\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"sort\")",
+      "r.URL.Query().Get(\"authority\")",
+      "r.URL.Query().Get(\"search\")",
+      "r.URL.Query().Get(\"include_subaccounts\")",
+      "strconv.ParseBool",
+      ".Limit = 100"
+    ],
+    "mock_map": {
+      "Sort": "query",
+      "Authority": "query",
+      "Search": "query",
+      "IncludeSubaccounts": "query"
+    }
+  },
+  {
+    "id": 25,
+    "abstraction": "request",
+    "repo": "mailgun/mailgun-go",
+    "source": "events.go:14,40",
+    "url": "https://github.com/mailgun/mailgun-go/blob/main/events.go#L14",
+    "name": "MailgunListEvents",
+    "src": "package mailgun\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ListEventOptions modifies the behavior of ListEvents()\ntype ListEventOptions struct {\n\tDomain string\n\n\t// ForceAscending forces Mailgun to use ascending traversal order of events.\n\tForceAscending bool\n\t// ForceDescending forces Mailgun to use descending traversal order of events.\n\tForceDescending bool\n\t// Compact, if true, compacts the returned JSON to minimize transmission bandwidth.\n\tCompact bool\n\t// Limit caps the number of results returned. If left unspecified, Mailgun assumes 100.\n\tLimit int\n}\n\nfunc ParseListEvents(r *http.Request) (ListEventOptions, error) {\n\treturn decide.Request[ListEventOptions](r, \"GET /v3/{domain}/events\")\n}",
+    "want_subs": [
+      "r.PathValue(\"domain\")",
+      "r.URL.Query().Get(\"force_ascending\")",
+      "r.URL.Query().Get(\"force_descending\")",
+      "r.URL.Query().Get(\"compact\")",
+      "r.URL.Query().Get(\"limit\")",
+      "strconv.ParseBool",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "ForceAscending": "query",
+      "ForceDescending": "query",
+      "Compact": "query",
+      "Limit": "query"
+    }
+  },
+  {
+    "id": 26,
+    "abstraction": "request",
+    "repo": "drone/drone-go",
+    "source": "drone/client.go:75,80",
+    "url": "https://github.com/drone/drone-go/blob/master/drone/client.go#L75",
+    "name": "DroneListBuildsOptions",
+    "src": "package drone\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ListOptions struct {\n\tOwner string\n\tName  string\n\t// Page query parameter for pagination.\n\tPage int\n\t// Size sets the per_page query parameter.\n\tSize int\n}\n\nfunc ParseListBuilds(r *http.Request) (ListOptions, error) {\n\treturn decide.Request[ListOptions](r, \"GET /api/repos/{owner}/{name}/builds\")\n}",
+    "want_subs": [
+      "r.PathValue(\"owner\")",
+      "r.PathValue(\"name\")",
+      "r.URL.Query().Get(\"page\")",
+      "r.URL.Query().Get(\"size\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "Page": "query",
+      "Size": "query"
+    }
+  },
+  {
+    "id": 27,
+    "abstraction": "request",
+    "repo": "bwmarrin/discordgo",
+    "source": "message.go:266",
+    "url": "https://github.com/bwmarrin/discordgo/blob/master/message.go#L266",
+    "name": "DiscordEditMessage",
+    "src": "package discordgo\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// MessageEdit is used to chain parameters via ChannelMessageEditComplex.\ntype MessageEdit struct {\n\tContent string `json:\"content,omitempty\"`\n\tFlags   int    `json:\"flags,omitempty\"`\n\n\t// Message ID path parameter {message_id}.\n\tID string\n\t// Channel ID path parameter {channel_id}.\n\tChannel string\n}\n\nfunc ParseMessageEdit(r *http.Request) (MessageEdit, error) {\n\treturn decide.Request[MessageEdit](r, \"PATCH /channels/{channel_id}/messages/{message_id}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"message_id\")",
+      "r.PathValue(\"channel_id\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "ID": "path:message_id",
+      "Channel": "path:channel_id"
+    }
+  },
+  {
+    "id": 28,
+    "abstraction": "request",
+    "repo": "bwmarrin/discordgo",
+    "source": "webhook.go:29",
+    "url": "https://github.com/bwmarrin/discordgo/blob/master/webhook.go#L29",
+    "name": "DiscordExecuteWebhook",
+    "src": "package discordgo\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// WebhookParams is a struct for webhook params, used in the WebhookExecute command.\ntype WebhookParams struct {\n\tWebhookID    string\n\tWebhookToken string\n\n\tContent   string `json:\"content,omitempty\"`\n\tUsername  string `json:\"username,omitempty\"`\n\tAvatarURL string `json:\"avatar_url,omitempty\"`\n\tTTS       bool   `json:\"tts,omitempty\"`\n\t// Name of the thread to create.\n\t// NOTE: can only be set if the webhook channel is a forum.\n\tThreadName string\n}\n\nfunc ParseWebhookExecute(r *http.Request) (WebhookParams, error) {\n\treturn decide.Request[WebhookParams](r, \"POST /webhooks/{webhook_id}/{webhook_token}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"webhook_id\")",
+      "r.PathValue(\"webhook_token\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "ThreadName": "json_body"
+    }
+  },
+  {
+    "id": 29,
+    "abstraction": "request",
+    "repo": "elastic/go-elasticsearch",
+    "source": "esapi/api.index.go:54,105",
+    "url": "https://github.com/elastic/go-elasticsearch/blob/main/esapi/api.index.go#L54",
+    "name": "ElasticsearchIndexDocument",
+    "src": "package esapi\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// IndexRequest configures the Index API request.\ntype IndexRequest struct {\n\tIndex string\n\t// Document ID path parameter {id} on PUT /{index}/_doc/{id}.\n\tDocumentID string\n\n\t// Explicit operation type query parameter (create or index).\n\tOpType string\n\t// ID of the pipeline to use to preprocess incoming documents.\n\tPipeline string\n\t// Refresh the affected shards immediately (true, false, wait_for).\n\tRefresh string\n\t// Pretty-print the JSON response.\n\tPretty bool\n\t// Return human-readable statistics.\n\tHuman bool\n}\n\nfunc ParseIndexRequest(r *http.Request) (IndexRequest, error) {\n\treturn decide.Request[IndexRequest](r, \"PUT /{index}/_doc/{id}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"index\")",
+      "r.PathValue(\"id\")",
+      "r.URL.Query().Get(\"op_type\")",
+      "r.URL.Query().Get(\"pipeline\")",
+      "r.URL.Query().Get(\"refresh\")",
+      "r.URL.Query().Get(\"pretty\")",
+      "r.URL.Query().Get(\"human\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "DocumentID": "path:id",
+      "OpType": "query",
+      "Pipeline": "query",
+      "Refresh": "query",
+      "Pretty": "query",
+      "Human": "query"
+    }
+  },
+  {
+    "id": 30,
+    "abstraction": "request",
+    "repo": "elastic/go-elasticsearch",
+    "source": "esapi/api.cat.indices.go:53,98",
+    "url": "https://github.com/elastic/go-elasticsearch/blob/main/esapi/api.cat.indices.go#L53",
+    "name": "ElasticsearchCatIndices",
+    "src": "package esapi\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// CatIndicesRequest configures the Cat Indices API request.\ntype CatIndicesRequest struct {\n\tIndex string\n\n\t// Unit used to display byte values.\n\tBytes string\n\t// Short version of the Accept header (json, yaml, text).\n\tFormat string\n\t// Filter indices by health status (green, yellow, red).\n\tHealth string\n\t// Return help information as query parameter.\n\tHelp bool\n\t// Include primary shard metrics only.\n\tPri bool\n\t// Verbose output with column headers.\n\tV bool\n}\n\nfunc ParseCatIndices(r *http.Request) (CatIndicesRequest, error) {\n\treturn decide.Request[CatIndicesRequest](r, \"GET /_cat/indices/{index}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"index\")",
+      "r.URL.Query().Get(\"bytes\")",
+      "r.URL.Query().Get(\"format\")",
+      "r.URL.Query().Get(\"health\")",
+      "r.URL.Query().Get(\"help\")",
+      "r.URL.Query().Get(\"pri\")",
+      "r.URL.Query().Get(\"v\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "Bytes": "query",
+      "Format": "query",
+      "Health": "query",
+      "Help": "query",
+      "Pri": "query",
+      "V": "query"
+    }
+  },
+  {
+    "id": 31,
+    "abstraction": "request",
+    "repo": "go-gitea/gitea",
+    "source": "modules/structs/issue.go:91",
+    "url": "https://github.com/go-gitea/gitea/blob/main/modules/structs/issue.go#L91",
+    "name": "GiteaCreateIssue",
+    "src": "package structs\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// CreateIssueOption options to create one issue\ntype CreateIssueOption struct {\n\tOwner string\n\tRepo  string\n\n\t// required:true\n\tTitle string `json:\"title\"`\n\tBody  string `json:\"body\"`\n\tRef   string `json:\"ref\"`\n\t// milestone id in JSON body\n\tMilestone int64\n\t// whether issue starts closed\n\tClosed bool\n}\n\nfunc ParseCreateIssue(r *http.Request) (CreateIssueOption, error) {\n\treturn decide.Request[CreateIssueOption](r, \"POST /api/v1/repos/{owner}/{repo}/issues\")\n}",
+    "want_subs": [
+      "r.PathValue(\"owner\")",
+      "r.PathValue(\"repo\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "Milestone": "json_body",
+      "Closed": "json_body"
+    }
+  },
+  {
+    "id": 32,
+    "abstraction": "request",
+    "repo": "go-gitea/gitea",
+    "source": "modules/structs/repo.go:149",
+    "url": "https://github.com/go-gitea/gitea/blob/main/modules/structs/repo.go#L149",
+    "name": "GiteaCreateRepo",
+    "src": "package structs\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// CreateRepoOption options when creating repository\ntype CreateRepoOption struct {\n\t// Name of the repository to create\n\tName string `json:\"name\"`\n\t// Description of the repository to create\n\tDescription string `json:\"description\"`\n\t// Whether the repository is private\n\tPrivate bool\n\t// Whether the repository should be auto-initialized?\n\tAutoInit bool\n\t// DefaultBranch of the repository (used when initializes and in template)\n\tDefaultBranch string\n\t// TrustModel of the repository\n\tTrustModel string\n}\n\nfunc ParseCreateRepo(r *http.Request) (CreateRepoOption, error) {\n\treturn decide.Request[CreateRepoOption](r, \"POST /api/v1/user/repos\")\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "Private": "json_body",
+      "AutoInit": "json_body",
+      "DefaultBranch": "json_body",
+      "TrustModel": "json_body"
+    }
+  },
+  {
+    "id": 33,
+    "abstraction": "request",
+    "repo": "go-gitea/gitea",
+    "source": "modules/structs/user.go:104",
+    "url": "https://github.com/go-gitea/gitea/blob/main/modules/structs/user.go#L104",
+    "name": "GiteaRenameUser",
+    "src": "package structs\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// RenameUserOption options when renaming a user\ntype RenameUserOption struct {\n\tUsername string\n\n\t// New username for this user. This name cannot be in use yet by any other user.\n\tNewName string\n}\n\nfunc ParseRenameUser(r *http.Request) (RenameUserOption, error) {\n\treturn decide.Request[RenameUserOption](r, \"POST /api/v1/admin/users/{username}/rename\")\n}",
+    "want_subs": [
+      "r.PathValue(\"username\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "NewName": "json_body"
+    }
+  },
+  {
+    "id": 34,
+    "abstraction": "request",
+    "repo": "hashicorp/vault",
+    "source": "api/sys_mounts.go:395",
+    "url": "https://github.com/hashicorp/vault/blob/main/api/sys_mounts.go#L395",
+    "name": "VaultMountSecretsEngine",
+    "src": "package api\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype MountInput struct {\n\tPath                  string\n\tType                  string `json:\"type\"`\n\tDescription           string `json:\"description\"`\n\tLocal                 bool   `json:\"local\"`\n\tSealWrap              bool   `json:\"seal_wrap\"`\n\tExternalEntropyAccess bool   `json:\"external_entropy_access\"`\n\n\t// Deprecated: Newer server responses should be returning this information in the\n\t// Type field (json: \"type\") instead.\n\tPluginName string\n\n\t// Vault authentication token sent via X-Vault-Token header.\n\tVaultToken string\n}\n\nfunc ParseMountInput(r *http.Request) (MountInput, error) {\n\treturn decide.Request[MountInput](r, \"POST /v1/sys/mounts/{path}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"path\")",
+      "json.NewDecoder(r.Body).Decode",
+      "r.Header.Get(\"Vault-Token\")"
+    ],
+    "mock_map": {
+      "PluginName": "json_body",
+      "VaultToken": "header"
+    }
+  },
+  {
+    "id": 35,
+    "abstraction": "request",
+    "repo": "hashicorp/vault",
+    "source": "api/kv_v2.go:43",
+    "url": "https://github.com/hashicorp/vault/blob/main/api/kv_v2.go#L43",
+    "name": "VaultKVv2PutMetadata",
+    "src": "package api\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// KVMetadataPutInput is the subset of metadata that can be replaced for a\n// KV v2 secret using the PutMetadata method.\ntype KVMetadataPutInput struct {\n\tMount string\n\tPath  string\n\n\t// Require Check-And-Set on writes to this secret.\n\tCASRequired bool\n\t// Maximum number of versions to keep in the KV store.\n\tMaxVersions int\n}\n\nfunc ParseKVMetadataPut(r *http.Request) (KVMetadataPutInput, error) {\n\treturn decide.Request[KVMetadataPutInput](r, \"POST /v1/{mount}/metadata/{path}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"mount\")",
+      "r.PathValue(\"path\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "CASRequired": "json_body",
+      "MaxVersions": "json_body"
+    }
+  },
+  {
+    "id": 36,
+    "abstraction": "request",
+    "repo": "kubernetes/apimachinery",
+    "source": "pkg/apis/meta/v1/types.go:365",
+    "url": "https://github.com/kubernetes/apimachinery/blob/master/pkg/apis/meta/v1/types.go#L365",
+    "name": "K8sListPodsOptions",
+    "src": "package v1\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ListOptions is the query options to a standard REST list call.\ntype ListOptions struct {\n\tNamespace string\n\n\t// A selector to restrict the list of returned objects by their labels.\n\tLabelSelector string `json:\"labelSelector,omitempty\"`\n\t// A selector to restrict the list of returned objects by their fields.\n\tFieldSelector string `json:\"fieldSelector,omitempty\"`\n\t// Watch for changes to the described resources and return them as a stream.\n\tWatch bool `json:\"watch,omitempty\"`\n\t// allowWatchBookmarks requests watch events with type \"BOOKMARK\".\n\tAllowWatchBookmarks bool `json:\"allowWatchBookmarks,omitempty\"`\n\t// resourceVersion sets a constraint on what resource versions a request may be served from.\n\tResourceVersion string `json:\"resourceVersion,omitempty\"`\n\t// limit is a maximum number of responses to return for a list call.\n\tLimit int64 `json:\"limit,omitempty\"`\n}\n\nfunc ParseListPods(r *http.Request) (ListOptions, error) {\n\treturn decide.Request[ListOptions](r, \"GET /api/v1/namespaces/{namespace}/pods\")\n}",
+    "want_subs": [
+      "r.PathValue(\"namespace\")",
+      "r.URL.Query().Get(\"label_selector\")",
+      "r.URL.Query().Get(\"field_selector\")",
+      "r.URL.Query().Get(\"watch\")",
+      "r.URL.Query().Get(\"allow_watch_bookmarks\")",
+      "r.URL.Query().Get(\"resource_version\")",
+      "r.URL.Query().Get(\"limit\")",
+      "strconv.ParseBool",
+      "strconv.ParseInt"
+    ],
+    "mock_map": {
+      "LabelSelector": "query",
+      "FieldSelector": "query",
+      "Watch": "query",
+      "AllowWatchBookmarks": "query",
+      "ResourceVersion": "query",
+      "Limit": "query"
+    }
+  },
+  {
+    "id": 37,
+    "abstraction": "request",
+    "repo": "kubernetes/apimachinery",
+    "source": "pkg/apis/meta/v1/types.go:538",
+    "url": "https://github.com/kubernetes/apimachinery/blob/master/pkg/apis/meta/v1/types.go#L538",
+    "name": "K8sGetPodOptions",
+    "src": "package v1\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// GetOptions is the standard query options to the standard REST get call.\ntype GetOptions struct {\n\tNamespace string\n\tName      string\n\n\t// resourceVersion sets a constraint on what resource versions a request may be served from.\n\tResourceVersion string `json:\"resourceVersion,omitempty\"`\n}\n\nfunc ParseGetPod(r *http.Request) (GetOptions, error) {\n\treturn decide.Request[GetOptions](r, \"GET /api/v1/namespaces/{namespace}/pods/{name}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"namespace\")",
+      "r.PathValue(\"name\")",
+      "r.URL.Query().Get(\"resource_version\")"
+    ],
+    "mock_map": {
+      "ResourceVersion": "query"
+    }
+  },
+  {
+    "id": 38,
+    "abstraction": "request",
+    "repo": "kubernetes/apimachinery",
+    "source": "pkg/apis/meta/v1/types.go:578",
+    "url": "https://github.com/kubernetes/apimachinery/blob/master/pkg/apis/meta/v1/types.go#L578",
+    "name": "K8sDeletePodOptions",
+    "src": "package v1\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// DeleteOptions may be provided when deleting an API object.\ntype DeleteOptions struct {\n\tNamespace string\n\tName      string\n\n\t// The duration in seconds before the object should be deleted.\n\tGracePeriodSeconds int64 `json:\"gracePeriodSeconds,omitempty\"`\n\t// Deprecated: please use the PropagationPolicy. Should the dependent objects be orphaned.\n\tOrphanDependents bool `json:\"orphanDependents,omitempty\"`\n\t// Whether and how garbage collector will perform propagation (Orphan, Background, Foreground).\n\tPropagationPolicy string `json:\"propagationPolicy,omitempty\"`\n}\n\nfunc ParseDeletePod(r *http.Request) (DeleteOptions, error) {\n\treturn decide.Request[DeleteOptions](r, \"DELETE /api/v1/namespaces/{namespace}/pods/{name}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"namespace\")",
+      "r.PathValue(\"name\")",
+      "r.URL.Query().Get(\"grace_period_seconds\")",
+      "r.URL.Query().Get(\"orphan_dependents\")",
+      "r.URL.Query().Get(\"propagation_policy\")",
+      "strconv.ParseInt",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "GracePeriodSeconds": "query",
+      "OrphanDependents": "query",
+      "PropagationPolicy": "query"
+    }
+  },
+  {
+    "id": 39,
+    "abstraction": "request",
+    "repo": "minio/minio-go",
+    "source": "api-list.go:733",
+    "url": "https://github.com/minio/minio-go/blob/master/api-list.go#L733",
+    "name": "MinIOListObjectsOptions",
+    "src": "package minio\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ListObjectsOptions holds all options of a list object request\ntype ListObjectsOptions struct {\n\tBucket string\n\n\t// ReverseVersions - reverse the order of the object versions\n\tReverseVersions bool\n\t// Include objects versions in the listing\n\tWithVersions bool\n\t// Include objects metadata in the listing\n\tWithMetadata bool\n\t// Only list objects with the prefix\n\tPrefix string\n\t// Ignore '/' delimiter\n\tRecursive bool\n\t// The maximum number of objects requested per batch\n\tMaxKeys int\n\t// StartAfter start listing lexically at this object onwards\n\tStartAfter string\n}\n\nfunc ParseListObjects(r *http.Request) (ListObjectsOptions, error) {\n\treturn decide.Request[ListObjectsOptions](r, \"GET /{bucket}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"bucket\")",
+      "r.URL.Query().Get(\"reverse_versions\")",
+      "r.URL.Query().Get(\"with_versions\")",
+      "r.URL.Query().Get(\"with_metadata\")",
+      "r.URL.Query().Get(\"prefix\")",
+      "r.URL.Query().Get(\"recursive\")",
+      "r.URL.Query().Get(\"max_keys\")",
+      "r.URL.Query().Get(\"start_after\")",
+      "strconv.ParseBool",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "ReverseVersions": "query",
+      "WithVersions": "query",
+      "WithMetadata": "query",
+      "Prefix": "query",
+      "Recursive": "query",
+      "MaxKeys": "query",
+      "StartAfter": "query"
+    }
+  },
+  {
+    "id": 40,
+    "abstraction": "request",
+    "repo": "minio/minio-go",
+    "source": "api-get-options.go:40",
+    "url": "https://github.com/minio/minio-go/blob/master/api-get-options.go#L40",
+    "name": "MinIOGetObjectOptions",
+    "src": "package minio\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// GetObjectOptions are used to specify additional headers or options during GET requests.\ntype GetObjectOptions struct {\n\tBucket string\n\tObject string\n\n\t// Object version ID query parameter (versionId).\n\tVersionID string\n\t// Multipart object part number query parameter (partNumber).\n\tPartNumber int\n\t// Enables x-amz-checksum-mode HTTP request header for checksum verification.\n\tChecksum bool\n\t// Range HTTP request header for partial byte downloads.\n\tRange string\n}\n\nfunc ParseGetObjectOpts(r *http.Request) (GetObjectOptions, error) {\n\treturn decide.Request[GetObjectOptions](r, \"GET /{bucket}/{object}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"bucket\")",
+      "r.PathValue(\"object\")",
+      "r.URL.Query().Get(\"version_id\")",
+      "r.URL.Query().Get(\"part_number\")",
+      "strconv.Atoi",
+      "r.Header.Get(\"Checksum\")",
+      "strconv.ParseBool",
+      "r.Header.Get(\"Range\")"
+    ],
+    "mock_map": {
+      "VersionID": "query",
+      "PartNumber": "query",
+      "Checksum": "header",
+      "Range": "header"
+    }
+  },
+  {
+    "id": 41,
+    "abstraction": "request",
+    "repo": "minio/minio-go",
+    "source": "api-put-object.go:75",
+    "url": "https://github.com/minio/minio-go/blob/master/api-put-object.go#L75",
+    "name": "MinIOPutObjectHeaders",
+    "src": "package minio\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// PutObjectOptions represents options specified by user for PutObject call\ntype PutObjectOptions struct {\n\tBucket string\n\tObject string\n\n\t// Content-Type HTTP request header for the uploaded object.\n\tContentType string\n\t// Content-Encoding HTTP request header (e.g., gzip).\n\tContentEncoding string\n\t// Cache-Control HTTP request header for object caching.\n\tCacheControl string\n\t// Storage class sent in x-amz-storage-class header.\n\tStorageClass string\n}\n\nfunc ParsePutObjectOpts(r *http.Request) (PutObjectOptions, error) {\n\treturn decide.Request[PutObjectOptions](r, \"PUT /{bucket}/{object}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"bucket\")",
+      "r.PathValue(\"object\")",
+      "r.Header.Get(\"Content-Type\")",
+      "r.Header.Get(\"Content-Encoding\")",
+      "r.Header.Get(\"Cache-Control\")",
+      "r.Header.Get(\"Storage-Class\")"
+    ],
+    "mock_map": {
+      "ContentType": "header",
+      "ContentEncoding": "header",
+      "CacheControl": "header",
+      "StorageClass": "header"
+    }
+  },
+  {
+    "id": 42,
+    "abstraction": "request",
+    "repo": "prometheus/client_golang",
+    "source": "api/prometheus/v1/api.go:135,828",
+    "url": "https://github.com/prometheus/client_golang/blob/main/api/prometheus/v1/api.go#L828",
+    "name": "PrometheusQueryRange",
+    "src": "package v1\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// Range represents a sliced time range query for /api/v1/query_range.\ntype QueryRangeRequest struct {\n\t// PromQL expression query string.\n\tQuery string\n\t// Start timestamp (RFC3339 or unix timestamp) in URL query.\n\tStart string\n\t// End timestamp (RFC3339 or unix timestamp) in URL query.\n\tEnd string\n\t// Query resolution step width in duration format or float seconds.\n\tStep string\n\t// Evaluation timeout query parameter.\n\tTimeout string\n}\n\nfunc ParseQueryRange(r *http.Request) (QueryRangeRequest, error) {\n\treturn decide.Request[QueryRangeRequest](r, \"GET /api/v1/query_range\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"query\")",
+      "r.URL.Query().Get(\"start\")",
+      "r.URL.Query().Get(\"end\")",
+      "r.URL.Query().Get(\"step\")",
+      "r.URL.Query().Get(\"timeout\")"
+    ],
+    "mock_map": {
+      "Query": "query",
+      "Start": "query",
+      "End": "query",
+      "Step": "query",
+      "Timeout": "query"
+    }
+  },
+  {
+    "id": 43,
+    "abstraction": "request",
+    "repo": "prometheus/client_golang",
+    "source": "api/prometheus/v1/api.go:862",
+    "url": "https://github.com/prometheus/client_golang/blob/main/api/prometheus/v1/api.go#L862",
+    "name": "PrometheusTSDBSnapshot",
+    "src": "package v1\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype SnapshotRequest struct {\n\t// Skip data present in the head block (URL query parameter skip_head).\n\tSkipHead bool\n}\n\nfunc ParseSnapshot(r *http.Request) (SnapshotRequest, error) {\n\treturn decide.Request[SnapshotRequest](r, \"POST /api/v1/admin/tsdb/snapshot\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"skip_head\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "SkipHead": "query"
+    }
+  },
+  {
+    "id": 44,
+    "abstraction": "request",
+    "repo": "sashabaranov/go-openai",
+    "source": "embeddings.go:157",
+    "url": "https://github.com/sashabaranov/go-openai/blob/master/embeddings.go#L157",
+    "name": "OpenAICreateEmbedding",
+    "src": "package openai\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype EmbeddingRequest struct {\n\tModel          string `json:\"model\"`\n\tUser           string `json:\"user,omitempty\"`\n\tEncodingFormat string `json:\"encoding_format,omitempty\"`\n\t// Dimensions The number of dimensions the resulting output embeddings should have.\n\t// Only supported in text-embedding-3 and later models.\n\tDimensions int\n}\n\nfunc ParseEmbeddingRequest(r *http.Request) (EmbeddingRequest, error) {\n\treturn decide.Request[EmbeddingRequest](r, \"POST /v1/embeddings\")\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "Dimensions": "json_body"
+    }
+  },
+  {
+    "id": 45,
+    "abstraction": "request",
+    "repo": "sashabaranov/go-openai",
+    "source": "chat.go:264",
+    "url": "https://github.com/sashabaranov/go-openai/blob/master/chat.go#L264",
+    "name": "OpenAIChatCompletion",
+    "src": "package openai\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ChatCompletionRequest represents a request structure for chat completion API.\ntype ChatCompletionRequest struct {\n\tModel string `json:\"model\"`\n\t// MaxCompletionTokens An upper bound for the number of tokens that can be generated for a completion.\n\tMaxCompletionTokens int\n\tTemperature         float64 `json:\"temperature,omitempty\"`\n\tStream              bool    `json:\"stream\"`\n\t// LogProbs indicates whether to return log probabilities of the output tokens or not.\n\tLogProbs bool\n\t// TopLogProbs is an integer between 0 and 5 specifying the number of most likely tokens to return.\n\tTopLogProbs int\n\tUser        string `json:\"user,omitempty\"`\n}\n\nfunc ParseChatCompletion(r *http.Request) (ChatCompletionRequest, error) {\n\treturn decide.Request[ChatCompletionRequest](r, \"POST /v1/chat/completions\")\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "MaxCompletionTokens": "json_body",
+      "LogProbs": "json_body",
+      "TopLogProbs": "json_body"
+    }
+  },
+  {
+    "id": 46,
+    "abstraction": "request",
+    "repo": "slack-go/slack",
+    "source": "chat.go:1092,1109",
+    "url": "https://github.com/slack-go/slack/blob/master/chat.go#L1092",
+    "name": "SlackGetScheduledMessages",
+    "src": "package slack\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype GetScheduledMessagesParameters struct {\n\t// Slack channel ID query parameter.\n\tChannel string\n\t// Encoded team ID query parameter.\n\tTeamID string\n\t// Pagination cursor query parameter.\n\tCursor string\n\t// Unix timestamp of latest value in time range.\n\tLatest string\n\t// Maximum number of original entries to return.\n\tLimit int\n\t// Unix timestamp of oldest value in time range.\n\tOldest string\n}\n\nfunc ParseGetScheduledMessages(r *http.Request) (GetScheduledMessagesParameters, error) {\n\treturn decide.Request[GetScheduledMessagesParameters](r, \"GET /api/chat.scheduledMessages.list\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"channel\")",
+      "r.URL.Query().Get(\"team_id\")",
+      "r.URL.Query().Get(\"cursor\")",
+      "r.URL.Query().Get(\"latest\")",
+      "r.URL.Query().Get(\"limit\")",
+      "r.URL.Query().Get(\"oldest\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "Channel": "query",
+      "TeamID": "query",
+      "Cursor": "query",
+      "Latest": "query",
+      "Limit": "query",
+      "Oldest": "query"
+    }
+  },
+  {
+    "id": 47,
+    "abstraction": "request",
+    "repo": "slack-go/slack",
+    "source": "chat.go:1060,1074",
+    "url": "https://github.com/slack-go/slack/blob/master/chat.go#L1060",
+    "name": "SlackChatGetPermalink",
+    "src": "package slack\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// PermalinkParameters are the parameters required to get a permalink to a message.\ntype PermalinkParameters struct {\n\t// The ID of the conversation or channel containing the message (query param channel).\n\tChannel string\n\t// A message's timestamp to uniquely identify it (query param message_ts).\n\tTs string\n}\n\nfunc ParsePermalink(r *http.Request) (PermalinkParameters, error) {\n\treturn decide.Request[PermalinkParameters](r, \"GET /api/chat.getPermalink\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"channel\")",
+      "r.URL.Query().Get(\"ts\")"
+    ],
+    "mock_map": {
+      "Channel": "query",
+      "Ts": "query"
+    }
+  },
+  {
+    "id": 48,
+    "abstraction": "request",
+    "repo": "supabase-community/storage-go",
+    "source": "types.go:94",
+    "url": "https://github.com/supabase-community/storage-go/blob/dev/types.go#L94",
+    "name": "SupabaseStorageFileOptions",
+    "src": "package storage_go\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype FileOptions struct {\n\tBucket string\n\tPath   string\n\n\t// The number of seconds the asset is cached in the browser and in the Supabase CDN.\n\t// This is set in the `Cache-Control: max-age=<seconds>` header. Defaults to 3600 seconds.\n\tCacheControl string\n\t// The `Content-Type` header value.\n\tContentType string\n\t// The duplex option enables or disables duplex streaming on the request.\n\tDuplex string\n\t// When upsert is set to true, the file is overwritten if it exists (x-upsert header).\n\tUpsert bool\n}\n\nfunc ParseFileOptions(r *http.Request) (FileOptions, error) {\n\treturn decide.Request[FileOptions](r, \"POST /object/{bucket}/{path}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"bucket\")",
+      "r.PathValue(\"path\")",
+      "r.Header.Get(\"Cache-Control\")",
+      "r.Header.Get(\"Content-Type\")",
+      "r.Header.Get(\"Duplex\")",
+      "r.Header.Get(\"Upsert\")",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "CacheControl": "header",
+      "ContentType": "header",
+      "Duplex": "header",
+      "Upsert": "header"
+    }
+  },
+  {
+    "id": 49,
+    "abstraction": "request",
+    "repo": "supabase-community/gotrue-go",
+    "source": "types/api.go:464",
+    "url": "https://github.com/supabase-community/gotrue-go/blob/main/types/api.go#L464",
+    "name": "GoTrueTokenRequest",
+    "src": "package types\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype TokenRequest struct {\n\t// Grant type query parameter on POST /token (password, refresh_token, pkce).\n\tGrantType string `json:\"-\"`\n\n\t// Email or Phone, and Password, are required if GrantType is 'password'.\n\tEmail string `json:\"email,omitempty\"`\n\t// Phone number for password grant.\n\tPhone string `json:\"phone,omitempty\"`\n\t// Password is required if GrantType is 'password'.\n\tPassword string `json:\"password,omitempty\"`\n\t// RefreshToken is required if GrantType is 'refresh_token'.\n\tRefreshToken string `json:\"refresh_token,omitempty\"`\n}\n\nfunc ParseTokenRequest(r *http.Request) (TokenRequest, error) {\n\treturn decide.Request[TokenRequest](r, \"POST /token\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"grant_type\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "GrantType": "query"
+    }
+  },
+  {
+    "id": 50,
+    "abstraction": "request",
+    "repo": "supabase-community/gotrue-go",
+    "source": "types/api.go:47",
+    "url": "https://github.com/supabase-community/gotrue-go/blob/main/types/api.go#L47",
+    "name": "GoTrueAdminAuditRequest",
+    "src": "package types\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype AdminAuditRequest struct {\n\t// Query, if provided, is used to search the audit log.\n\tQuery string\n\n\t// Pagination page number query parameter.\n\tPage int\n\t// Pagination per_page query parameter.\n\tPerPage int\n}\n\nfunc ParseAdminAudit(r *http.Request) (AdminAuditRequest, error) {\n\treturn decide.Request[AdminAuditRequest](r, \"GET /admin/audit\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"query\")",
+      "r.URL.Query().Get(\"page\")",
+      "r.URL.Query().Get(\"per_page\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "Query": "query",
+      "Page": "query",
+      "PerPage": "query"
+    }
+  },
+  {
+    "id": 51,
+    "abstraction": "request",
+    "repo": "cloudinary/cloudinary-go",
+    "source": "api/admin/assets.go:42,59",
+    "url": "https://github.com/cloudinary/cloudinary-go/blob/main/api/admin/assets.go#L42",
+    "name": "CloudinaryListAssets",
+    "src": "package admin\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// AssetsParams are the parameters for Assets.\ntype AssetsParams struct {\n\tAssetType    string `json:\"-\"`\n\tDeliveryType string `json:\"-\"`\n\tPrefix       string `json:\"prefix,omitempty\"`\n\tNextCursor   string `json:\"next_cursor,omitempty\"`\n\tMaxResults   int    `json:\"max_results,omitempty\"`\n\tTags         bool   `json:\"tags,omitempty\"`\n\tDirection    string `json:\"direction,omitempty\"`\n}\n\nfunc ParseAssetsParams(r *http.Request) (AssetsParams, error) {\n\treturn decide.Request[AssetsParams](r, \"GET /v1_1/resources/{asset_type}/{delivery_type}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"asset_type\")",
+      "r.PathValue(\"delivery_type\")",
+      "r.URL.Query().Get(\"prefix\")",
+      "r.URL.Query().Get(\"next_cursor\")",
+      "r.URL.Query().Get(\"max_results\")",
+      "r.URL.Query().Get(\"tags\")",
+      "r.URL.Query().Get(\"direction\")",
+      "strconv.Atoi",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "Prefix": "query",
+      "NextCursor": "query",
+      "MaxResults": "query",
+      "Tags": "query",
+      "Direction": "query"
+    }
+  },
+  {
+    "id": 52,
+    "abstraction": "request",
+    "repo": "cloudinary/cloudinary-go",
+    "source": "api/admin/assets.go:75,92",
+    "url": "https://github.com/cloudinary/cloudinary-go/blob/main/api/admin/assets.go#L75",
+    "name": "CloudinaryListAssetsByTag",
+    "src": "package admin\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// AssetsByTagParams are the parameters for AssetsByTag.\ntype AssetsByTagParams struct {\n\tAssetType   string `json:\"-\"`\n\tTag         string `json:\"-\"`\n\tNextCursor  string `json:\"next_cursor,omitempty\"`\n\tMaxResults  int    `json:\"max_results,omitempty\"`\n\tModerations bool   `json:\"moderations,omitempty\"`\n\tDirection   string `json:\"direction,omitempty\"`\n}\n\nfunc ParseAssetsByTag(r *http.Request) (AssetsByTagParams, error) {\n\treturn decide.Request[AssetsByTagParams](r, \"GET /v1_1/resources/{asset_type}/tags/{tag}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"asset_type\")",
+      "r.PathValue(\"tag\")",
+      "r.URL.Query().Get(\"next_cursor\")",
+      "r.URL.Query().Get(\"max_results\")",
+      "r.URL.Query().Get(\"moderations\")",
+      "r.URL.Query().Get(\"direction\")",
+      "strconv.Atoi",
+      "strconv.ParseBool"
+    ],
+    "mock_map": {
+      "NextCursor": "query",
+      "MaxResults": "query",
+      "Moderations": "query",
+      "Direction": "query"
+    }
+  },
+  {
+    "id": 53,
+    "abstraction": "request",
+    "repo": "twilio/twilio-go",
+    "source": "rest/api/v2010/accounts_messages.go:427,438",
+    "url": "https://github.com/twilio/twilio-go/blob/main/rest/api/v2010/accounts_messages.go#L427",
+    "name": "TwilioDeleteMessage",
+    "src": "package openapi\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// Optional parameters for the method 'DeleteMessage'\ntype DeleteMessageParams struct {\n\t// The SID of the Account associated with the Message resource in {AccountSid}.\n\tPathAccountSid string\n\tSid            string\n}\n\nfunc ParseDeleteMessage(r *http.Request) (DeleteMessageParams, error) {\n\treturn decide.Request[DeleteMessageParams](r, \"DELETE /2010-04-01/Accounts/{AccountSid}/Messages/{Sid}.json\")\n}",
+    "want_subs": [
+      "r.PathValue(\"AccountSid\")",
+      "r.PathValue(\"Sid\")"
+    ],
+    "mock_map": {
+      "PathAccountSid": "path:AccountSid"
+    }
+  },
+  {
+    "id": 54,
+    "abstraction": "request",
+    "repo": "twilio/twilio-go",
+    "source": "rest/api/v2010/accounts_messages.go:571",
+    "url": "https://github.com/twilio/twilio-go/blob/main/rest/api/v2010/accounts_messages.go#L571",
+    "name": "TwilioListMessages",
+    "src": "package openapi\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// Optional parameters for the method 'ListMessage'\ntype ListMessageParams struct {\n\t// The SID of the Account associated with the Message resources in {AccountSid}.\n\tPathAccountSid string\n\t// Filter by recipient phone number.\n\tTo string `json:\"To,omitempty\"`\n\t// Filter by sender phone number.\n\tFrom string `json:\"From,omitempty\"`\n\t// How many resources to return in each list page. The default is 50, and the maximum is 1000.\n\tPageSize int `json:\"PageSize,omitempty\"`\n\t// Max number of records to return.\n\tLimit int `json:\"limit,omitempty\"`\n}\n\nfunc ParseListMessages(r *http.Request) (ListMessageParams, error) {\n\treturn decide.Request[ListMessageParams](r, \"GET /2010-04-01/Accounts/{AccountSid}/Messages.json\")\n}",
+    "want_subs": [
+      "r.PathValue(\"AccountSid\")",
+      "r.URL.Query().Get(\"to\")",
+      "r.URL.Query().Get(\"from\")",
+      "r.URL.Query().Get(\"page_size\")",
+      "r.URL.Query().Get(\"limit\")",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "PathAccountSid": "path:AccountSid",
+      "To": "query",
+      "From": "query",
+      "PageSize": "query",
+      "Limit": "query"
+    }
+  },
+  {
+    "id": 55,
+    "abstraction": "request",
+    "repo": "datadog/datadog-api-client-go",
+    "source": "api/datadogV1/api_monitors.go:707",
+    "url": "https://github.com/datadog/datadog-api-client-go/blob/master/api/datadogV1/api_monitors.go#L707",
+    "name": "DatadogListMonitors",
+    "src": "package datadogV1\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// ListMonitorsOptionalParameters holds optional parameters for ListMonitors.\ntype ListMonitorsOptionalParameters struct {\n\t// Comma separated list of group states to filter monitors by.\n\tGroupStates string\n\t// A string to filter monitors by name.\n\tName string\n\t// Comma separated list of scope tags to filter monitors by.\n\tTags string\n\t// Comma separated list of monitor tags to filter monitors by.\n\tMonitorTags string\n\t// Include downtime information in the response.\n\tWithDowntimes bool\n\t// Monitor ID offset for pagination.\n\tIdOffset int64\n\t// Page number to start pagination from.\n\tPage int64\n\t// Number of monitors per page.\n\tPageSize int\n}\n\nfunc ParseListMonitors(r *http.Request) (ListMonitorsOptionalParameters, error) {\n\treturn decide.Request[ListMonitorsOptionalParameters](r, \"GET /api/v1/monitor\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"group_states\")",
+      "r.URL.Query().Get(\"name\")",
+      "r.URL.Query().Get(\"tags\")",
+      "r.URL.Query().Get(\"monitor_tags\")",
+      "r.URL.Query().Get(\"with_downtimes\")",
+      "r.URL.Query().Get(\"id_offset\")",
+      "r.URL.Query().Get(\"page\")",
+      "r.URL.Query().Get(\"page_size\")",
+      "strconv.ParseBool",
+      "strconv.ParseInt",
+      "strconv.Atoi"
+    ],
+    "mock_map": {
+      "GroupStates": "query",
+      "Name": "query",
+      "Tags": "query",
+      "MonitorTags": "query",
+      "WithDowntimes": "query",
+      "IdOffset": "query",
+      "Page": "query",
+      "PageSize": "query"
+    }
+  },
+  {
+    "id": 56,
+    "abstraction": "request",
+    "repo": "launchdarkly/api-client-go",
+    "source": "api_audit_log.go:98,189",
+    "url": "https://github.com/launchdarkly/api-client-go/blob/main/api_audit_log.go#L98",
+    "name": "LaunchDarklyGetAuditLog",
+    "src": "package ldapi\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ApiGetAuditLogEntriesRequest struct {\n\t// A timestamp filter, expressed as a Unix epoch time in milliseconds.\n\tBefore int64\n\t// A timestamp filter, expressed as a Unix epoch time in milliseconds.\n\tAfter int64\n\t// Text to search for. You can search for the full or partial name of the resource.\n\tQ string\n\t// A limit on the number of audit log entries that return. Set between 1 and 20.\n\tLimit int64\n\t// A resource specifier that lets you filter audit log listings by resource.\n\tSpec string\n}\n\nfunc ParseGetAuditLogEntries(r *http.Request) (ApiGetAuditLogEntriesRequest, error) {\n\treturn decide.Request[ApiGetAuditLogEntriesRequest](r, \"GET /api/v2/auditlog\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"before\")",
+      "r.URL.Query().Get(\"after\")",
+      "r.URL.Query().Get(\"q\")",
+      "r.URL.Query().Get(\"limit\")",
+      "r.URL.Query().Get(\"spec\")",
+      "strconv.ParseInt"
+    ],
+    "mock_map": {
+      "Before": "query",
+      "After": "query",
+      "Q": "query",
+      "Limit": "query",
+      "Spec": "query"
+    }
+  },
+  {
+    "id": 57,
+    "abstraction": "request",
+    "repo": "caddyserver/caddy",
+    "source": "admin.go:1086,1112,1121",
+    "url": "https://github.com/caddyserver/caddy/blob/master/admin.go#L1086",
+    "name": "CaddyAdminChangeConfig",
+    "src": "package caddy\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype ConfigChangeRequest struct {\n\tPath string\n\n\t// Content-Type HTTP request header, must be application/json.\n\tContentType string\n\t// If-Match HTTP header for optimistic concurrency ETag check.\n\tIfMatch string\n\t// Caddy-Config-Source-File header recording original config file path.\n\tCaddyConfigSourceFile string\n\t// Caddy-Config-Source-Adapter header recording config adapter name.\n\tCaddyConfigSourceAdapter string\n}\n\nfunc ParseAdminConfigChange(r *http.Request) (ConfigChangeRequest, error) {\n\treturn decide.Request[ConfigChangeRequest](r, \"POST /config/{path}\")\n}",
+    "want_subs": [
+      "r.PathValue(\"path\")",
+      "r.Header.Get(\"Content-Type\")",
+      "r.Header.Get(\"If-Match\")",
+      "r.Header.Get(\"Caddy-Config-Source-File\")",
+      "r.Header.Get(\"Caddy-Config-Source-Adapter\")"
+    ],
+    "mock_map": {
+      "ContentType": "header",
+      "IfMatch": "header",
+      "CaddyConfigSourceFile": "header",
+      "CaddyConfigSourceAdapter": "header"
+    }
+  },
+  {
+    "id": 58,
+    "abstraction": "request",
+    "repo": "ory/client-go",
+    "source": "api_identity.go:2353",
+    "url": "https://github.com/ory/client-go/blob/master/api_identity.go#L2353",
+    "name": "OryListIdentities",
+    "src": "package client\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype IdentityAPIListIdentitiesRequest struct {\n\t// Page Size is the number of items per page to return.\n\tPageSize int64\n\t// Next Page Token for cursor pagination.\n\tPageToken string\n\t// Read Consistency Level (strong or eventual) for GET /admin/identities.\n\tConsistency string\n\t// CredentialsIdentifier filters identities by their credentials identifier.\n\tCredentialsIdentifier string\n\t// OrganizationId filters identities belonging to a specific organization.\n\tOrganizationId string\n}\n\nfunc ParseListIdentities(r *http.Request) (IdentityAPIListIdentitiesRequest, error) {\n\treturn decide.Request[IdentityAPIListIdentitiesRequest](r, \"GET /admin/identities\")\n}",
+    "want_subs": [
+      "r.URL.Query().Get(\"page_size\")",
+      "r.URL.Query().Get(\"page_token\")",
+      "r.URL.Query().Get(\"consistency\")",
+      "r.URL.Query().Get(\"credentials_identifier\")",
+      "r.URL.Query().Get(\"organization_id\")",
+      "strconv.ParseInt"
+    ],
+    "mock_map": {
+      "PageSize": "query",
+      "PageToken": "query",
+      "Consistency": "query",
+      "CredentialsIdentifier": "query",
+      "OrganizationId": "query"
+    }
+  },
+  {
+    "id": 59,
+    "abstraction": "request",
+    "repo": "grafana/grafana-api-golang-client",
+    "source": "dashboard.go:28,54",
+    "url": "https://github.com/grafana/grafana-api-golang-client/blob/master/dashboard.go#L28",
+    "name": "GrafanaSaveDashboard",
+    "src": "package gapi\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\n// Dashboard represents a Grafana dashboard.\ntype Dashboard struct {\n\tFolderID  int64  `json:\"folderId\"`\n\tMessage   string `json:\"message,omitempty\"`\n\tFolderUID string `json:\"folderUid,omitempty\"`\n\n\t// These fields are only used when creating a new dashboard.\n\tOverwrite bool\n}\n\nfunc ParseSaveDashboard(r *http.Request) (Dashboard, error) {\n\treturn decide.Request[Dashboard](r, \"POST /api/dashboards/db\")\n}",
+    "want_subs": [
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "Overwrite": "json_body"
+    }
+  },
+  {
+    "id": 60,
+    "abstraction": "request",
+    "repo": "tailscale/tailscale-client-go",
+    "source": "tailscale/client.go:755",
+    "url": "https://github.com/tailscale/tailscale-client-go/blob/main/tailscale/client.go#L755",
+    "name": "TailscaleSetDeviceAuthorized",
+    "src": "package tailscale\n\nimport (\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\ntype SetDeviceAuthorizedRequest struct {\n\t// Tailscale device identifier in path /api/v2/device/{deviceID}/authorized.\n\tID string\n\t// Whether the device is authorized to join the tailnet (JSON body field).\n\tAuthorized bool\n}\n\nfunc ParseSetDeviceAuthorized(r *http.Request) (SetDeviceAuthorizedRequest, error) {\n\treturn decide.Request[SetDeviceAuthorizedRequest](r, \"POST /api/v2/device/{deviceID}/authorized\")\n}",
+    "want_subs": [
+      "r.PathValue(\"deviceID\")",
+      "json.NewDecoder(r.Body).Decode"
+    ],
+    "mock_map": {
+      "ID": "path:deviceID",
+      "Authorized": "json_body"
+    }
+  }
+]

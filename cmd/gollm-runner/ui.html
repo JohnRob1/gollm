@@ -837,11 +837,10 @@ function renderHeader() {
   const total = REPORT.total_cases || cases.length;
 
   document.getElementById("subtitle").textContent =
-    `Updated ${REPORT.generated_at} · ${total} Real-World GitHub Tests · Tier 1 & Tier 2 + LSP/AST Active`;
+    `Updated ${REPORT.generated_at} · ${total} Real-World GitHub Tests · Single-Tier coba:1b + LSP/AST Active`;
 
   document.getElementById("envPills").innerHTML = [
-    `<span class="pill cyan">T1: <strong>coba:68m-ternary</strong></span>`,
-    `<span class="pill">T2: <strong>coba:1b</strong></span>`,
+    `<span class="pill cyan">Model: <strong>coba:1b</strong></span>`,
     `<span class="pill">LSP / AST: <strong>on</strong></span>`
   ].join("");
 
@@ -1398,7 +1397,7 @@ function renderInspector() {
     tabContent = `
       ${ghCard}
       <div class="code-grid">
-        <div class="card"><div class="card-head"><span>Input .gollm</span><span class="tag">${esc(c.repo)} · ${esc(c.source)}</span></div><pre class="code">${highlightGo(c.input_code)}</pre></div>
+        <div class="card"><div class="card-head"><span>Input Go (gollm/decide)</span><span class="tag">${esc(c.repo)} · ${esc(c.source)}</span></div><pre class="code">${highlightGo(c.input_code)}</pre></div>
         ${rightCard}
       </div>
     `;
@@ -1488,9 +1487,9 @@ function collectRunRequest(caseIds, runSweep) {
     case_ids: caseIds || [],
     min_confidence: state.tunedConf,
     min_margin: 0.40,
-    tier1_model: "coba:68m-ternary",
-    tier2_model: "coba:1b",
-    enable_tier2: true,
+    tier1_model: "coba:1b",
+    tier2_model: "",
+    enable_tier2: false,
     tier3_model: "",
     enable_tier3: false,
     disable_context: false,

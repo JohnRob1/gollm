@@ -54,8 +54,8 @@ var embeddedGitHubSnippets = func() map[string]githubSnippet {
 const (
 	defaultAddr          = "127.0.0.1:8787"
 	defaultReportPath    = "reports/dashboard.html"
-	defaultTier1Model    = "coba:68m-ternary"
-	defaultTier2Model    = "coba:1b"
+	defaultTier1Model    = "coba:1b"
+	defaultTier2Model    = ""
 	defaultTier3Model    = "qwen3:4b-instruct-2507-q4_K_M"
 	defaultMinConfidence = 0.70
 	defaultMinMargin     = 0.40
@@ -67,26 +67,26 @@ var DefaultBarriers = []float64{0.30, 0.35, 0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 
 // Report mirrors the dashboard telemetry JSON schema with Tier 3 and
 // confidence-barrier sweep extensions.
 type Report struct {
-	GeneratedAt    string         `json:"generated_at"`
-	Tier1Model     string         `json:"tier1_model"`
-	Tier2Model     string         `json:"tier2_model"`
-	Tier3Model     string         `json:"tier3_model,omitempty"`
-	EnableTier2    bool           `json:"enable_tier2"`
-	EnableTier3    bool           `json:"enable_tier3"`
-	DisableContext bool           `json:"disable_context"`
-	MinConfidence  float64        `json:"min_confidence"`
-	MinMargin      float64        `json:"min_margin"`
-	GoplsReady     bool           `json:"gopls_ready"`
-	GoplsInitMs    float64        `json:"gopls_init_ms"`
-	TotalCases     int            `json:"total_cases"`
-	PassedT1       int            `json:"passed_t1"`
-	PassedT2       int            `json:"passed_t2"`
-	PassedT3       int            `json:"passed_t3,omitempty"`
-	FailClosed     int            `json:"fail_closed"`
-	Wrong          int            `json:"wrong"`
-	TotalTimeMs    float64        `json:"total_time_ms"`
-	Tier1TimeMs    float64        `json:"tier1_time_ms"`
-	Tier2TimeMs    float64        `json:"tier2_time_ms"`
+	GeneratedAt    string                  `json:"generated_at"`
+	Tier1Model     string                  `json:"tier1_model"`
+	Tier2Model     string                  `json:"tier2_model"`
+	Tier3Model     string                  `json:"tier3_model,omitempty"`
+	EnableTier2    bool                    `json:"enable_tier2"`
+	EnableTier3    bool                    `json:"enable_tier3"`
+	DisableContext bool                    `json:"disable_context"`
+	MinConfidence  float64                 `json:"min_confidence"`
+	MinMargin      float64                 `json:"min_margin"`
+	GoplsReady     bool                    `json:"gopls_ready"`
+	GoplsInitMs    float64                 `json:"gopls_init_ms"`
+	TotalCases     int                     `json:"total_cases"`
+	PassedT1       int                     `json:"passed_t1"`
+	PassedT2       int                     `json:"passed_t2"`
+	PassedT3       int                     `json:"passed_t3,omitempty"`
+	FailClosed     int                     `json:"fail_closed"`
+	Wrong          int                     `json:"wrong"`
+	TotalTimeMs    float64                 `json:"total_time_ms"`
+	Tier1TimeMs    float64                 `json:"tier1_time_ms"`
+	Tier2TimeMs    float64                 `json:"tier2_time_ms"`
 	Tier3TimeMs    float64                 `json:"tier3_time_ms,omitempty"`
 	BarrierSweep   []BarrierPoint          `json:"barrier_sweep"`
 	BarrierStats   map[string]BarrierStats `json:"barrier_stats,omitempty"`
@@ -109,23 +109,23 @@ type BarrierStats struct {
 // Case holds a single transpilation test case, its emitted output, and its
 // per-tier traces.
 type Case struct {
-	ID          int               `json:"id"`
-	Repo        string            `json:"repo"`
-	Source      string            `json:"source"`
-	SourceURL   string            `json:"source_url,omitempty"`
-	Name        string            `json:"name"`
-	Status      string            `json:"status"` // "PASS_T1", "PASS_T2", "PASS_T3", "FAIL_CLOSED", "WRONG"
-	InputCode   string            `json:"input_code"`
-	OutputCode  string            `json:"output_code"`
-	ErrorText   string            `json:"error_text,omitempty"`
-	Tier1Ms     float64           `json:"tier1_ms"`
-	Tier2Ms     float64           `json:"tier2_ms"`
-	Tier3Ms     float64           `json:"tier3_ms,omitempty"`
-	TotalMs     float64           `json:"total_ms"`
-	LSPDocs     map[string]string `json:"lsp_docs"`
-	Tier1Traces []transpile.Trace `json:"tier1_traces"`
-	Tier2Traces []transpile.Trace `json:"tier2_traces"`
-	Tier3Traces []transpile.Trace `json:"tier3_traces,omitempty"`
+	ID              int               `json:"id"`
+	Repo            string            `json:"repo"`
+	Source          string            `json:"source"`
+	SourceURL       string            `json:"source_url,omitempty"`
+	Name            string            `json:"name"`
+	Status          string            `json:"status"` // "PASS_T1", "PASS_T2", "PASS_T3", "FAIL_CLOSED", "WRONG"
+	InputCode       string            `json:"input_code"`
+	OutputCode      string            `json:"output_code"`
+	ErrorText       string            `json:"error_text,omitempty"`
+	Tier1Ms         float64           `json:"tier1_ms"`
+	Tier2Ms         float64           `json:"tier2_ms"`
+	Tier3Ms         float64           `json:"tier3_ms,omitempty"`
+	TotalMs         float64           `json:"total_ms"`
+	LSPDocs         map[string]string `json:"lsp_docs"`
+	Tier1Traces     []transpile.Trace `json:"tier1_traces"`
+	Tier2Traces     []transpile.Trace `json:"tier2_traces"`
+	Tier3Traces     []transpile.Trace `json:"tier3_traces,omitempty"`
 	WantSubs        []string          `json:"want_subs,omitempty"`
 	GitHubSnippet   string            `json:"github_snippet,omitempty"`
 	GitHubStartLine int               `json:"github_start_line,omitempty"`
@@ -684,7 +684,7 @@ func executeBatch(ctx context.Context, cases []Case, targetSet map[int]bool, opt
 			idx:      i,
 			orig:     orig,
 			lf:       transpile.NewLockfile(),
-			filename: fmt.Sprintf("case_%d.gollm", orig.ID),
+			filename: fmt.Sprintf("case_%d.go", orig.ID),
 		})
 	}
 	if len(targets) == 0 {
@@ -975,7 +975,7 @@ func executeCase(ctx context.Context, c Case, opts transpile.Options, memo *memo
 	out.LSPDocs = make(map[string]string)
 
 	lf := transpile.NewLockfile()
-	filename := fmt.Sprintf("case_%d.gollm", c.ID)
+	filename := fmt.Sprintf("case_%d.go", c.ID)
 
 	t1Decider := opts.Decider
 	if t1Decider == nil {
@@ -1662,7 +1662,7 @@ func LoadReport(path string) (Report, bool, error) {
 	return rep, false, nil
 }
 
-// BuiltinFallbackReport returns 5 curated real-world GitHub .gollm cases when
+// BuiltinFallbackReport returns 5 curated real-world GitHub decide cases when
 // no generated dashboard HTML file is present on disk.
 func BuiltinFallbackReport() Report {
 	rep := Report{
@@ -1682,19 +1682,38 @@ func BuiltinFallbackReport() Report {
 				Status:    "FAIL_CLOSED",
 				ErrorText: "Ready — click Run All Cases to execute transpiler",
 				InputCode: `package p
+
+import "gollm/decide"
+
 type CommitID string
 type WebURL string
-type CommitAuthor struct { Name, Email string }
-type Tree struct { URL WebURL; SHA CommitID }
-type Commit struct { HTMLURL *WebURL; Message *string; SHA *CommitID; Author, Committer *CommitAuthor; Tree *Tree; Parents []*Commit }
-type CreateCommitBody struct { Author, Committer *CommitAuthor; Message *string; Tree *CommitID; Parents []CommitID }
+type CommitAuthor struct{ Name, Email string }
+type Tree struct {
+	URL WebURL
+	SHA CommitID
+}
+type Commit struct {
+	HTMLURL           *WebURL
+	Message           *string
+	SHA               *CommitID
+	Author, Committer *CommitAuthor
+	Tree              *Tree
+	Parents           []*Commit
+}
+type CreateCommitBody struct {
+	Author, Committer *CommitAuthor
+	Message           *string
+	Tree              *CommitID
+	Parents           []CommitID
+}
+
 func AssembleCommit(c Commit) CreateCommitBody {
 	return CreateCommitBody{
 		Author:    c.Author,
 		Committer: c.Committer,
 		Message:   c.Message,
-		Tree:      from c.Tree,
-		Parents:   from c.Parents,
+		Tree:      decide.From[*CommitID](c.Tree),
+		Parents:   decide.From[[]CommitID](c.Parents),
 	}
 }`,
 				WantSubs: []string{"c.Tree.SHA", "*item.SHA", "make([]CommitID, len(c.Parents))"},
@@ -1708,6 +1727,9 @@ func AssembleCommit(c Commit) CreateCommitBody {
 				Status:    "FAIL_CLOSED",
 				ErrorText: "Ready — click Run All Cases to execute transpiler",
 				InputCode: `package p
+
+import "gollm/decide"
+
 type EmailAddress struct {
 	Email       string
 	IsActivated bool // whether the email address has been verified
@@ -1718,7 +1740,8 @@ type APIEmail struct {
 	Verified bool
 	Primary  bool
 }
-func ToEmail(e EmailAddress) APIEmail { return APIEmail from e }`,
+
+func ToEmail(e EmailAddress) APIEmail { return decide.From[APIEmail](e) }`,
 				WantSubs: []string{"Email: e.Email", "Verified: e.IsActivated", "Primary: e.IsPrimary"},
 			},
 			{
@@ -1730,15 +1753,23 @@ func ToEmail(e EmailAddress) APIEmail { return APIEmail from e }`,
 				Status:    "FAIL_CLOSED",
 				ErrorText: "Ready — click Run All Cases to execute transpiler",
 				InputCode: `package p
+
+import "gollm/decide"
+
 type SearchEmailResult struct {
-	UID         int64  // user ID owning the email
+	UID         int64 // user ID owning the email
 	Email       string
 	Name        string // username of the owner
 	IsActivated bool   // whether the email address has been verified
 	IsPrimary   bool   // whether this is the user's primary email
 }
-type APIEmail struct { Email, UserName string; UserID int64; Verified, Primary bool }
-func ToEmailSearch(e SearchEmailResult) APIEmail { return APIEmail from e }`,
+type APIEmail struct {
+	Email, UserName   string
+	UserID            int64
+	Verified, Primary bool
+}
+
+func ToEmailSearch(e SearchEmailResult) APIEmail { return decide.From[APIEmail](e) }`,
 				WantSubs: []string{"Email: e.Email", "UserName: e.Name", "UserID: e.UID", "Verified: e.IsActivated", "Primary: e.IsPrimary"},
 			},
 			{
@@ -1750,9 +1781,16 @@ func ToEmailSearch(e SearchEmailResult) APIEmail { return APIEmail from e }`,
 				Status:    "FAIL_CLOSED",
 				ErrorText: "Ready — click Run All Cases to execute transpiler",
 				InputCode: `package p
-type User struct { Name, Email string; ID int64 }
+
+import "gollm/decide"
+
+type User struct {
+	Name, Email string
+	ID          int64
+}
+
 func IndexUsers(users []*User) map[int64]*User {
-	usersByID := map[int64]*User from users
+	usersByID := decide.From[map[int64]*User](users)
 	return usersByID
 }`,
 				WantSubs: []string{"make(map[int64]*User, len(users))", "[item.ID] = item"},
@@ -1766,17 +1804,24 @@ func IndexUsers(users []*User) map[int64]*User {
 				Status:    "FAIL_CLOSED",
 				ErrorText: "Ready — click Run All Cases to execute transpiler",
 				InputCode: `package p
+
+import "gollm/decide"
+
 type PublicKey struct {
 	ID          int64
 	Name        string // display title of the SSH key
 	Fingerprint string // SHA256 fingerprint
 	Content     string // raw public key material
 }
-type APIPublicKey struct { ID int64; Key, URL, Title, Fingerprint string }
+type APIPublicKey struct {
+	ID                           int64
+	Key, URL, Title, Fingerprint string
+}
+
 func ToPublicKey(apiLink string, key PublicKey) APIPublicKey {
-	return APIPublicKey from key {
+	return decide.From[APIPublicKey](key, APIPublicKey{
 		URL: apiLink,
-	}
+	})
 }`,
 				WantSubs: []string{"ID: key.ID", "Key: key.Content", "Title: key.Name", "Fingerprint: key.Fingerprint", "URL: apiLink"},
 			},

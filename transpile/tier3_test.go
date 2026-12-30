@@ -30,10 +30,12 @@ func (m *mockTier3Generator) GenerateGo(ctx context.Context, req transpile.Tier3
 func ambiguousSrc() []byte {
 	return []byte(`package billing
 
+import "gollm/decide"
+
 type Customer struct {
-	PrimaryEmail string
-	BillingEmail string
-	CustomerID   string
+	PrimaryEmail string // default contact email
+	BillingEmail string // invoice billing email
+	CustomerID   string // unique customer id
 }
 
 type Invoice struct {
@@ -44,10 +46,9 @@ type Invoice struct {
 func BuildInvoice(c Customer) Invoice {
 	return Invoice{
 		ID:    c.CustomerID,
-		Email: from c,
+		Email: decide.From[string](c),
 	}
-}
-`)
+}`)
 }
 
 func lowConfDecider(label string, conf decision.Probability) *mockDecider {
@@ -73,16 +74,16 @@ func TestTier3FallbackOnFailClosedProducesVerifiedGo(t *testing.T) {
 			if !strings.Contains(req.UserPrompt, "ambiguous projection") {
 				t.Fatalf("expected fail-closed diagnostic in user prompt, got:\n%s", req.UserPrompt)
 			}
-			if !strings.Contains(req.UserPrompt, "Email: from c") {
-				t.Fatalf("expected .gollm source in user prompt, got:\n%s", req.UserPrompt)
+			if !strings.Contains(req.UserPrompt, "decide.From[string](c)") {
+				t.Fatalf("expected decide source in user prompt, got:\n%s", req.UserPrompt)
 			}
 			// Omit the review marker intentionally to verify automatic injection.
 			return `package billing
 
 type Customer struct {
-	PrimaryEmail string
-	BillingEmail string
-	CustomerID   string
+	PrimaryEmail string // default contact email
+	BillingEmail string // invoice billing email
+	CustomerID   string // unique customer id
 }
 
 type Invoice struct {
@@ -100,7 +101,7 @@ func BuildInvoice(c Customer) Invoice {
 		},
 	}
 
-	res, err := transpile.File(context.Background(), "invoice.gollm", ambiguousSrc(), transpile.Options{
+	res, err := transpile.File(context.Background(), "invoice.go", ambiguousSrc(), transpile.Options{
 		Decider:        t1,
 		Tier3Generator: t3,
 		Tier3Model:     "qwen3:8b",
@@ -161,9 +162,9 @@ Here is the explicit Go file:
 ` + "```go\n" + `package billing
 
 type Customer struct {
-	PrimaryEmail string
-	BillingEmail string
-	CustomerID   string
+	PrimaryEmail string // default contact email
+	BillingEmail string // invoice billing email
+	CustomerID   string // unique customer id
 }
 
 type Invoice struct {
@@ -182,7 +183,7 @@ func BuildInvoice(c Customer) Invoice {
 		},
 	}
 
-	res, err := transpile.File(context.Background(), "invoice.gollm", ambiguousSrc(), transpile.Options{
+	res, err := transpile.File(context.Background(), "invoice.go", ambiguousSrc(), transpile.Options{
 		Decider:        t1,
 		Tier3Generator: t3,
 	})
@@ -210,9 +211,9 @@ func TestTier3RejectsInvalidTypedOrUnloweredOutput(t *testing.T) {
 			output: `package billing
 
 type Customer struct {
-	PrimaryEmail string
-	BillingEmail string
-	CustomerID   string
+	PrimaryEmail string // default contact email
+	BillingEmail string // invoice billing email
+	CustomerID   string // unique customer id
 }
 
 type Invoice struct {
@@ -232,10 +233,12 @@ func BuildInvoice(c Customer) Invoice {
 			name: "still contains unlowered from",
 			output: `package billing
 
+import "gollm/decide"
+
 type Customer struct {
-	PrimaryEmail string
-	BillingEmail string
-	CustomerID   string
+	PrimaryEmail string // default contact email
+	BillingEmail string // invoice billing email
+	CustomerID   string // unique customer id
 }
 
 type Invoice struct {
@@ -246,21 +249,20 @@ type Invoice struct {
 func BuildInvoice(c Customer) Invoice {
 	return Invoice{
 		ID:    c.CustomerID,
-		Email: from c,
+		Email: decide.From[string](c),
 	}
-}
-`,
+}`,
 		},
 		{
-			name: "still contains synthetic __gollm_from__",
+			name: "still contains unresolved decide.From marker",
 			output: `package billing
 
-func __gollm_from__(src any) any { return nil }
+import "gollm/decide"
 
 type Customer struct {
-	PrimaryEmail string
-	BillingEmail string
-	CustomerID   string
+	PrimaryEmail string // default contact email
+	BillingEmail string // invoice billing email
+	CustomerID   string // unique customer id
 }
 
 type Invoice struct {
@@ -271,7 +273,7 @@ type Invoice struct {
 func BuildInvoice(c Customer) Invoice {
 	return Invoice{
 		ID:    c.CustomerID,
-		Email: __gollm_from__(c).(string),
+		Email: decide.From[string](c),
 	}
 }
 `,
@@ -285,7 +287,7 @@ func BuildInvoice(c Customer) Invoice {
 					return tc.output, nil
 				},
 			}
-			res, err := transpile.File(context.Background(), "invoice.gollm", ambiguousSrc(), transpile.Options{
+			res, err := transpile.File(context.Background(), "invoice.go", ambiguousSrc(), transpile.Options{
 				Decider:        t1,
 				Tier3Generator: t3,
 			})
@@ -326,7 +328,7 @@ func TestTier3NotCalledWhenTier1OrTier2Succeeds(t *testing.T) {
 		},
 	}
 
-	res, err := transpile.File(context.Background(), "invoice.gollm", ambiguousSrc(), transpile.Options{
+	res, err := transpile.File(context.Background(), "invoice.go", ambiguousSrc(), transpile.Options{
 		Decider:        t1,
 		Tier3Generator: t3,
 	})
@@ -371,7 +373,7 @@ func TestChatTier3GeneratorPayloadAndAuth(t *testing.T) {
 	t.Setenv("GOLLM_TIER3_API_KEY", "secret-key-123")
 
 	t1 := lowConfDecider("PrimaryEmail", 0.50)
-	res, err := transpile.File(context.Background(), "invoice.gollm", ambiguousSrc(), transpile.Options{
+	res, err := transpile.File(context.Background(), "invoice.go", ambiguousSrc(), transpile.Options{
 		Decider:       t1,
 		Tier3Model:    "qwen3:8b",
 		Tier3Endpoint: srv.URL,
@@ -407,25 +409,45 @@ func TestBatchedFilesEscalationTier1ToTier2ToTier3(t *testing.T) {
 	// File B: Tier 1 defers -> Tier 2 succeeds.
 	// File C: Tier 1 defers -> Tier 2 fails closed -> Tier 3 generates verified Go.
 	fileA := []byte(`package a
-type Headers struct { UserAgent, XHubSignature string }
-type Webhook struct { Signature string }
-func f(h Headers) Webhook { return Webhook{Signature: from h} }
-`)
+
+import "gollm/decide"
+
+type Headers struct {
+	UserAgent     string // client user-agent header
+	XHubSignature string // HMAC webhook signature header
+}
+type Webhook struct{ Signature string }
+
+func f(h Headers) Webhook { return Webhook{Signature: decide.From[string](h)} }`)
 	fileB := []byte(`package b
-type LogEvent struct { Message, Host, LogLevel string }
-type Alert struct { Severity string }
-func g(e LogEvent) Alert { return Alert{Severity: from e} }
-`)
+
+import "gollm/decide"
+
+type LogEvent struct {
+	Message  string // human-readable log message
+	Host     string // source hostname
+	LogLevel string // severity level
+}
+type Alert struct{ Severity string }
+
+func g(e LogEvent) Alert { return Alert{Severity: decide.From[string](e)} }`)
 	fileC := []byte(`package c
-type Account struct { PrimaryEmail, RecoveryEmail, AccountID string }
-type Digest struct { AccountID, Recipient string }
+
+import "gollm/decide"
+
+type Account struct {
+	PrimaryEmail  string // primary contact email
+	RecoveryEmail string // fallback recovery email
+	AccountID     string // account identifier
+}
+type Digest struct{ AccountID, Recipient string }
+
 func h(a Account) Digest {
 	return Digest{
-		AccountID: from a,
-		Recipient: from a,
+		AccountID: decide.From[string](a),
+		Recipient: decide.From[string](a),
 	}
-}
-`)
+}`)
 
 	t1 := &mockDecider{
 		fn: func(state, _ string, _ []decision.Option) (decision.ChoiceResult, error) {
@@ -480,8 +502,8 @@ func h(a Account) Digest {
 
 	t3 := &mockTier3Generator{
 		fn: func(_ context.Context, req transpile.Tier3Request) (string, error) {
-			if req.Filename != "c.gollm" {
-				t.Fatalf("Tier 3 should ONLY be called for c.gollm, got %s", req.Filename)
+			if req.Filename != "c.go" {
+				t.Fatalf("Tier 3 should ONLY be called for c.go, got %s", req.Filename)
 			}
 			// AccountID -> AccountID was deterministically resolved before Recipient failed closed;
 			// verify it is included in Already-resolved mappings.
@@ -502,9 +524,9 @@ func h(a Account) Digest {
 	}
 
 	results, err := transpile.Files(context.Background(), []transpile.InputFile{
-		{Filename: "a.gollm", Source: fileA},
-		{Filename: "b.gollm", Source: fileB},
-		{Filename: "c.gollm", Source: fileC},
+		{Filename: "a.go", Source: fileA},
+		{Filename: "b.go", Source: fileB},
+		{Filename: "c.go", Source: fileC},
 	}, transpile.Options{
 		Decider:         t1,
 		FallbackDecider: t2,
@@ -516,7 +538,7 @@ func h(a Account) Digest {
 	}
 
 	if t3.calls.Load() != 1 {
-		t.Fatalf("expected exactly 1 Tier 3 call (only c.gollm), got %d", t3.calls.Load())
+		t.Fatalf("expected exactly 1 Tier 3 call (only c.go), got %d", t3.calls.Load())
 	}
 	if !strings.Contains(string(results[0].GoSource), "h.XHubSignature") {
 		t.Fatalf("missing File A Tier 1 output:\n%s", results[0].GoSource)
@@ -538,7 +560,7 @@ func TestTier3DisabledInFrozenMode(t *testing.T) {
 		},
 	}
 
-	_, err := transpile.File(context.Background(), "invoice.gollm", ambiguousSrc(), transpile.Options{
+	_, err := transpile.File(context.Background(), "invoice.go", ambiguousSrc(), transpile.Options{
 		Frozen:         true,
 		Tier3Generator: t3,
 	})

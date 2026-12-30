@@ -1,9 +1,10 @@
-// Command gollm transpiles .gollm Go-superset files into plain, verified Go.
+// Command gollm compiles standard Go files using gollm/decide markers into
+// plain, zero-overhead *_gollm.go files verified by go/types.
 //
 // Usage:
 //
-//	gollm transpile [--frozen] [--min-confidence 0.70] [--lockfile gollm.lock] <file.gollm | dir>
-//	gollm check     [--frozen] [--min-confidence 0.70] [--lockfile gollm.lock] <file.gollm | dir>
+//	gollm generate [--frozen] [--min-confidence 0.70] [--lockfile gollm.lock] <file.go | dir>
+//	gollm check    [--frozen] [--min-confidence 0.70] [--lockfile gollm.lock] <file.go | dir>
 package main
 
 import (
@@ -29,11 +30,11 @@ func main() {
 
 func run(args []string) error {
 	if len(args) < 1 {
-		return fmt.Errorf("usage: gollm <transpile|check> [flags] <file.gollm | dir>")
+		return fmt.Errorf("usage: gollm <generate|check> [flags] <file.go | dir>")
 	}
 	cmd := args[0]
-	if cmd != "transpile" && cmd != "check" {
-		return fmt.Errorf("unknown subcommand %q (expected transpile or check)", cmd)
+	if cmd != "generate" && cmd != "check" {
+		return fmt.Errorf("unknown subcommand %q (expected generate or check)", cmd)
 	}
 
 	fsFlags := flag.NewFlagSet(cmd, flag.ContinueOnError)
@@ -41,7 +42,7 @@ func run(args []string) error {
 	minConf := fsFlags.Float64("min-confidence", 0.70, "minimum average forward/reverse confidence floor")
 	minMargin := fsFlags.Float64("min-margin", 0.40, "minimum average top-2 probability margin (p1 - p2)")
 	lockPath := fsFlags.String("lockfile", "", "path to gollm.lock (default: <target-dir>/gollm.lock)")
-	model := fsFlags.String("model", "", "Tier-1 compile-time model (default: GOLLM_HTTP_MODEL or coba:68m-ternary)")
+	model := fsFlags.String("model", "", "Compile-time decision model (default: GOLLM_HTTP_MODEL or coba:1b)")
 	fallbackModel := fsFlags.String("fallback-model", "coba:1b", "Tier-2 escalation model for low-confidence fields (empty disables Tier 2)")
 	noLSP := fsFlags.Bool("no-lsp", false, "disable AST/gopls doc-comment context")
 	useGopls := fsFlags.Bool("gopls", false, "enable live gopls LSP hover for cross-package symbols")
@@ -52,16 +53,16 @@ func run(args []string) error {
 		return err
 	}
 	if fsFlags.NArg() != 1 {
-		return fmt.Errorf("usage: gollm %s [flags] <file.gollm | dir>", cmd)
+		return fmt.Errorf("usage: gollm %s [flags] <file.go | dir>", cmd)
 	}
 	target := fsFlags.Arg(0)
 
-	files, baseDir, err := collectGollmFiles(target)
+	files, baseDir, err := collectGenerateFiles(target)
 	if err != nil {
 		return err
 	}
 	if len(files) == 0 {
-		return fmt.Errorf("no .gollm files found under %s", target)
+		return fmt.Errorf("no //go:build gollm or gollm/decide .go files found under %s", target)
 	}
 
 	lp := *lockPath
@@ -126,8 +127,8 @@ func run(args []string) error {
 				fmt.Printf("  [%-13s] %s -> %s\n", tr.Method, tr.Dest, tr.Selected)
 			}
 		}
-		if cmd == "transpile" {
-			outPath := strings.TrimSuffix(file, ".gollm") + "_gollm.go"
+		if cmd == "generate" {
+			outPath := strings.TrimSuffix(file, ".go") + "_gollm.go"
 			if err := os.WriteFile(outPath, res.GoSource, 0o644); err != nil {
 				return err
 			}
@@ -137,7 +138,7 @@ func run(args []string) error {
 		}
 	}
 
-	if cmd == "transpile" && !*frozen && len(lf.Entries) > 0 {
+	if cmd == "generate" && !*frozen && len(lf.Entries) > 0 {
 		if err := lf.Write(lp); err != nil {
 			return err
 		}
@@ -146,14 +147,14 @@ func run(args []string) error {
 	return nil
 }
 
-func collectGollmFiles(target string) ([]string, string, error) {
+func collectGenerateFiles(target string) ([]string, string, error) {
 	info, err := os.Stat(target)
 	if err != nil {
 		return nil, "", err
 	}
 	if !info.IsDir() {
-		if !strings.HasSuffix(target, ".gollm") {
-			return nil, "", fmt.Errorf("%s is not a .gollm file", target)
+		if !strings.HasSuffix(target, ".go") || strings.HasSuffix(target, "_gollm.go") {
+			return nil, "", fmt.Errorf("%s is not a generate input .go file", target)
 		}
 		return []string{target}, filepath.Dir(target), nil
 	}
@@ -162,7 +163,15 @@ func collectGollmFiles(target string) ([]string, string, error) {
 		if err != nil {
 			return err
 		}
-		if !d.IsDir() && strings.HasSuffix(path, ".gollm") {
+		if d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_gollm.go") || strings.HasSuffix(path, "_test.go") {
+			return nil
+		}
+		src, readErr := os.ReadFile(path)
+		if readErr != nil {
+			return readErr
+		}
+		txt := string(src)
+		if strings.Contains(txt, "//go:build gollm") || strings.Contains(txt, `"gollm/decide"`) {
 			files = append(files, path)
 		}
 		return nil

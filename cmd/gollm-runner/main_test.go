@@ -119,10 +119,20 @@ func buildTestCases() []Case {
 			Name:      "DeterministicUser",
 			Status:    "FAIL_CLOSED",
 			InputCode: `package p
+
+import "gollm/decide"
+
 type UserID int64
-type Src struct { ID UserID; Name string }
-type Dst struct { ID UserID; Name string }
-func MapUser(s Src) Dst { return Dst from s }`,
+type Src struct {
+	ID   UserID
+	Name string
+}
+type Dst struct {
+	ID   UserID
+	Name string
+}
+
+func MapUser(s Src) Dst { return decide.From[Dst](s) }`,
 			WantSubs: []string{"ID: s.ID", "Name: s.Name"},
 		},
 		// Case 2: High-confidence Tier 1 match (conf=0.85, margin=0.70)
@@ -134,6 +144,9 @@ func MapUser(s Src) Dst { return Dst from s }`,
 			Name:      "HighConfEmail",
 			Status:    "FAIL_CLOSED",
 			InputCode: `package p
+
+import "gollm/decide"
+
 type SrcEmail struct {
 	Email       string
 	IsActivated bool // whether verified
@@ -144,7 +157,8 @@ type DstEmail struct {
 	Email    string
 	Verified bool
 }
-func ToEmail(e SrcEmail) DstEmail { return DstEmail from e }`,
+
+func ToEmail(e SrcEmail) DstEmail { return decide.From[DstEmail](e) }`,
 			WantSubs: []string{"Email: e.Email", "Verified: e.IsActivated"},
 		},
 		// Case 3: Borderline Tier 1 match (conf=0.60, margin=0.45)
@@ -155,14 +169,18 @@ func ToEmail(e SrcEmail) DstEmail { return DstEmail from e }`,
 			Name:   "BorderlineArtifact",
 			Status: "FAIL_CLOSED",
 			InputCode: `package p
+
+import "gollm/decide"
+
 type SrcArtifact struct {
-	ArtifactName string
-	Tag          string
+	ArtifactName string // display title of the artifact
+	Tag          string // release tag
 }
 type DstArtifact struct {
 	Title string
 }
-func ToArtifact(a SrcArtifact) DstArtifact { return DstArtifact from a }`,
+
+func ToArtifact(a SrcArtifact) DstArtifact { return decide.From[DstArtifact](a) }`,
 			WantSubs: []string{"Title: a.ArtifactName"},
 		},
 		// Case 4: Tier 1 disagrees (fwd != rev), Tier 2 succeeds
@@ -173,14 +191,18 @@ func ToArtifact(a SrcArtifact) DstArtifact { return DstArtifact from a }`,
 			Name:   "Tier2Escalation",
 			Status: "FAIL_CLOSED",
 			InputCode: `package p
+
+import "gollm/decide"
+
 type SrcKey struct {
-	KeyTitle string
-	BodyText string
+	KeyTitle string // short title of the key
+	BodyText string // secret key body payload
 }
 type DstKey struct {
 	SecretBody string
 }
-func ToKey(k SrcKey) DstKey { return DstKey from k }`,
+
+func ToKey(k SrcKey) DstKey { return decide.From[DstKey](k) }`,
 			WantSubs: []string{"SecretBody: k.BodyText"},
 		},
 		// Case 5: Low-confidence wrong emission at 0.35 (safe fail-closed at 0.55)
@@ -191,14 +213,18 @@ func ToKey(k SrcKey) DstKey { return DstKey from k }`,
 			Name:   "LowConfWrongKey",
 			Status: "FAIL_CLOSED",
 			InputCode: `package p
+
+import "gollm/decide"
+
 type RawKey struct {
-	DisplayName string
-	Material    string
+	DisplayName string // human-readable label
+	Material    string // encoded key material
 }
 type OutKey struct {
 	Key string
 }
-func ConvertKey(k RawKey) OutKey { return OutKey from k }`,
+
+func ConvertKey(k RawKey) OutKey { return decide.From[OutKey](k) }`,
 			WantSubs: []string{"Key: k.Material"},
 		},
 	}
@@ -468,8 +494,8 @@ func TestTier3FallbackAndDisableContextAndRealSweep(t *testing.T) {
 	t3 := &mockTier3Gen{
 		code: `package p
 type RawKey struct {
-	DisplayName string
-	Material    string
+	DisplayName string // human-readable label
+	Material    string // encoded key material
 }
 type OutKey struct {
 	Key string
@@ -490,6 +516,9 @@ func ConvertKey(k RawKey) OutKey {
 				Name:   "WithDocComment",
 				Status: "FAIL_CLOSED",
 				InputCode: `package p
+
+import "gollm/decide"
+
 type Src struct {
 	Alpha string // primary identifier
 	Beta  string // secondary label
@@ -497,23 +526,28 @@ type Src struct {
 type Dst struct {
 	Primary string
 }
-func Map(s Src) Dst { return Dst from s }`,
+
+func Map(s Src) Dst { return decide.From[Dst](s) }`,
 			},
 			{
-				ID:       2,
-				Repo:     "example/t3",
-				Source:   "t3.go:1",
-				Name:     "Tier3ConvertKey",
-				Status:   "FAIL_CLOSED",
+				ID:     2,
+				Repo:   "example/t3",
+				Source: "t3.go:1",
+				Name:   "Tier3ConvertKey",
+				Status: "FAIL_CLOSED",
 				InputCode: `package p
+
+import "gollm/decide"
+
 type RawKey struct {
-	DisplayName string
-	Material    string
+	DisplayName string // human-readable label
+	Material    string // encoded key material
 }
 type OutKey struct {
 	Key string
 }
-func ConvertKey(k RawKey) OutKey { return OutKey from k }`,
+
+func ConvertKey(k RawKey) OutKey { return decide.From[OutKey](k) }`,
 				WantSubs: []string{"Key: k.Material", "// gollm:tier3-review"},
 			},
 		},
