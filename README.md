@@ -26,7 +26,7 @@ In real Go services, pull request diffs are buried under mechanical plumbing —
 ## The Core Tenets of `gollm`
 
 1. **Composed of General-Purpose Programming Abstractions that Meaningfully Reduce LoC**
-2. **Every Abstraction is Highly Accurate (99.9%) and Non-Deterministic**
+2. **Every Abstraction is Highly Accurate (99.8%) on Local Models and Non-Deterministic**
 
 ---
 
