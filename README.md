@@ -17,28 +17,18 @@
 
 ## Philosophy
 
-`gollm` exists for one primary reason: **reducing code review burden**.
+`gollm` exists primarily to **increase understanding** in the world of agents. The logical next step of LLM-assisted development is to create abstractions that we can understand and reuse. The ultimate achievement of `gollm` would make coding by hand "economically viable" again, maximizing understanding. The minimum achievement would be to reduce AI costs and increase accuracy.  
 
 In real Go services, a disproportionate share of pull request diff noise comes from repetitive structural plumbing — copying DTOs, projecting nested fields, adapting slices, and indexing slices into maps. Reviewing 40 lines of manual field-by-field wiring hides the 5 lines of business logic that actually matter.
 
-`gollm` introduces tiny, composable compile-time `from` abstractions in `.gollm` files and compiles them down to plain, `gofmt`-formatted, `go/types`-verified `*_gollm.go` source files.
-
-**What `gollm` is not:**
-
-- **Not a runtime reflection library:** No `reflect`, struct tags, or dynamic dispatch exist in the compiled binary.
-- **Not a runtime LLM framework:** No models are called in production when running transpiled Go.
-- **Not an opaque boilerplate generator:** Business logic stays explicit Go (including inline `{ ... }` overrides); `gollm` removes only mechanical wiring while emitting idiomatic Go that any reviewer can read directly.
+`gollm` introduces tiny, composable compile-time abstractions in files and compiles them down to plain, `gofmt`-formatted, `go/types`-verified `*_gollm.go` source files.
 
 ---
 
-## The Three Core Tenets of `gollm`
+## The Core Tenets of `gollm`
 
-1. **Never write prompt strings again**
-   All semantic evidence is derived automatically from Go's AST (`go/ast`), the `go/types` type graph, and optional `gopls` LSP hover/doc comments — never from hand-authored prompt templates.
-2. **Non-deterministic answers must be highly accurate and verifiable**
-   Every model-resolved projection uses calibrated System One decision models gated by **forward + reversed option-order agreement**, **confidence** (`--min-confidence`, default **`0.70`**) and **top-2 probability margin** (`--min-margin`, default **`0.40`**) floors, and strict **post-emit `go/types` compilation**. Ambiguous cases **fail closed** rather than silently emitting wrong code (**100.0% precision / 0 wrong emissions** on the 100-case real-world suite at the `0.70` default).
-3. **Always favor determinism**
-   Models only fill the irreducible non-deterministic gap — with no fragile ad-hoc string heuristics. Every approved model decision is recorded in `gollm.lock` so CI and teammates run `--frozen` builds with **0 model calls** offline.
+1. **Composed of General-Purpose Programming Abstractions that Meaningfully Reduce LoC**
+2. **Every Abstraction is Highly Accurate (99.9%) and Non-Deterministic**
 
 ---
 
