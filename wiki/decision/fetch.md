@@ -110,6 +110,14 @@ func LoadOrderDetails(ctx context.Context, req OrderReq) (OrderDetails, error) {
 }
 ```
 
+## Prompt Template & Replaced Slots
+
+```text
+State:        Hydrating <dstStruct>.<fieldName> (<fieldType>) from concurrent fetchers. [<targetDoc>]
+Instructions: Which fetched result field provides <dstStruct>.<fieldName>?
+Option desc:  source: <fetcherExpr> | tag: <tag|none> | written: <refs|unknown> | used: <refs|unknown> | doc: <doc|none>
+```
+
 ## Live Prompt(s) Sent to `coba:1b`
 
 > Every decision below runs **twice** (forward + reversed option order) and must clear `min_confidence = 0.70`, `min_margin = 0.40`, and the zero-evidence gate.

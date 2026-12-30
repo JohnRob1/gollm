@@ -2848,5 +2848,904 @@
       "TermType: h.Env.Term"
     ],
     "mock_map": {}
+  },
+  {
+    "id": 179,
+    "abstraction": "from",
+    "repo": "miniflux/v2",
+    "source": "internal/model/feed.go:24",
+    "url": "https://github.com/miniflux/v2/blob/main/internal/model/feed.go#L24",
+    "name": "MinifluxFeedToGoogleReaderSubscription",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Feed represents a feed in the application.\ntype Feed struct {\n\tID                int64     `json:\"id\"`\n\tUserID            int64     `json:\"user_id\"`\n\tFeedURL           string    `json:\"feed_url\"`\n\tSiteURL           string    `json:\"site_url\"`\n\tTitle             string    `json:\"title\"`\n\tDescription       string    `json:\"description\"`\n\tCheckedAt         time.Time `json:\"checked_at\"`\n\tParsingErrorCount int       `json:\"parsing_error_count\"`\n\tIconURL           string    `json:\"-\"`\n}\n\ntype ReaderSubscription struct {\n\tFeedID  int64  `json:\"id\"`\n\tTitle   string `json:\"title\"`\n\tURL     string `json:\"url\"`\n\tHTMLURL string `json:\"htmlUrl\"`\n\tIconURL string `json:\"iconUrl\"`\n}\n\nfunc toReaderSubscription(f Feed) ReaderSubscription {\n\treturn decide.From[ReaderSubscription](f)\n}",
+    "want_subs": [
+      "FeedID: f.ID",
+      "Title: f.Title",
+      "URL: f.FeedURL",
+      "HTMLURL: f.SiteURL",
+      "IconURL: f.IconURL"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 180,
+    "abstraction": "from",
+    "repo": "miniflux/v2",
+    "source": "internal/model/entry.go:27",
+    "url": "https://github.com/miniflux/v2/blob/main/internal/model/entry.go#L27",
+    "name": "MinifluxEntryToReaderItem",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Feed represents a feed in the application.\ntype Feed struct {\n\tID      int64  `json:\"id\"`\n\tFeedURL string `json:\"feed_url\"`\n\tSiteURL string `json:\"site_url\"`\n\tTitle   string `json:\"title\"`\n}\n\n// Entry represents a feed item in the system.\ntype Entry struct {\n\tID          int64     `json:\"id\"`\n\tFeedID      int64     `json:\"feed_id\"`\n\tStatus      string    `json:\"status\"`\n\tHash        string    `json:\"hash\"`\n\tTitle       string    `json:\"title\"`\n\tURL         string    `json:\"url\"`\n\tCommentsURL string    `json:\"comments_url\"`\n\tDate        time.Time `json:\"published_at\"`\n\tCreatedAt   time.Time `json:\"created_at\"`\n\tContent     string    `json:\"content\"`\n\tAuthor      string    `json:\"author\"`\n\tStarred     bool      `json:\"starred\"`\n\tFeed        Feed      `json:\"feed,omitempty\"`\n}\n\ntype ReaderItem struct {\n\tEntryID     int64     `json:\"entry_id\"`\n\tTitle       string    `json:\"title\"`\n\tPermalink   string    `json:\"permalink\"`\n\tBody        string    `json:\"body\"`\n\tAuthor      string    `json:\"author\"`\n\tPublishedAt time.Time `json:\"published_at\"`\n\tSourceTitle string    `json:\"source_title\"`\n}\n\nfunc toReaderItem(e Entry) ReaderItem {\n\treturn decide.From[ReaderItem](e)\n}",
+    "want_subs": [
+      "EntryID: e.ID",
+      "Permalink: e.URL",
+      "Body: e.Content",
+      "PublishedAt: e.Date",
+      "SourceTitle: e.Feed.Title"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 181,
+    "abstraction": "from",
+    "repo": "miniflux/v2",
+    "source": "internal/model/user.go:13",
+    "url": "https://github.com/miniflux/v2/blob/main/internal/model/user.go#L13",
+    "name": "MinifluxUserToAccountProfile",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// User represents a user in the system.\ntype User struct {\n\tID             int64      `json:\"id\"`\n\tUsername       string     `json:\"username\"`\n\tPassword       string     `json:\"-\"`\n\tTheme          string     `json:\"theme\"`\n\tLanguage       string     `json:\"language\"`\n\tTimezone       string     `json:\"timezone\"`\n\tEntryDirection string     `json:\"entry_sorting_direction\"`\n\tEntryOrder     string     `json:\"entry_sorting_order\"`\n\tEntriesPerPage int        `json:\"entries_per_page\"`\n\tLastLoginAt    *time.Time `json:\"last_login_at\"`\n\tIsAdmin        bool       `json:\"is_admin\"`\n}\n\ntype AccountProfile struct {\n\tAccountID     int64  `json:\"account_id\"`\n\tHandle        string `json:\"handle\"`\n\tLocale        string `json:\"locale\"`\n\tSortOrder     string `json:\"sort_order\"`\n\tSortDirection string `json:\"sort_direction\"`\n\tPageSize      int    `json:\"page_size\"`\n\tAdmin         bool   `json:\"admin\"`\n}\n\nfunc toAccountProfile(u User) AccountProfile {\n\treturn decide.From[AccountProfile](u)\n}",
+    "want_subs": [
+      "AccountID: u.ID",
+      "Handle: u.Username",
+      "Locale: u.Language",
+      "SortOrder: u.EntryOrder",
+      "SortDirection: u.EntryDirection",
+      "PageSize: u.EntriesPerPage",
+      "Admin: u.IsAdmin"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 182,
+    "abstraction": "from",
+    "repo": "fatedier/frp",
+    "source": "server/http/model/types.go:21",
+    "url": "https://github.com/fatedier/frp/blob/dev/server/http/model/types.go#L21",
+    "name": "FrpServerInfoToGatewaySummary",
+    "src": "package p\n\nimport \"gollm/decide\"\n\ntype ServerInfoResp struct {\n\tVersion               string `json:\"version\"`\n\tBindPort              int    `json:\"bindPort\"`\n\tVhostHTTPPort         int    `json:\"vhostHTTPPort\"`\n\tVhostHTTPSPort        int    `json:\"vhostHTTPSPort\"`\n\tTCPMuxHTTPConnectPort int    `json:\"tcpmuxHTTPConnectPort\"`\n\tSubdomainHost         string `json:\"subdomainHost\"`\n\tMaxPoolCount          int64  `json:\"maxPoolCount\"`\n\tHeartBeatTimeout      int64  `json:\"heartbeatTimeout\"`\n\tTLSForce              bool   `json:\"tlsForce,omitempty\"`\n\tTotalTrafficIn        int64  `json:\"totalTrafficIn\"`\n\tTotalTrafficOut       int64  `json:\"totalTrafficOut\"`\n\tCurConns              int64  `json:\"curConns\"`\n\tClientCounts          int64  `json:\"clientCounts\"`\n}\n\ntype ProxyGatewaySummary struct {\n\tServerVersion string `json:\"server_version\"`\n\tListenPort    int    `json:\"listen_port\"`\n\tHTTPPort      int    `json:\"http_port\"`\n\tHTTPSPort     int    `json:\"https_port\"`\n\tBytesIn       int64  `json:\"bytes_in\"`\n\tBytesOut      int64  `json:\"bytes_out\"`\n\tActiveConns   int64  `json:\"active_conns\"`\n}\n\nfunc toGatewaySummary(s ServerInfoResp) ProxyGatewaySummary {\n\treturn decide.From[ProxyGatewaySummary](s)\n}",
+    "want_subs": [
+      "ServerVersion: s.Version",
+      "ListenPort: s.BindPort",
+      "HTTPPort: s.VhostHTTPPort",
+      "HTTPSPort: s.VhostHTTPSPort",
+      "BytesIn: s.TotalTrafficIn",
+      "BytesOut: s.TotalTrafficOut",
+      "ActiveConns: s.CurConns"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 183,
+    "abstraction": "from",
+    "repo": "fatedier/frp",
+    "source": "server/http/model/v2.go:65",
+    "url": "https://github.com/fatedier/frp/blob/dev/server/http/model/v2.go#L65",
+    "name": "FrpClientDetailsToStatusSummaries",
+    "src": "package p\n\nimport \"gollm/decide\"\n\ntype ClientInfoResp struct {\n\tKey      string `json:\"key\"`\n\tUser     string `json:\"user\"`\n\tClientID string `json:\"clientID\"`\n\tRunID    string `json:\"runID\"`\n\tVersion  string `json:\"version,omitempty\"`\n\tHostname string `json:\"hostname\"`\n\tClientIP string `json:\"clientIP,omitempty\"`\n\tOnline   bool   `json:\"online\"`\n}\n\ntype V2ClientStatusResp struct {\n\tState      string `json:\"phase\"`\n\tCurConns   int64  `json:\"curConns\"`\n\tProxyCount int64  `json:\"proxyCount\"`\n}\n\ntype V2ClientDetailResp struct {\n\tClientInfoResp\n\tStatus V2ClientStatusResp `json:\"status\"`\n}\n\ntype ClientSummary struct {\n\tKey         string `json:\"key\"`\n\tOwner       string `json:\"owner\"`\n\tRemoteAddr  string `json:\"remote_addr\"`\n\tPhase       string `json:\"phase\"`\n\tActiveConns int64  `json:\"active_conns\"`\n}\n\nfunc summarizeClients(clients []V2ClientDetailResp) []ClientSummary {\n\treturn decide.Slice[ClientSummary](clients)\n}",
+    "want_subs": [
+      "make([]ClientSummary, len(clients))",
+      "Key: item.ClientInfoResp.Key",
+      "Owner: item.ClientInfoResp.User",
+      "RemoteAddr: item.ClientInfoResp.ClientIP",
+      "Phase: item.Status.State",
+      "ActiveConns: item.Status.CurConns"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 184,
+    "abstraction": "from",
+    "repo": "fatedier/frp",
+    "source": "server/http/model/v2.go:76",
+    "url": "https://github.com/fatedier/frp/blob/dev/server/http/model/v2.go#L76",
+    "name": "FrpProxiesIndexByName",
+    "src": "package p\n\nimport \"gollm/decide\"\n\ntype V2ProxySpec struct {\n\tType string `json:\"type\"`\n}\n\ntype V2ProxyStatusResp struct {\n\tState           string `json:\"phase\"`\n\tTodayTrafficIn  int64  `json:\"todayTrafficIn\"`\n\tTodayTrafficOut int64  `json:\"todayTrafficOut\"`\n\tCurConns        int64  `json:\"curConns\"`\n}\n\ntype V2ProxyResp struct {\n\tName     string            `json:\"name\"`\n\tUser     string            `json:\"user\"`\n\tClientID string            `json:\"clientID\"`\n\tSpec     V2ProxySpec       `json:\"spec\"`\n\tStatus   V2ProxyStatusResp `json:\"status\"`\n}\n\ntype ProxyOverview struct {\n\tOwner   string `json:\"owner\"`\n\tKind    string `json:\"kind\"`\n\tPhase   string `json:\"phase\"`\n\tBytesIn int64  `json:\"bytes_in\"`\n}\n\nfunc indexProxies(proxies []V2ProxyResp) map[string]ProxyOverview {\n\treturn decide.From[map[string]ProxyOverview](proxies)\n}",
+    "want_subs": [
+      "make(map[string]ProxyOverview, len(proxies))",
+      "[item.Name] = ProxyOverview{",
+      "Owner: item.User",
+      "Kind: item.Spec.Type",
+      "Phase: item.Status.State",
+      "BytesIn: item.Status.TodayTrafficIn"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 185,
+    "abstraction": "from",
+    "repo": "hashicorp/nomad",
+    "source": "api/jobs.go:990",
+    "url": "https://github.com/hashicorp/nomad/blob/main/api/jobs.go#L990",
+    "name": "NomadJobSubmissionToRecord",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// JobSubmission is used to hold information about the original content of a job\n// specification being submitted to Nomad.\ntype JobSubmission struct {\n\t// Source contains the original job definition (may be in the format of hcl1, hcl2, or json).\n\tSource string\n\t// Format indicates what the Source content was (hcl1, hcl2, or json).\n\tFormat string\n\t// VariableFlags contains the CLI \"-var\" flag arguments as submitted with the job (hcl2 only).\n\tVariableFlags map[string]string\n\t// Variables contains the opaque variables configuration as coming from a var-file or the WebUI variables input.\n\tVariables string\n}\n\ntype SubmissionRecord struct {\n\tJobSpecBody string            `json:\"job_spec_body\"`\n\tSpecSyntax  string            `json:\"spec_syntax\"`\n\tCLIVars     map[string]string `json:\"cli_vars\"`\n\tVarFileRaw  string            `json:\"var_file_raw\"`\n}\n\nfunc toSubmissionRecord(sub JobSubmission) SubmissionRecord {\n\treturn decide.From[SubmissionRecord](sub)\n}",
+    "want_subs": [
+      "JobSpecBody: sub.Source",
+      "SpecSyntax: sub.Format",
+      "CLIVars: sub.VariableFlags",
+      "VarFileRaw: sub.Variables"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 186,
+    "abstraction": "from",
+    "repo": "goreleaser/goreleaser",
+    "source": "pkg/config/config.go:85",
+    "url": "https://github.com/goreleaser/goreleaser/blob/main/pkg/config/config.go#L85",
+    "name": "GoreleaserRepoRefToReleaseTarget",
+    "src": "package p\n\nimport \"gollm/decide\"\n\ntype GitRepoRef struct {\n\tURL        string `yaml:\"url,omitempty\" json:\"url,omitempty\"`\n\tSSHCommand string `yaml:\"ssh_command,omitempty\" json:\"ssh_command,omitempty\"`\n\tPrivateKey string `yaml:\"private_key,omitempty\" json:\"private_key,omitempty\"`\n}\n\ntype PullRequestBase struct {\n\tOwner  string `yaml:\"owner,omitempty\" json:\"owner,omitempty\"`\n\tName   string `yaml:\"name,omitempty\" json:\"name,omitempty\"`\n\tBranch string `yaml:\"branch,omitempty\" json:\"branch,omitempty\"`\n}\n\ntype PullRequest struct {\n\tEnabled bool            `yaml:\"enabled,omitempty\" json:\"enabled,omitempty\"`\n\tBase    PullRequestBase `yaml:\"base,omitempty\" json:\"base,omitempty\"`\n\tDraft   bool            `yaml:\"draft,omitempty\" json:\"draft,omitempty\"`\n\tToken   string          `yaml:\"token,omitempty\" json:\"token,omitempty\"`\n}\n\n// RepoRef represents any kind of repo which may differ from the one we are building from.\ntype RepoRef struct {\n\tOwner       string      `yaml:\"owner,omitempty\" json:\"owner,omitempty\"`\n\tName        string      `yaml:\"name,omitempty\" json:\"name,omitempty\"`\n\tToken       string      `yaml:\"token,omitempty\" json:\"token,omitempty\"`\n\tBranch      string      `yaml:\"branch,omitempty\" json:\"branch,omitempty\"`\n\tGit         GitRepoRef  `yaml:\"git,omitempty\" json:\"git,omitempty\"`\n\tPullRequest PullRequest `yaml:\"pull_request,omitempty\" json:\"pull_request,omitempty\"`\n}\n\ntype ReleaseTargetRepo struct {\n\tOrg        string `json:\"org\"`\n\tRepoName   string `json:\"repo_name\"`\n\tTargetRef  string `json:\"target_ref\"`\n\tCloneURL   string `json:\"clone_url\"`\n\tOpenPR     bool   `json:\"open_pr\"`\n\tDraftPR    bool   `json:\"draft_pr\"`\n\tBaseBranch string `json:\"base_branch\"`\n}\n\nfunc toReleaseTargetRepo(ref RepoRef) ReleaseTargetRepo {\n\treturn decide.From[ReleaseTargetRepo](ref)\n}",
+    "want_subs": [
+      "Org: ref.Owner",
+      "RepoName: ref.Name",
+      "TargetRef: ref.Branch",
+      "CloneURL: ref.Git.URL",
+      "OpenPR: ref.PullRequest.Enabled",
+      "DraftPR: ref.PullRequest.Draft",
+      "BaseBranch: ref.PullRequest.Base.Branch"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 187,
+    "abstraction": "from",
+    "repo": "projectdiscovery/nuclei",
+    "source": "pkg/catalog/config/nucleiconfig.go:26",
+    "url": "https://github.com/projectdiscovery/nuclei/blob/dev/pkg/catalog/config/nucleiconfig.go#L26",
+    "name": "NucleiConfigToTemplateCatalogPaths",
+    "src": "package p\n\nimport \"gollm/decide\"\n\ntype Config struct {\n\tTemplatesDirectory             string `json:\"nuclei-templates-directory,omitempty\"`\n\tCustomS3TemplatesDirectory     string `json:\"custom-s3-templates-directory\"`\n\tCustomGitHubTemplatesDirectory string `json:\"custom-github-templates-directory\"`\n\tCustomGitLabTemplatesDirectory string `json:\"custom-gitlab-templates-directory\"`\n\tCustomAzureTemplatesDirectory  string `json:\"custom-azure-templates-directory\"`\n\tTemplateVersion                string `json:\"nuclei-templates-version,omitempty\"`\n\tLatestNucleiVersion            string `json:\"nuclei-latest-version\"`\n\tLatestNucleiTemplatesVersion   string `json:\"nuclei-templates-latest-version\"`\n}\n\ntype TemplateCatalogPaths struct {\n\tRootDir           string `json:\"root_dir\"`\n\tS3Dir             string `json:\"s3_dir\"`\n\tGitHubDir         string `json:\"github_dir\"`\n\tInstalledVersion  string `json:\"installed_version\"`\n\tLatestEngineVer   string `json:\"latest_engine_ver\"`\n\tLatestTemplateVer string `json:\"latest_template_ver\"`\n}\n\nfunc toTemplateCatalogPaths(cfg Config) TemplateCatalogPaths {\n\treturn decide.From[TemplateCatalogPaths](cfg)\n}",
+    "want_subs": [
+      "RootDir: cfg.TemplatesDirectory",
+      "S3Dir: cfg.CustomS3TemplatesDirectory",
+      "GitHubDir: cfg.CustomGitHubTemplatesDirectory",
+      "InstalledVersion: cfg.TemplateVersion",
+      "LatestEngineVer: cfg.LatestNucleiVersion",
+      "LatestTemplateVer: cfg.LatestNucleiTemplatesVersion"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 188,
+    "abstraction": "from",
+    "repo": "helm/helm",
+    "source": "internal/release/v2/release.go:32",
+    "url": "https://github.com/helm/helm/blob/main/internal/release/v2/release.go#L32",
+    "name": "HelmReleaseToDeploymentSummary",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Info describes release information.\ntype Info struct {\n\t// FirstDeployed is when the release was first deployed.\n\tFirstDeployed time.Time `json:\"first_deployed,omitzero\"`\n\t// LastDeployed is when the release was last deployed.\n\tLastDeployed time.Time `json:\"last_deployed,omitzero\"`\n\t// Description is human-friendly \"log entry\" about this release.\n\tDescription string `json:\"description,omitempty\"`\n\t// Status is the current state of the release\n\tStatus string `json:\"status,omitempty\"`\n\t// RollbackRevision is the revision that was rolled back to. Zero means not a rollback.\n\tRollbackRevision int `json:\"rollback_revision,omitempty\"`\n}\n\n// Release describes a deployment of a chart, together with the chart\n// and the variables used to deploy that chart.\ntype Release struct {\n\t// Name is the name of the release\n\tName string `json:\"name,omitempty\"`\n\t// Info provides information about a release\n\tInfo Info `json:\"info,omitempty\"`\n\t// Manifest is the string representation of the rendered template.\n\tManifest string `json:\"manifest,omitempty\"`\n\t// Version is an int which represents the revision of the release.\n\tVersion int `json:\"version,omitempty\"`\n\t// Namespace is the kubernetes namespace of the release.\n\tNamespace string `json:\"namespace,omitempty\"`\n\t// ApplyMethod stores whether server-side or client-side apply was used for the release\n\tApplyMethod string `json:\"apply_method,omitempty\"`\n}\n\ntype DeploymentSummary struct {\n\tReleaseName     string    `json:\"release_name\"`\n\tNamespace       string    `json:\"namespace\"`\n\tRevision        int       `json:\"revision\"`\n\tDeployState     string    `json:\"deploy_state\"`\n\tSummary         string    `json:\"summary\"`\n\tFirstDeployedAt time.Time `json:\"first_deployed_at\"`\n\tLastDeployedAt  time.Time `json:\"last_deployed_at\"`\n}\n\nfunc summarizeRelease(rel Release) DeploymentSummary {\n\treturn decide.From[DeploymentSummary](rel)\n}",
+    "want_subs": [
+      "ReleaseName: rel.Name",
+      "Revision: rel.Version",
+      "DeployState: rel.Info.Status",
+      "Summary: rel.Info.Description",
+      "FirstDeployedAt: rel.Info.FirstDeployed",
+      "LastDeployedAt: rel.Info.LastDeployed"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 189,
+    "abstraction": "from",
+    "repo": "helm/helm",
+    "source": "internal/release/v2/hook.go:78",
+    "url": "https://github.com/helm/helm/blob/main/internal/release/v2/hook.go#L78",
+    "name": "HelmHooksToExecutionRecords",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// A HookExecution records the result for the last execution of a hook for a given release.\ntype HookExecution struct {\n\t// StartedAt indicates the date/time this hook was started\n\tStartedAt time.Time `json:\"started_at,omitzero\"`\n\t// CompletedAt indicates the date/time this hook was completed.\n\tCompletedAt time.Time `json:\"completed_at,omitzero\"`\n\t// Phase indicates whether the hook completed successfully\n\tPhase string `json:\"phase\"`\n}\n\n// Hook defines a hook object.\ntype Hook struct {\n\tName string `json:\"name,omitempty\"`\n\t// Kind is the Kubernetes kind.\n\tKind string `json:\"kind,omitempty\"`\n\t// Path is the chart-relative path to the template.\n\tPath string `json:\"path,omitempty\"`\n\t// LastRun indicates the date/time this was last run.\n\tLastRun HookExecution `json:\"last_run\"`\n\t// Weight indicates the sort order for execution among similar Hook type\n\tWeight int `json:\"weight,omitempty\"`\n}\n\ntype HookRecord struct {\n\tHookName     string    `json:\"hook_name\"`\n\tResourceKind string    `json:\"resource_kind\"`\n\tTemplatePath string    `json:\"template_path\"`\n\tLastPhase    string    `json:\"last_phase\"`\n\tLastStarted  time.Time `json:\"last_started\"`\n\tLastFinished time.Time `json:\"last_finished\"`\n}\n\nfunc toHookRecords(hooks []Hook) []HookRecord {\n\treturn decide.Slice[HookRecord](hooks)\n}",
+    "want_subs": [
+      "make([]HookRecord, len(hooks))",
+      "HookName: item.Name",
+      "ResourceKind: item.Kind",
+      "TemplatePath: item.Path",
+      "LastPhase: item.LastRun.Phase",
+      "LastStarted: item.LastRun.StartedAt",
+      "LastFinished: item.LastRun.CompletedAt"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 190,
+    "abstraction": "from",
+    "repo": "AdguardTeam/AdGuardHome",
+    "source": "internal/home/tls.go:54",
+    "url": "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/home/tls.go#L54",
+    "name": "AdguardTLSSettingsToListenerProfile",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// tlsConfigSettings is the TLS configuration for DNS-over-TLS, DNS-over-QUIC,\n// and HTTPS.\ntype tlsConfigSettings struct {\n\t// CertificateChain is the PEM-encoded certificate chain.\n\tCertificateChain string `json:\"certificate_chain\"`\n\t// CertificatePath is the path to the certificate file.\n\tCertificatePath string `json:\"certificate_path\"`\n\t// DNSCryptConfigFile is the path to the DNSCrypt config file.\n\tDNSCryptConfigFile string `json:\"dnscrypt_config_file\"`\n\t// ServerName is the hostname of the HTTPS/TLS server.\n\tServerName string `json:\"server_name,omitempty\"`\n\t// PrivateKey is the PEM-encoded private key.\n\tPrivateKey string `json:\"private_key\"`\n\t// PrivateKeyPath is the path to the private key file.\n\tPrivateKeyPath string `json:\"private_key_path\"`\n\t// PortDNSCrypt is the port for DNSCrypt requests.\n\tPortDNSCrypt uint16 `json:\"port_dnscrypt\"`\n\t// PortDNSOverQUIC is the DNS-over-QUIC port.\n\tPortDNSOverQUIC uint16 `json:\"port_dns_over_quic,omitempty\"`\n\t// PortDNSOverTLS is the DNS-over-TLS port.\n\tPortDNSOverTLS uint16 `json:\"port_dns_over_tls,omitempty\"`\n\t// PortHTTPS is the HTTPS port.\n\tPortHTTPS uint16 `json:\"port_https,omitempty\"`\n\t// Enabled indicates whether encryption (DoT/DoH/HTTPS) is enabled.\n\tEnabled bool `json:\"enabled\"`\n\t// ForceHTTPS, if true, forces an HTTP to HTTPS redirect.\n\tForceHTTPS bool `json:\"force_https\"`\n}\n\ntype TLSListenerProfile struct {\n\tCertPEM   string `json:\"cert_pem\"`\n\tKeyPEM    string `json:\"key_pem\"`\n\tCertFile  string `json:\"cert_file\"`\n\tKeyFile   string `json:\"key_file\"`\n\tDomain    string `json:\"domain\"`\n\tDoTPort   uint16 `json:\"dot_port\"`\n\tDoQPort   uint16 `json:\"doq_port\"`\n\tHTTPSPort uint16 `json:\"https_port\"`\n\tEnabled   bool   `json:\"enabled\"`\n}\n\nfunc toTLSListenerProfile(s tlsConfigSettings) TLSListenerProfile {\n\treturn decide.From[TLSListenerProfile](s)\n}",
+    "want_subs": [
+      "CertPEM: s.CertificateChain",
+      "KeyPEM: s.PrivateKey",
+      "CertFile: s.CertificatePath",
+      "KeyFile: s.PrivateKeyPath",
+      "Domain: s.ServerName",
+      "DoTPort: s.PortDNSOverTLS",
+      "DoQPort: s.PortDNSOverQUIC",
+      "HTTPSPort: s.PortHTTPS"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 191,
+    "abstraction": "from",
+    "repo": "AdguardTeam/AdGuardHome",
+    "source": "internal/aghtls/config.go:50",
+    "url": "https://github.com/AdguardTeam/AdGuardHome/blob/master/internal/aghtls/config.go#L50",
+    "name": "AdguardTLSStatusToCertSummary",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// TLSConfigStatus contains the status of a certificate chain and key pair.\ntype TLSConfigStatus struct {\n\t// Subject is the subject of the first certificate in the chain.\n\tSubject string\n\t// Issuer is the issuer of the first certificate in the chain.\n\tIssuer string\n\t// KeyType is the type of the private key.\n\tKeyType string\n\t// NotBefore is the NotBefore field of the first certificate in the chain.\n\tNotBefore time.Time\n\t// NotAfter is the NotAfter field of the first certificate in the chain.\n\tNotAfter time.Time\n\t// WarningValidation is a validation warning message with the issue description.\n\tWarningValidation string\n\t// DNSNames is the value of SubjectAltNames field of the first certificate in the chain.\n\tDNSNames []string\n\t// ValidPair is true if both certificate and private key are correct for each other.\n\tValidPair bool\n}\n\ntype CertHealthSummary struct {\n\tCommonName string    `json:\"common_name\"`\n\tCA         string    `json:\"ca\"`\n\tAlgorithm  string    `json:\"algorithm\"`\n\tValidFrom  time.Time `json:\"valid_from\"`\n\tExpiresAt  time.Time `json:\"expires_at\"`\n\tWarning    string    `json:\"warning\"`\n\tSANs       []string  `json:\"sans\"`\n\tPairOK     bool      `json:\"pair_ok\"`\n}\n\nfunc summarizeTLSStatus(s TLSConfigStatus) CertHealthSummary {\n\treturn decide.From[CertHealthSummary](s)\n}",
+    "want_subs": [
+      "CommonName: s.Subject",
+      "CA: s.Issuer",
+      "Algorithm: s.KeyType",
+      "ValidFrom: s.NotBefore",
+      "ExpiresAt: s.NotAfter",
+      "Warning: s.WarningValidation",
+      "SANs: s.DNSNames",
+      "PairOK: s.ValidPair"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 192,
+    "abstraction": "from",
+    "repo": "ory/hydra",
+    "source": "flow/consent_types.go:168",
+    "url": "https://github.com/ory/hydra/blob/master/flow/consent_types.go#L168",
+    "name": "HydraConsentSessionToAuditRecord",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// OAuth2ConsentRequest represents a consent request from an OAuth 2.0 client.\ntype OAuth2ConsentRequest struct {\n\tChallenge        string   `json:\"challenge\"`\n\tConsentRequestID string   `json:\"consent_request_id\"`\n\tRequestedScope   []string `json:\"requested_scope\"`\n\tSubject          string   `json:\"subject\"`\n\tRequestURL       string   `json:\"request_url\"`\n\tACR              string   `json:\"acr\"`\n}\n\n// OAuth2ConsentSession represents a completed OAuth 2.0 Consent Session.\ntype OAuth2ConsentSession struct {\n\t// ConsentRequestID is the identifier of the consent request that initiated this consent session.\n\tConsentRequestID string `json:\"consent_request_id\"`\n\t// GrantedScope sets the scope the user authorized the client to use.\n\tGrantedScope []string `json:\"grant_scope\"`\n\t// GrantedAudience sets the audience the user authorized the client to use.\n\tGrantedAudience []string `json:\"grant_access_token_audience\"`\n\t// Remember, if set to true, tells ORY Hydra to remember this consent authorization.\n\tRemember bool `json:\"remember\"`\n\t// RememberFor sets how long the consent authorization should be remembered for in seconds.\n\tRememberFor int `json:\"remember_for\"`\n\t// HandledAt contains the timestamp the consent request was handled.\n\tHandledAt time.Time `json:\"handled_at\"`\n\t// ConsentRequest is the consent request that led to this consent session.\n\tConsentRequest OAuth2ConsentRequest `json:\"consent_request\"`\n}\n\ntype ConsentAuditRecord struct {\n\tRequestID   string    `json:\"request_id\"`\n\tScopes      []string  `json:\"scopes\"`\n\tAudiences   []string  `json:\"audiences\"`\n\tRememberTTL int       `json:\"remember_ttl\"`\n\tApprovedAt  time.Time `json:\"approved_at\"`\n\tSubject     string    `json:\"subject\"`\n\tCallbackURL string    `json:\"callback_url\"`\n}\n\nfunc toConsentAuditRecord(cs OAuth2ConsentSession) ConsentAuditRecord {\n\treturn decide.From[ConsentAuditRecord](cs)\n}",
+    "want_subs": [
+      "RequestID: cs.ConsentRequestID",
+      "Scopes: cs.GrantedScope",
+      "Audiences: cs.GrantedAudience",
+      "RememberTTL: cs.RememberFor",
+      "ApprovedAt: cs.HandledAt",
+      "Subject: cs.ConsentRequest.Subject",
+      "CallbackURL: cs.ConsentRequest.RequestURL"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 193,
+    "abstraction": "from",
+    "repo": "ory/hydra",
+    "source": "flow/consent_types.go:237",
+    "url": "https://github.com/ory/hydra/blob/master/flow/consent_types.go#L237",
+    "name": "HydraHandledLoginToAuthSummary",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// HandledLoginRequest is the request payload used to accept a login request.\ntype HandledLoginRequest struct {\n\tRemember                  bool     `json:\"remember\"`\n\tRememberFor               int      `json:\"remember_for\"`\n\tExtendSessionLifespan     bool     `json:\"extend_session_lifespan\"`\n\tACR                       string   `json:\"acr\"`\n\tAMR                       []string `json:\"amr\"`\n\tSubject                   string   `json:\"subject\"`\n\tIdentityProviderSessionID string   `json:\"identity_provider_session_id,omitempty\"`\n\tForceSubjectIdentifier    string   `json:\"force_subject_identifier\"`\n}\n\ntype AuthDecisionSummary struct {\n\tUserID           string   `json:\"user_id\"`\n\tPairwiseID       string   `json:\"pairwise_id\"`\n\tExtSessionID     string   `json:\"ext_session_id\"`\n\tAuthContextClass string   `json:\"auth_context_class\"`\n\tAuthMethods      []string `json:\"auth_methods\"`\n\tRememberSeconds  int      `json:\"remember_seconds\"`\n}\n\nfunc toAuthDecisionSummary(req HandledLoginRequest) AuthDecisionSummary {\n\treturn decide.From[AuthDecisionSummary](req)\n}",
+    "want_subs": [
+      "UserID: req.Subject",
+      "PairwiseID: req.ForceSubjectIdentifier",
+      "ExtSessionID: req.IdentityProviderSessionID",
+      "AuthContextClass: req.ACR",
+      "AuthMethods: req.AMR",
+      "RememberSeconds: req.RememberFor"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 194,
+    "abstraction": "from",
+    "repo": "ory/kratos",
+    "source": "session/session.go:77",
+    "url": "https://github.com/ory/kratos/blob/master/session/session.go#L77",
+    "name": "KratosSessionToPrincipal",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Identity represents an Ory Kratos identity.\ntype Identity struct {\n\tID       string `json:\"id\" db:\"id\"`\n\tSchemaID string `json:\"schema_id\" db:\"schema_id\"`\n\tState    string `json:\"state\" db:\"state\"`\n}\n\n// Session represents an Ory Kratos authenticated session.\ntype Session struct {\n\t// ID is the Session ID.\n\tID string `json:\"id\" db:\"id\"`\n\t// Active state. If false the session is no longer active.\n\tActive bool `json:\"active\" db:\"active\"`\n\t// ExpiresAt is when this session expires at.\n\tExpiresAt time.Time `json:\"expires_at\" db:\"expires_at\"`\n\t// AuthenticatedAt is when this session was authenticated at.\n\tAuthenticatedAt time.Time `json:\"authenticated_at\" db:\"authenticated_at\"`\n\t// AuthenticatorAssuranceLevel can be one of \"aal1\", \"aal2\", or \"aal3\".\n\tAuthenticatorAssuranceLevel string `db:\"aal\" json:\"authenticator_assurance_level\"`\n\t// IssuedAt is when this session was issued at.\n\tIssuedAt time.Time `json:\"issued_at\" db:\"issued_at\"`\n\t// Identity that authenticated this session.\n\tIdentity Identity `json:\"identity\"`\n}\n\ntype SessionPrincipal struct {\n\tSessionID  string    `json:\"session_id\"`\n\tIsActive   bool      `json:\"is_active\"`\n\tExpires    time.Time `json:\"expires\"`\n\tAuthTime   time.Time `json:\"auth_time\"`\n\tAAL        string    `json:\"aal\"`\n\tIdentityID string    `json:\"identity_id\"`\n\tSchema     string    `json:\"schema\"`\n}\n\nfunc toSessionPrincipal(sess Session) SessionPrincipal {\n\treturn decide.From[SessionPrincipal](sess)\n}",
+    "want_subs": [
+      "SessionID: sess.ID",
+      "IsActive: sess.Active",
+      "Expires: sess.ExpiresAt",
+      "AuthTime: sess.AuthenticatedAt",
+      "AAL: sess.AuthenticatorAssuranceLevel",
+      "IdentityID: sess.Identity.ID",
+      "Schema: sess.Identity.SchemaID"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 195,
+    "abstraction": "from",
+    "repo": "ory/kratos",
+    "source": "session/session.go:44",
+    "url": "https://github.com/ory/kratos/blob/master/session/session.go#L44",
+    "name": "KratosDevicesToClientEndpoints",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Device corresponding to a Session.\ntype Device struct {\n\t// Device record ID\n\tID string `json:\"id\" db:\"id\"`\n\t// SessionID is a helper struct field.\n\tSessionID string `json:\"-\" db:\"session_id\"`\n\t// IPAddress of the client\n\tIPAddress *string `json:\"ip_address\" db:\"ip_address\"`\n\t// UserAgent of the client\n\tUserAgent *string `json:\"user_agent\" db:\"user_agent\"`\n\t// Geo Location corresponding to the IP Address\n\tLocation *string `json:\"location\" db:\"location\"`\n\t// Time of capture\n\tCreatedAt time.Time `json:\"-\" db:\"created_at\"`\n}\n\ntype ClientEndpoint struct {\n\tDeviceID string `json:\"device_id\"`\n\tClientIP string `json:\"client_ip\"`\n\tAgent    string `json:\"agent\"`\n\tGeoCity  string `json:\"geo_city\"`\n}\n\nfunc toClientEndpoints(devices []Device) []ClientEndpoint {\n\treturn decide.Slice[ClientEndpoint](devices)\n}",
+    "want_subs": [
+      "make([]ClientEndpoint, len(devices))",
+      "DeviceID: item.ID",
+      "ClientIP: *item.IPAddress",
+      "Agent: *item.UserAgent",
+      "GeoCity: *item.Location"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 196,
+    "abstraction": "from",
+    "repo": "dexidp/dex",
+    "source": "storage/storage.go:581",
+    "url": "https://github.com/dexidp/dex/blob/master/storage/storage.go#L581",
+    "name": "DexAuthSessionToBrowserSummary",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// AuthSession is one signed-in browser: a user, the connector they authenticated\n// with, and the clients they have reached since.\ntype AuthSession struct {\n\t// ID identifies the session. It is random, it is what the cookie names, and it\n\t// is published as the \"sid\" claim in tokens and logout tokens.\n\tID string\n\t// UserID is the identifier of the authenticated user.\n\tUserID string\n\t// ConnectorID is the ID of the connector used for authentication.\n\tConnectorID string\n\t// CreatedAt is when the session was originally created.\n\tCreatedAt time.Time\n\t// LastActivity is when the session was last active.\n\tLastActivity time.Time\n\t// IPAddress and UserAgent are the last seen, refreshed at every authentication.\n\tIPAddress string\n\t// UserAgent is the browser user agent string seen at authentication.\n\tUserAgent string\n\t// AbsoluteExpiry is CreatedAt + AbsoluteLifetime, set once at creation.\n\tAbsoluteExpiry time.Time\n\t// IdleExpiry is LastActivity + ValidIfNotUsedFor, updated on every activity.\n\tIdleExpiry time.Time\n}\n\ntype BrowserSessionSummary struct {\n\tSessionID  string    `json:\"session_id\"`\n\tSubject    string    `json:\"subject\"`\n\tProvider   string    `json:\"provider\"`\n\tClientIP   string    `json:\"client_ip\"`\n\tBrowserUA  string    `json:\"browser_ua\"`\n\tHardExpiry time.Time `json:\"hard_expiry\"`\n\tSoftExpiry time.Time `json:\"soft_expiry\"`\n}\n\nfunc toBrowserSessionSummary(s AuthSession) BrowserSessionSummary {\n\treturn decide.From[BrowserSessionSummary](s)\n}",
+    "want_subs": [
+      "SessionID: s.ID",
+      "Subject: s.UserID",
+      "Provider: s.ConnectorID",
+      "ClientIP: s.IPAddress",
+      "BrowserUA: s.UserAgent",
+      "HardExpiry: s.AbsoluteExpiry",
+      "SoftExpiry: s.IdleExpiry"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 197,
+    "abstraction": "from",
+    "repo": "dexidp/dex",
+    "source": "storage/storage.go:187",
+    "url": "https://github.com/dexidp/dex/blob/master/storage/storage.go#L187",
+    "name": "DexClientsIndexByID",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// Client represents an OAuth2 client.\ntype Client struct {\n\t// Client ID and secret used to identify the client.\n\tID                     string   `json:\"id\"`\n\tSecret                 string   `json:\"secret\"`\n\tRedirectURIs           []string `json:\"redirectURIs\"`\n\tPostLogoutRedirectURIs []string `json:\"postLogoutRedirectURIs\"`\n\tBackchannelLogoutURI   string   `json:\"backchannelLogoutURI\"`\n\tInitiateLoginURI       string   `json:\"initiateLoginURI\"`\n\tPublic                 bool     `json:\"public\"`\n\tName                   string   `json:\"name\"`\n\tLogoURL                string   `json:\"logoURL\"`\n}\n\ntype OIDCClientInfo struct {\n\tDisplayName   string   `json:\"display_name\"`\n\tCallbacks     []string `json:\"callbacks\"`\n\tLogoutWebhook string   `json:\"logout_webhook\"`\n\tIsPublic      bool     `json:\"is_public\"`\n}\n\nfunc indexClients(clients []Client) map[string]OIDCClientInfo {\n\treturn decide.From[map[string]OIDCClientInfo](clients)\n}",
+    "want_subs": [
+      "make(map[string]OIDCClientInfo, len(clients))",
+      "[item.ID] = OIDCClientInfo{",
+      "DisplayName: item.Name",
+      "Callbacks: item.RedirectURIs",
+      "LogoutWebhook: item.BackchannelLogoutURI",
+      "IsPublic: item.Public"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 198,
+    "abstraction": "from",
+    "repo": "ollama/ollama",
+    "source": "api/types.go:665",
+    "url": "https://github.com/ollama/ollama/blob/main/api/types.go#L665",
+    "name": "OllamaChatResponseToTurnMetrics",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Message is a single message in a chat sequence.\ntype Message struct {\n\tRole     string `json:\"role\"`\n\tContent  string `json:\"content\"`\n\tThinking string `json:\"thinking,omitempty\"`\n\tToolName string `json:\"tool_name,omitempty\"`\n}\n\ntype Metrics struct {\n\tTotalDuration      time.Duration `json:\"total_duration,omitempty\"`\n\tLoadDuration       time.Duration `json:\"load_duration,omitempty\"`\n\tPromptEvalCount    int           `json:\"prompt_eval_count,omitempty\"`\n\tPromptEvalDuration time.Duration `json:\"prompt_eval_duration,omitempty\"`\n\tEvalCount          int           `json:\"eval_count,omitempty\"`\n\tEvalDuration       time.Duration `json:\"eval_duration,omitempty\"`\n}\n\n// ChatResponse is the response returned by Client.Chat.\ntype ChatResponse struct {\n\tModel       string    `json:\"model\"`\n\tRemoteModel string    `json:\"remote_model,omitempty\"`\n\tRemoteHost  string    `json:\"remote_host,omitempty\"`\n\tCreatedAt   time.Time `json:\"created_at\"`\n\tMessage     Message   `json:\"message\"`\n\tDone        bool      `json:\"done\"`\n\tDoneReason  string    `json:\"done_reason,omitempty\"`\n\tMetrics\n}\n\ntype TurnMetrics struct {\n\tModelName    string        `json:\"model_name\"`\n\tAuthorRole   string        `json:\"author_role\"`\n\tReply        string        `json:\"reply\"`\n\tFinishReason string        `json:\"finish_reason\"`\n\tInputTokens  int           `json:\"input_tokens\"`\n\tOutputTokens int           `json:\"output_tokens\"`\n\tElapsed      time.Duration `json:\"elapsed\"`\n}\n\nfunc toTurnMetrics(resp ChatResponse) TurnMetrics {\n\treturn decide.From[TurnMetrics](resp)\n}",
+    "want_subs": [
+      "ModelName: resp.Model",
+      "AuthorRole: resp.Message.Role",
+      "Reply: resp.Message.Content",
+      "FinishReason: resp.DoneReason",
+      "InputTokens: resp.Metrics.PromptEvalCount",
+      "OutputTokens: resp.Metrics.EvalCount",
+      "Elapsed: resp.Metrics.TotalDuration"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 199,
+    "abstraction": "from",
+    "repo": "ollama/ollama",
+    "source": "api/types.go:1091",
+    "url": "https://github.com/ollama/ollama/blob/main/api/types.go#L1091",
+    "name": "OllamaProcessModelsToLoadedUsage",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// ModelDetails provides details about a model.\ntype ModelDetails struct {\n\tParentModel       string `json:\"parent_model\"`\n\tFormat            string `json:\"format\"`\n\tFamily            string `json:\"family\"`\n\tParameterSize     string `json:\"parameter_size\"`\n\tQuantizationLevel string `json:\"quantization_level\"`\n}\n\n// ProcessModelResponse is a single model description in ProcessResponse.\ntype ProcessModelResponse struct {\n\tName          string       `json:\"name\"`\n\tModel         string       `json:\"model\"`\n\tSize          int64        `json:\"size\"`\n\tDigest        string       `json:\"digest\"`\n\tDetails       ModelDetails `json:\"details,omitempty\"`\n\tExpiresAt     time.Time    `json:\"expires_at\"`\n\tSizeVRAM      int64        `json:\"size_vram\"`\n\tContextLength int          `json:\"context_length\"`\n\tRunner        string       `json:\"runner,omitempty\"`\n}\n\ntype LoadedModelUsage struct {\n\tModelTag     string `json:\"model_tag\"`\n\tDiskBytes    int64  `json:\"disk_bytes\"`\n\tVRAMBytes    int64  `json:\"vram_bytes\"`\n\tCtxWindow    int    `json:\"ctx_window\"`\n\tFormat       string `json:\"format\"`\n\tQuantization string `json:\"quantization\"`\n}\n\nfunc summarizeLoadedModels(models []ProcessModelResponse) []LoadedModelUsage {\n\treturn decide.Slice[LoadedModelUsage](models)\n}",
+    "want_subs": [
+      "make([]LoadedModelUsage, len(models))",
+      "ModelTag: item.Name",
+      "DiskBytes: item.Size",
+      "VRAMBytes: item.SizeVRAM",
+      "CtxWindow: item.ContextLength",
+      "Format: item.Details.Format",
+      "Quantization: item.Details.QuantizationLevel"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 200,
+    "abstraction": "from",
+    "repo": "anchore/syft",
+    "source": "syft/format/syftjson/model/package.go:26",
+    "url": "https://github.com/anchore/syft/blob/main/syft/format/syftjson/model/package.go#L26",
+    "name": "SyftPackageToArtifactRecord",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// PackageBasicData contains non-ambiguous values (type-wise) from pkg.Package.\ntype PackageBasicData struct {\n\tID       string `json:\"id\"`\n\tName     string `json:\"name\"`\n\tVersion  string `json:\"version\"`\n\tType     string `json:\"type\"`\n\tFoundBy  string `json:\"foundBy\"`\n\tLanguage string `json:\"language\"`\n\tPURL     string `json:\"purl\"`\n}\n\ntype ArtifactRecord struct {\n\tPackageID      string `json:\"package_id\"`\n\tPackageName    string `json:\"package_name\"`\n\tPackageVersion string `json:\"package_version\"`\n\tCataloger      string `json:\"cataloger\"`\n\tEcosystem      string `json:\"ecosystem\"`\n\tPackageURL     string `json:\"package_url\"`\n}\n\nfunc toArtifactRecord(pkg PackageBasicData) ArtifactRecord {\n\treturn decide.From[ArtifactRecord](pkg)\n}",
+    "want_subs": [
+      "PackageID: pkg.ID",
+      "PackageName: pkg.Name",
+      "PackageVersion: pkg.Version",
+      "Cataloger: pkg.FoundBy",
+      "Ecosystem: pkg.Language",
+      "PackageURL: pkg.PURL"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 201,
+    "abstraction": "from",
+    "repo": "anchore/syft",
+    "source": "syft/format/syftjson/model/file.go:14",
+    "url": "https://github.com/anchore/syft/blob/main/syft/format/syftjson/model/file.go#L14",
+    "name": "SyftFileToCatalogEntry",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// FileMetadataEntry contains filesystem-level metadata attributes for a cataloged file.\ntype FileMetadataEntry struct {\n\t// Mode is the Unix file permission mode in octal format.\n\tMode int `json:\"mode\"`\n\t// Type is the file type (e.g., \"RegularFile\", \"Directory\", \"SymbolicLink\").\n\tType string `json:\"type\"`\n\t// LinkDestination is the target path for symbolic links.\n\tLinkDestination string `json:\"linkDestination,omitempty\"`\n\t// UserID is the file owner user ID.\n\tUserID int `json:\"userID\"`\n\t// GroupID is the file owner group ID.\n\tGroupID int `json:\"groupID\"`\n\t// MIMEType is the MIME type of the file contents.\n\tMIMEType string `json:\"mimeType\"`\n\t// Size is the file size in bytes.\n\tSize int64 `json:\"size\"`\n}\n\n// File represents a file discovered during cataloging.\ntype File struct {\n\t// ID is a unique identifier for this file within the SBOM.\n\tID string `json:\"id\"`\n\t// Metadata contains filesystem metadata such as permissions, ownership, and file type.\n\tMetadata FileMetadataEntry `json:\"metadata,omitempty\"`\n\t// Contents is the file contents for small files.\n\tContents string `json:\"contents,omitempty\"`\n}\n\ntype CatalogFileEntry struct {\n\tFileID    string `json:\"file_id\"`\n\tUnixMode  int    `json:\"unix_mode\"`\n\tOwnerUID  int    `json:\"owner_uid\"`\n\tOwnerGID  int    `json:\"owner_gid\"`\n\tMediaType string `json:\"media_type\"`\n\tByteSize  int64  `json:\"byte_size\"`\n}\n\nfunc toCatalogFileEntry(f File) CatalogFileEntry {\n\treturn decide.From[CatalogFileEntry](f)\n}",
+    "want_subs": [
+      "FileID: f.ID",
+      "UnixMode: f.Metadata.Mode",
+      "OwnerUID: f.Metadata.UserID",
+      "OwnerGID: f.Metadata.GroupID",
+      "MediaType: f.Metadata.MIMEType",
+      "ByteSize: f.Metadata.Size"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 202,
+    "abstraction": "from",
+    "repo": "fluxcd/source-controller",
+    "source": "api/v1/gitrepository_types.go:85",
+    "url": "https://github.com/fluxcd/source-controller/blob/main/api/v1/gitrepository_types.go#L85",
+    "name": "FluxGitRepoSpecToSourceOverview",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// GitRepositoryRef specifies the Git reference to resolve and checkout.\ntype GitRepositoryRef struct {\n\t// Branch to check out, defaults to 'master' if no other field is defined.\n\tBranch string `json:\"branch,omitempty\"`\n\t// Tag to check out, takes precedence over Branch.\n\tTag string `json:\"tag,omitempty\"`\n\t// Commit SHA to check out, takes precedence over all reference fields.\n\tCommit string `json:\"commit,omitempty\"`\n}\n\n// GitRepositorySpec specifies the required configuration to produce an Artifact for a Git repository.\ntype GitRepositorySpec struct {\n\t// URL specifies the Git repository URL, it can be an HTTP/S or SSH address.\n\tURL string `json:\"url\"`\n\t// Provider used for authentication, can be 'aws', 'azure', 'github', 'generic'.\n\tProvider string `json:\"provider,omitempty\"`\n\t// ServiceAccountName is the name of the Kubernetes ServiceAccount used to authenticate.\n\tServiceAccountName string `json:\"serviceAccountName,omitempty\"`\n\t// Reference specifies the Git reference to resolve and monitor for changes.\n\tReference GitRepositoryRef `json:\"ref,omitempty\"`\n\t// Suspend tells the controller to suspend the reconciliation of this GitRepository.\n\tSuspend bool `json:\"suspend,omitempty\"`\n\t// RecurseSubmodules enables the initialization of all submodules.\n\tRecurseSubmodules bool `json:\"recurseSubmodules,omitempty\"`\n}\n\ntype SourceOverview struct {\n\tRepoURL        string `json:\"repo_url\"`\n\tAuthProvider   string `json:\"auth_provider\"`\n\tServiceAccount string `json:\"service_account\"`\n\tBranchName     string `json:\"branch_name\"`\n\tCommitSHA      string `json:\"commit_sha\"`\n\tPaused         bool   `json:\"paused\"`\n}\n\nfunc summarizeGitRepo(spec GitRepositorySpec) SourceOverview {\n\treturn decide.From[SourceOverview](spec)\n}",
+    "want_subs": [
+      "RepoURL: spec.URL",
+      "AuthProvider: spec.Provider",
+      "ServiceAccount: spec.ServiceAccountName",
+      "BranchName: spec.Reference.Branch",
+      "CommitSHA: spec.Reference.Commit",
+      "Paused: spec.Suspend"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 203,
+    "abstraction": "from",
+    "repo": "fluxcd/source-controller",
+    "source": "api/v1/ocirepository_types.go:57",
+    "url": "https://github.com/fluxcd/source-controller/blob/main/api/v1/ocirepository_types.go#L57",
+    "name": "FluxOCIRepoSpecToArtifactTarget",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// OCIRepositoryRef defines the image reference for the OCIRepository's URL.\ntype OCIRepositoryRef struct {\n\t// Digest is the image digest to pull, takes precedence over SemVer.\n\tDigest string `json:\"digest,omitempty\"`\n\t// SemVer is the range of tags to pull selecting the latest within the range.\n\tSemVer string `json:\"semver,omitempty\"`\n\t// Tag is the image tag to pull, defaults to latest.\n\tTag string `json:\"tag,omitempty\"`\n}\n\n// OCILayerSelector specifies which layer should be extracted from an OCI Artifact.\ntype OCILayerSelector struct {\n\t// MediaType specifies the OCI media type of the layer which should be extracted.\n\tMediaType string `json:\"mediaType,omitempty\"`\n\t// Operation specifies how the selected layer should be processed.\n\tOperation string `json:\"operation,omitempty\"`\n}\n\n// OCIRepositorySpec defines the desired state of OCIRepository.\ntype OCIRepositorySpec struct {\n\t// URL is a reference to an OCI artifact repository hosted on a remote container registry.\n\tURL string `json:\"url,omitempty\"`\n\t// The OCI reference to pull and monitor for changes.\n\tReference OCIRepositoryRef `json:\"ref,omitempty\"`\n\t// LayerSelector specifies which layer should be extracted from the OCI artifact.\n\tLayerSelector OCILayerSelector `json:\"layerSelector,omitempty\"`\n\t// Insecure allows connecting to a non-TLS HTTP container registry.\n\tInsecure bool `json:\"insecure,omitempty\"`\n\t// This flag tells the controller to suspend the reconciliation of this source.\n\tSuspend bool `json:\"suspend,omitempty\"`\n}\n\ntype OCIArtifactTarget struct {\n\tRegistryURL    string `json:\"registry_url\"`\n\tImageDigest    string `json:\"image_digest\"`\n\tImageTag       string `json:\"image_tag\"`\n\tLayerMediaType string `json:\"layer_media_type\"`\n\tAllowHTTP      bool   `json:\"allow_http\"`\n\tPaused         bool   `json:\"paused\"`\n}\n\nfunc toOCIArtifactTarget(spec OCIRepositorySpec) OCIArtifactTarget {\n\treturn decide.From[OCIArtifactTarget](spec)\n}",
+    "want_subs": [
+      "RegistryURL: spec.URL",
+      "ImageDigest: spec.Reference.Digest",
+      "ImageTag: spec.Reference.Tag",
+      "LayerMediaType: spec.LayerSelector.MediaType",
+      "AllowHTTP: spec.Insecure",
+      "Paused: spec.Suspend"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 204,
+    "abstraction": "from",
+    "repo": "fluxcd/kustomize-controller",
+    "source": "api/v1/kustomization_types.go:45",
+    "url": "https://github.com/fluxcd/kustomize-controller/blob/main/api/v1/kustomization_types.go#L45",
+    "name": "FluxKustomizationToApplyConfig",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// KustomizationSpec defines the configuration to calculate the desired state from a Source using Kustomize.\ntype KustomizationSpec struct {\n\t// Path to the directory containing the kustomization.yaml file.\n\tPath string `json:\"path,omitempty\"`\n\t// Prune enables garbage collection.\n\tPrune bool `json:\"prune\"`\n\t// DeletionPolicy can be used to control garbage collection when this Kustomization is deleted.\n\tDeletionPolicy string `json:\"deletionPolicy,omitempty\"`\n\t// NamePrefix will prefix the names of all managed resources.\n\tNamePrefix string `json:\"namePrefix,omitempty\" yaml:\"namePrefix,omitempty\"`\n\t// NameSuffix will suffix the names of all managed resources.\n\tNameSuffix string `json:\"nameSuffix,omitempty\" yaml:\"nameSuffix,omitempty\"`\n\t// ServiceAccountName is the Kubernetes service account to impersonate.\n\tServiceAccountName string `json:\"serviceAccountName,omitempty\"`\n\t// TargetNamespace sets or overrides the namespace in the kustomization.yaml file.\n\tTargetNamespace string `json:\"targetNamespace,omitempty\"`\n\t// Force instructs the controller to recreate resources when patching fails.\n\tForce bool `json:\"force,omitempty\"`\n\t// Wait instructs the controller to check the health of all reconciled resources.\n\tWait bool `json:\"wait,omitempty\"`\n}\n\ntype ApplyConfig struct {\n\tManifestPath  string `json:\"manifest_path\"`\n\tGCEnabled     bool   `json:\"gc_enabled\"`\n\tCleanupPolicy string `json:\"cleanup_policy\"`\n\tPrefix        string `json:\"prefix\"`\n\tSuffix        string `json:\"suffix\"`\n\tDestNamespace string `json:\"dest_namespace\"`\n\tRecreate      bool   `json:\"recreate\"`\n}\n\nfunc toApplyConfig(spec KustomizationSpec) ApplyConfig {\n\treturn decide.From[ApplyConfig](spec)\n}",
+    "want_subs": [
+      "ManifestPath: spec.Path",
+      "GCEnabled: spec.Prune",
+      "CleanupPolicy: spec.DeletionPolicy",
+      "Prefix: spec.NamePrefix",
+      "Suffix: spec.NameSuffix",
+      "DestNamespace: spec.TargetNamespace",
+      "Recreate: spec.Force"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 205,
+    "abstraction": "from",
+    "repo": "cert-manager/cert-manager",
+    "source": "pkg/apis/certmanager/v1/types_certificate.go:138",
+    "url": "https://github.com/cert-manager/cert-manager/blob/master/pkg/apis/certmanager/v1/types_certificate.go#L138",
+    "name": "CertManagerSpecToCertProfile",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// CertificateSpec defines the desired state of Certificate.\ntype CertificateSpec struct {\n\t// LiteralSubject is the requested X.509 certificate subject using RFC 4514 LDAP format.\n\tLiteralSubject string `json:\"literalSubject,omitempty\"`\n\t// CommonName is the requested common name X509 certificate subject attribute.\n\tCommonName string `json:\"commonName,omitempty\"`\n\t// SecretName is the name of the secret resource that will be automatically created.\n\tSecretName string `json:\"secretName\"`\n\t// Duration is the requested lifetime of the Certificate.\n\tDuration *time.Duration `json:\"duration,omitempty\"`\n\t// RenewBefore is how long before expiry cert-manager should renew the certificate.\n\tRenewBefore *time.Duration `json:\"renewBefore,omitempty\"`\n\t// DNSNames is a list of DNS subjectAltNames to be set on the Certificate.\n\tDNSNames []string `json:\"dnsNames,omitempty\"`\n}\n\ntype CertProfile struct {\n\tCN                string        `json:\"cn\"`\n\tDistinguishedName string        `json:\"distinguished_name\"`\n\tTargetSecret      string        `json:\"target_secret\"`\n\tValidity          time.Duration `json:\"validity\"`\n\tRenewLeadTime     time.Duration `json:\"renew_lead_time\"`\n\tSANs              []string      `json:\"sans\"`\n}\n\nfunc toCertProfile(spec CertificateSpec) CertProfile {\n\treturn decide.From[CertProfile](spec)\n}",
+    "want_subs": [
+      "CN: spec.CommonName",
+      "DistinguishedName: spec.LiteralSubject",
+      "TargetSecret: spec.SecretName",
+      "Validity: *spec.Duration",
+      "RenewLeadTime: *spec.RenewBefore",
+      "SANs: spec.DNSNames"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 206,
+    "abstraction": "from",
+    "repo": "cert-manager/cert-manager",
+    "source": "pkg/apis/certmanager/v1/types_certificate.go:673",
+    "url": "https://github.com/cert-manager/cert-manager/blob/master/pkg/apis/certmanager/v1/types_certificate.go#L673",
+    "name": "CertManagerStatusToHealthReport",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// CertificateStatus defines the observed state of Certificate.\ntype CertificateStatus struct {\n\t// LastFailureTime is set only if the latest issuance for this Certificate failed.\n\tLastFailureTime *time.Time `json:\"lastFailureTime,omitempty\"`\n\t// NotBefore is the time after which the certificate is valid.\n\tNotBefore *time.Time `json:\"notBefore,omitempty\"`\n\t// NotAfter is the expiration time of the certificate.\n\tNotAfter *time.Time `json:\"notAfter,omitempty\"`\n\t// RenewalTime is the time at which the certificate will be next renewed.\n\tRenewalTime *time.Time `json:\"renewalTime,omitempty\"`\n\t// Revision is the current revision of the certificate as issued.\n\tRevision *int `json:\"revision,omitempty\"`\n\t// NextPrivateKeySecretName is the Secret resource for the next certificate iteration.\n\tNextPrivateKeySecretName *string `json:\"nextPrivateKeySecretName,omitempty\"`\n\t// FailedIssuanceAttempts is the number of continuous failed issuance attempts.\n\tFailedIssuanceAttempts *int `json:\"failedIssuanceAttempts,omitempty\"`\n}\n\ntype CertHealthReport struct {\n\tValidFrom      time.Time `json:\"valid_from\"`\n\tExpiresAt      time.Time `json:\"expires_at\"`\n\tNextRenewal    time.Time `json:\"next_renewal\"`\n\tLastErrorAt    time.Time `json:\"last_error_at\"`\n\tIssuedRevision int       `json:\"issued_revision\"`\n\tRetryCount     int       `json:\"retry_count\"`\n\tStagingSecret  string    `json:\"staging_secret\"`\n}\n\nfunc toCertHealthReport(status CertificateStatus) CertHealthReport {\n\treturn decide.From[CertHealthReport](status)\n}",
+    "want_subs": [
+      "ValidFrom: *status.NotBefore",
+      "ExpiresAt: *status.NotAfter",
+      "NextRenewal: *status.RenewalTime",
+      "LastErrorAt: *status.LastFailureTime",
+      "IssuedRevision: *status.Revision",
+      "RetryCount: *status.FailedIssuanceAttempts",
+      "StagingSecret: *status.NextPrivateKeySecretName"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 207,
+    "abstraction": "from",
+    "repo": "tektoncd/pipeline",
+    "source": "pkg/apis/pipeline/v1/artifact_types.go:51",
+    "url": "https://github.com/tektoncd/pipeline/blob/main/pkg/apis/pipeline/v1/artifact_types.go#L51",
+    "name": "TektonArtifactDeclsToStepInputs",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// ArtifactDeclaration describes a single artifact input or output.\ntype ArtifactDeclaration struct {\n\t// Name of the artifact (used in path substitution and pipeline bindings)\n\tName string `json:\"name\"`\n\t// Description of the artifact.\n\tDescription string `json:\"description,omitempty\"`\n\t// Type of the artifact: \"reference\" or \"content\". Defaults to \"content\".\n\tType string `json:\"type,omitempty\"`\n\t// MediaType hint for the artifact (e.g., application/vnd.tekton.artifact.junit.v1+xml)\n\tMediaType string `json:\"mediaType,omitempty\"`\n\t// Subject marks this artifact as the primary build output \u2014 the SLSA attestation subject.\n\tSubject bool `json:\"subject,omitempty\"`\n\t// Value surfaces an artifact produced by a Step.\n\tValue string `json:\"value,omitempty\"`\n}\n\ntype StepArtifactInput struct {\n\tArtifactName     string `json:\"artifact_name\"`\n\tSummary          string `json:\"summary\"`\n\tKind             string `json:\"kind\"`\n\tMIMEType         string `json:\"mime_type\"`\n\tIsPrimarySubject bool   `json:\"is_primary_subject\"`\n\tSourceExpr       string `json:\"source_expr\"`\n}\n\nfunc toStepInputs(decls []ArtifactDeclaration) []StepArtifactInput {\n\treturn decide.Slice[StepArtifactInput](decls)\n}",
+    "want_subs": [
+      "make([]StepArtifactInput, len(decls))",
+      "ArtifactName: item.Name",
+      "Summary: item.Description",
+      "Kind: item.Type",
+      "MIMEType: item.MediaType",
+      "IsPrimarySubject: item.Subject",
+      "SourceExpr: item.Value"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 208,
+    "abstraction": "from",
+    "repo": "tektoncd/pipeline",
+    "source": "pkg/apis/pipeline/v1/artifact_types.go:92",
+    "url": "https://github.com/tektoncd/pipeline/blob/main/pkg/apis/pipeline/v1/artifact_types.go#L92",
+    "name": "TektonPipelineOutputsToBindingsMap",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// PipelineArtifactOutput exposes a Task artifact as a Pipeline output.\ntype PipelineArtifactOutput struct {\n\t// Name of the artifact output. Must be unique within Pipeline outputs.\n\tName string `json:\"name\"`\n\t// Description of the artifact.\n\tDescription string `json:\"description,omitempty\"`\n\t// From references the producing Task's output: \"tasks.<taskName>.outputs.<artifactName>\"\n\tFrom string `json:\"from\"`\n}\n\ntype OutputBinding struct {\n\tSummary     string `json:\"summary\"`\n\tProducerRef string `json:\"producer_ref\"`\n}\n\nfunc indexPipelineOutputs(outputs []PipelineArtifactOutput) map[string]OutputBinding {\n\treturn decide.From[map[string]OutputBinding](outputs)\n}",
+    "want_subs": [
+      "make(map[string]OutputBinding, len(outputs))",
+      "[item.Name] = OutputBinding{",
+      "Summary: item.Description",
+      "ProducerRef: item.From"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 209,
+    "abstraction": "from",
+    "repo": "slack-go/slack",
+    "source": "users.go:133",
+    "url": "https://github.com/slack-go/slack/blob/master/users.go#L133",
+    "name": "SlackUserToDirectoryMember",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// UserProfile contains all the information details of a given user.\ntype UserProfile struct {\n\tFirstName   string `json:\"first_name,omitempty\"`\n\tLastName    string `json:\"last_name,omitempty\"`\n\tRealName    string `json:\"real_name\"`\n\tDisplayName string `json:\"display_name\"`\n\tEmail       string `json:\"email,omitempty\"`\n\tPhone       string `json:\"phone,omitempty\"`\n\tImage192    string `json:\"image_192\"`\n\tTitle       string `json:\"title,omitempty\"`\n\tStatusText  string `json:\"status_text,omitempty\"`\n}\n\n// User contains all the information of a user.\ntype User struct {\n\tID       string      `json:\"id\"`\n\tTeamID   string      `json:\"team_id\"`\n\tName     string      `json:\"name\"`\n\tDeleted  bool        `json:\"deleted\"`\n\tRealName string      `json:\"real_name\"`\n\tTZ       string      `json:\"tz,omitempty\"`\n\tProfile  UserProfile `json:\"profile\"`\n\tIsBot    bool        `json:\"is_bot\"`\n\tIsAdmin  bool        `json:\"is_admin\"`\n}\n\ntype DirectoryMember struct {\n\tUserID      string `json:\"user_id\"`\n\tWorkspaceID string `json:\"workspace_id\"`\n\tHandle      string `json:\"handle\"`\n\tWorkEmail   string `json:\"work_email\"`\n\tJobTitle    string `json:\"job_title\"`\n\tAvatarURL   string `json:\"avatar_url\"`\n\tDisabled    bool   `json:\"disabled\"`\n}\n\nfunc toDirectoryMember(u User) DirectoryMember {\n\treturn decide.From[DirectoryMember](u)\n}",
+    "want_subs": [
+      "UserID: u.ID",
+      "WorkspaceID: u.TeamID",
+      "Handle: u.Name",
+      "WorkEmail: u.Profile.Email",
+      "JobTitle: u.Profile.Title",
+      "AvatarURL: u.Profile.Image192",
+      "Disabled: u.Deleted"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 210,
+    "abstraction": "from",
+    "repo": "slack-go/slack",
+    "source": "usergroups.go:11",
+    "url": "https://github.com/slack-go/slack/blob/master/usergroups.go#L11",
+    "name": "SlackUserGroupsIndexByHandle",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// UserGroupPrefs contains default channels and groups (private channels).\ntype UserGroupPrefs struct {\n\tChannels []string `json:\"channels\"`\n\tGroups   []string `json:\"groups\"`\n}\n\n// UserGroup contains all the information of a user group.\ntype UserGroup struct {\n\tID          string         `json:\"id\"`\n\tTeamID      string         `json:\"team_id\"`\n\tName        string         `json:\"name\"`\n\tDescription string         `json:\"description\"`\n\tHandle      string         `json:\"handle\"`\n\tPrefs       UserGroupPrefs `json:\"prefs\"`\n\tUserCount   int            `json:\"user_count\"`\n}\n\ntype GroupSummary struct {\n\tGroupID     string   `json:\"group_id\"`\n\tDisplayName string   `json:\"display_name\"`\n\tMemberCount int      `json:\"member_count\"`\n\tChannelIDs  []string `json:\"channel_ids\"`\n}\n\nfunc indexUserGroups(groups []UserGroup) map[string]GroupSummary {\n\treturn decide.From[map[string]GroupSummary](groups)\n}",
+    "want_subs": [
+      "make(map[string]GroupSummary, len(groups))",
+      "[item.Handle] = GroupSummary{",
+      "GroupID: item.ID",
+      "DisplayName: item.Name",
+      "MemberCount: item.UserCount",
+      "ChannelIDs: item.Prefs.Channels"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 211,
+    "abstraction": "from",
+    "repo": "caddyserver/caddy",
+    "source": "modules/caddyhttp/fileserver/browsetplcontext.go:291",
+    "url": "https://github.com/caddyserver/caddy/blob/master/modules/caddyhttp/fileserver/browsetplcontext.go#L291",
+    "name": "CaddyBrowseFilesToListingEntries",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// fileInfo contains serializable information about a file or directory.\ntype fileInfo struct {\n\tName        string    `json:\"name\"`\n\tSize        int64     `json:\"size\"`\n\tURL         string    `json:\"url\"`\n\tModTime     time.Time `json:\"mod_time\"`\n\tIsDir       bool      `json:\"is_dir\"`\n\tIsSymlink   bool      `json:\"is_symlink\"`\n\tSymlinkPath string    `json:\"symlink_path,omitempty\"`\n}\n\ntype ListingEntry struct {\n\tFilename   string    `json:\"filename\"`\n\tByteSize   int64     `json:\"byte_size\"`\n\tHref       string    `json:\"href\"`\n\tUpdatedAt  time.Time `json:\"updated_at\"`\n\tDirectory  bool      `json:\"directory\"`\n\tLinkTarget string    `json:\"link_target\"`\n}\n\nfunc toListingEntries(files []fileInfo) []ListingEntry {\n\treturn decide.Slice[ListingEntry](files)\n}",
+    "want_subs": [
+      "make([]ListingEntry, len(files))",
+      "Filename: item.Name",
+      "ByteSize: item.Size",
+      "Href: item.URL",
+      "UpdatedAt: item.ModTime",
+      "Directory: item.IsDir",
+      "LinkTarget: item.SymlinkPath"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 212,
+    "abstraction": "from",
+    "repo": "caddyserver/caddy",
+    "source": "modules/caddyhttp/server.go:50",
+    "url": "https://github.com/caddyserver/caddy/blob/master/modules/caddyhttp/server.go#L50",
+    "name": "CaddyHTTPServerToListenerLimits",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Server describes an HTTP server.\ntype Server struct {\n\t// Listen lists socket addresses to which to bind listeners.\n\tListen []string `json:\"listen,omitempty\"`\n\t// ReadTimeout is how long to allow a read from a client's upload.\n\tReadTimeout time.Duration `json:\"read_timeout,omitempty\"`\n\t// ReadHeaderTimeout is like ReadTimeout but for request headers.\n\tReadHeaderTimeout time.Duration `json:\"read_header_timeout,omitempty\"`\n\t// WriteTimeout is how long to allow a write to a client.\n\tWriteTimeout time.Duration `json:\"write_timeout,omitempty\"`\n\t// IdleTimeout is the maximum time to wait for the next request when keep-alives are enabled.\n\tIdleTimeout time.Duration `json:\"idle_timeout,omitempty\"`\n\t// MaxHeaderBytes is the maximum size to parse from a client's HTTP request headers.\n\tMaxHeaderBytes int `json:\"max_header_bytes,omitempty\"`\n\t// MaxWriteChunk bounds how many bytes a single underlying write operation covers.\n\tMaxWriteChunk int `json:\"max_write_chunk,omitempty\"`\n}\n\ntype ServerLimits struct {\n\tBindAddrs          []string      `json:\"bind_addrs\"`\n\tBodyReadLimit      time.Duration `json:\"body_read_limit\"`\n\tHeaderReadLimit    time.Duration `json:\"header_read_limit\"`\n\tResponseWriteLimit time.Duration `json:\"response_write_limit\"`\n\tMaxReqHeaderBytes  int           `json:\"max_req_header_bytes\"`\n}\n\nfunc toServerLimits(srv Server) ServerLimits {\n\treturn decide.From[ServerLimits](srv)\n}",
+    "want_subs": [
+      "BindAddrs: srv.Listen",
+      "BodyReadLimit: srv.ReadTimeout",
+      "HeaderReadLimit: srv.ReadHeaderTimeout",
+      "ResponseWriteLimit: srv.WriteTimeout",
+      "MaxReqHeaderBytes: srv.MaxHeaderBytes"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 213,
+    "abstraction": "from",
+    "repo": "caddyserver/certmagic",
+    "source": "config.go:49",
+    "url": "https://github.com/caddyserver/certmagic/blob/master/config.go#L49",
+    "name": "CertMagicConfigToPolicySummary",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// Config configures a certificate manager instance.\ntype Config struct {\n\t// RenewalWindowRatio is how much of a certificate's lifetime becomes the renewal window.\n\tRenewalWindowRatio float64\n\t// DefaultServerName specifies a server name to use when choosing a certificate if ClientHello ServerName is empty.\n\tDefaultServerName string\n\t// FallbackServerName specifies a server name to use when ClientHello ServerName matches no certificate.\n\tFallbackServerName string\n\t// MustStaple adds the must staple TLS extension to the CSR.\n\tMustStaple bool\n\t// LoadFirstUsableCert stops reading issuers once one of them has a usable certificate.\n\tLoadFirstUsableCert bool\n}\n\ntype ManagerPolicySummary struct {\n\tDefaultSNI   string  `json:\"default_sni\"`\n\tFallbackSNI  string  `json:\"fallback_sni\"`\n\tRenewRatio   float64 `json:\"renew_ratio\"`\n\tRequireOCSP  bool    `json:\"require_ocsp\"`\n\tFastIssuer   bool    `json:\"fast_issuer\"`\n}\n\nfunc toPolicySummary(cfg Config) ManagerPolicySummary {\n\treturn decide.From[ManagerPolicySummary](cfg)\n}",
+    "want_subs": [
+      "DefaultSNI: cfg.DefaultServerName",
+      "FallbackSNI: cfg.FallbackServerName",
+      "RenewRatio: cfg.RenewalWindowRatio",
+      "RequireOCSP: cfg.MustStaple",
+      "FastIssuer: cfg.LoadFirstUsableCert"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 214,
+    "abstraction": "from",
+    "repo": "filebrowser/filebrowser",
+    "source": "users/users.go:21",
+    "url": "https://github.com/filebrowser/filebrowser/blob/master/users/users.go#L21",
+    "name": "FileBrowserUserToAccountView",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// User describes a user.\ntype User struct {\n\tID             uint     `storm:\"id,increment\" json:\"id\"`\n\tUsername       string   `storm:\"unique\" json:\"username\"`\n\tPassword       string   `json:\"password\"`\n\tScope          string   `json:\"scope\"`\n\tLocale         string   `json:\"locale\"`\n\tLockPassword   bool     `json:\"lockPassword\"`\n\tViewMode       string   `json:\"viewMode\"`\n\tCommands       []string `json:\"commands\"`\n\tHideDotfiles   bool     `json:\"hideDotfiles\"`\n\tAceEditorTheme string   `json:\"aceEditorTheme\"`\n}\n\ntype AccountView struct {\n\tAccountID        uint   `json:\"account_id\"`\n\tLogin            string `json:\"login\"`\n\tHomeDir          string `json:\"home_dir\"`\n\tLang             string `json:\"lang\"`\n\tLayout           string `json:\"layout\"`\n\tEditorTheme      string `json:\"editor_theme\"`\n\tReadOnlyPassword bool   `json:\"read_only_password\"`\n}\n\nfunc toAccountView(u User) AccountView {\n\treturn decide.From[AccountView](u)\n}",
+    "want_subs": [
+      "AccountID: u.ID",
+      "Login: u.Username",
+      "HomeDir: u.Scope",
+      "Lang: u.Locale",
+      "Layout: u.ViewMode",
+      "EditorTheme: u.AceEditorTheme",
+      "ReadOnlyPassword: u.LockPassword"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 215,
+    "abstraction": "from",
+    "repo": "filebrowser/filebrowser",
+    "source": "http/users.go:73",
+    "url": "https://github.com/filebrowser/filebrowser/blob/master/http/users.go#L73",
+    "name": "FileBrowserUsersToLoginNames",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// User describes a user.\ntype User struct {\n\tID             uint   `storm:\"id,increment\" json:\"id\"`\n\tUsername       string `storm:\"unique\" json:\"username\"`\n\tScope          string `json:\"scope\"`\n\tLocale         string `json:\"locale\"`\n\tAceEditorTheme string `json:\"aceEditorTheme\"`\n}\n\nfunc listLogins(users []User) []string {\n\tlogins := decide.Slice[string](users)\n\treturn logins\n}",
+    "want_subs": [
+      "make([]string, len(users))",
+      "item.Username"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 216,
+    "abstraction": "from",
+    "repo": "google/go-github",
+    "source": "github/orgs_members.go:14",
+    "url": "https://github.com/google/go-github/blob/master/github/orgs_members.go#L14",
+    "name": "GoGithubMembershipToOrgRole",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// Membership represents the status of a user's membership in an organization or team.\ntype Membership struct {\n\tURL *string `json:\"url,omitempty\"`\n\t// State is the user's status within the organization or team (\"active\", \"pending\").\n\tState *string `json:\"state,omitempty\"`\n\t// Role identifies the user's role within the organization or team.\n\tRole *string `json:\"role,omitempty\"`\n\t// For organization membership, the API URL of the organization.\n\tOrganizationURL *string `json:\"organization_url,omitempty\"`\n}\n\ntype OrgMemberRole struct {\n\tMemberURL       string `json:\"member_url\"`\n\tMembershipState string `json:\"membership_state\"`\n\tOrgRole         string `json:\"org_role\"`\n\tOrgAPIURL       string `json:\"org_api_url\"`\n}\n\nfunc toOrgMemberRole(m Membership) OrgMemberRole {\n\treturn decide.From[OrgMemberRole](m)\n}",
+    "want_subs": [
+      "MemberURL: *m.URL",
+      "MembershipState: *m.State",
+      "OrgRole: *m.Role",
+      "OrgAPIURL: *m.OrganizationURL"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 217,
+    "abstraction": "from",
+    "repo": "google/go-github",
+    "source": "github/admin_users.go:82",
+    "url": "https://github.com/google/go-github/blob/master/github/admin_users.go#L82",
+    "name": "GoGithubUserAuthToImpersonationAudit",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// OAuthAPP represents the GitHub Site Administrator OAuth app.\ntype OAuthAPP struct {\n\tURL      *string `json:\"url,omitempty\"`\n\tName     *string `json:\"name,omitempty\"`\n\tClientID *string `json:\"client_id,omitempty\"`\n}\n\n// UserAuthorization represents the impersonation response.\ntype UserAuthorization struct {\n\tID             *int64    `json:\"id,omitempty\"`\n\tURL            *string   `json:\"url,omitempty\"`\n\tScopes         []string  `json:\"scopes,omitempty\"`\n\tTokenLastEight *string   `json:\"token_last_eight,omitempty\"`\n\tApp            OAuthAPP  `json:\"app,omitempty\"`\n\tNote           *string   `json:\"note,omitempty\"`\n\tCreatedAt      time.Time `json:\"created_at,omitempty\"`\n\tFingerprint    *string   `json:\"fingerprint,omitempty\"`\n}\n\ntype ImpersonationAudit struct {\n\tAuthID        int64    `json:\"auth_id\"`\n\tLastEight     string   `json:\"last_eight\"`\n\tClientName    string   `json:\"client_name\"`\n\tOAuthClientID string   `json:\"oauth_client_id\"`\n\tReason        string   `json:\"reason\"`\n\tScopes        []string `json:\"scopes\"`\n}\n\nfunc toImpersonationAudit(auth UserAuthorization) ImpersonationAudit {\n\treturn decide.From[ImpersonationAudit](auth)\n}",
+    "want_subs": [
+      "AuthID: *auth.ID",
+      "LastEight: *auth.TokenLastEight",
+      "ClientName: *auth.App.Name",
+      "OAuthClientID: *auth.App.ClientID",
+      "Reason: *auth.Note",
+      "Scopes: auth.Scopes"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 218,
+    "abstraction": "from",
+    "repo": "kopia/kopia",
+    "source": "internal/serverapi/serverapi.go:22",
+    "url": "https://github.com/kopia/kopia/blob/master/internal/serverapi/serverapi.go#L22",
+    "name": "KopiaStatusToRepoHealth",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// StatusResponse is the response of 'status' HTTP API command.\ntype StatusResponse struct {\n\tConnected    bool   `json:\"connected\"`\n\tConfigFile   string `json:\"configFile,omitempty\"`\n\tHash         string `json:\"hash,omitempty\"`\n\tEncryption   string `json:\"encryption,omitempty\"`\n\tECC          string `json:\"ecc,omitempty\"`\n\tSplitter     string `json:\"splitter,omitempty\"`\n\tMaxPackSize  int    `json:\"maxPackSize,omitempty\"`\n\tStorage      string `json:\"storage,omitempty\"`\n\tAPIServerURL string `json:\"apiServerURL,omitempty\"`\n}\n\ntype RepoHealth struct {\n\tIsConnected    bool   `json:\"is_connected\"`\n\tConfigPath     string `json:\"config_path\"`\n\tHashAlgo       string `json:\"hash_algo\"`\n\tCipher         string `json:\"cipher\"`\n\tStorageBackend string `json:\"storage_backend\"`\n\tServerURL      string `json:\"server_url\"`\n}\n\nfunc toRepoHealth(st StatusResponse) RepoHealth {\n\treturn decide.From[RepoHealth](st)\n}",
+    "want_subs": [
+      "IsConnected: st.Connected",
+      "ConfigPath: st.ConfigFile",
+      "HashAlgo: st.Hash",
+      "Cipher: st.Encryption",
+      "StorageBackend: st.Storage",
+      "ServerURL: st.APIServerURL"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 219,
+    "abstraction": "from",
+    "repo": "kopia/kopia",
+    "source": "internal/serverapi/serverapi.go:168",
+    "url": "https://github.com/kopia/kopia/blob/master/internal/serverapi/serverapi.go#L168",
+    "name": "KopiaSnapshotToBackupRecord",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Snapshot describes single snapshot entry.\ntype Snapshot struct {\n\tID               string    `json:\"id\"`\n\tDescription      string    `json:\"description\"`\n\tStartTime        time.Time `json:\"startTime\"`\n\tEndTime          time.Time `json:\"endTime\"`\n\tIncompleteReason string    `json:\"incomplete,omitempty\"`\n\tRootEntry        string    `json:\"rootID\"`\n\tRetentionReasons []string  `json:\"retention\"`\n\tPins             []string  `json:\"pins\"`\n}\n\ntype BackupRecord struct {\n\tSnapshotID string    `json:\"snapshot_id\"`\n\tNotes      string    `json:\"notes\"`\n\tStartedAt  time.Time `json:\"started_at\"`\n\tFinishedAt time.Time `json:\"finished_at\"`\n\tIncomplete string    `json:\"incomplete\"`\n\tRootOID    string    `json:\"root_oid\"`\n\tTags       []string  `json:\"tags\"`\n}\n\nfunc toBackupRecord(snap Snapshot) BackupRecord {\n\treturn decide.From[BackupRecord](snap)\n}",
+    "want_subs": [
+      "SnapshotID: snap.ID",
+      "Notes: snap.Description",
+      "StartedAt: snap.StartTime",
+      "FinishedAt: snap.EndTime",
+      "Incomplete: snap.IncompleteReason",
+      "RootOID: snap.RootEntry",
+      "Tags: snap.Pins"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 220,
+    "abstraction": "from",
+    "repo": "smallstep/certificates",
+    "source": "acme/api/account.go:18",
+    "url": "https://github.com/smallstep/certificates/blob/master/acme/api/account.go#L18",
+    "name": "StepAccountReqToRegistration",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// NewAccountRequest represents the payload for a new account request.\ntype NewAccountRequest struct {\n\tContact              []string `json:\"contact\"`\n\tOnlyReturnExisting   bool     `json:\"onlyReturnExisting\"`\n\tTermsOfServiceAgreed bool     `json:\"termsOfServiceAgreed\"`\n}\n\ntype AccountRegistration struct {\n\tContacts    []string `json:\"contacts\"`\n\tLookupOnly  bool     `json:\"lookup_only\"`\n\tAcceptedTOS bool     `json:\"accepted_tos\"`\n}\n\nfunc toAccountRegistration(req NewAccountRequest) AccountRegistration {\n\treturn decide.From[AccountRegistration](req)\n}",
+    "want_subs": [
+      "Contacts: req.Contact",
+      "LookupOnly: req.OnlyReturnExisting",
+      "AcceptedTOS: req.TermsOfServiceAgreed"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 221,
+    "abstraction": "from",
+    "repo": "smallstep/certificates",
+    "source": "api/sign.go:16",
+    "url": "https://github.com/smallstep/certificates/blob/master/api/sign.go#L16",
+    "name": "StepSignRequestToCertInput",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// SignRequest is the request body for a certificate signature request.\ntype SignRequest struct {\n\tCsrPEM    string    `json:\"csr\"`\n\tOTT       string    `json:\"ott\"`\n\tNotAfter  time.Time `json:\"notAfter\"`\n\tNotBefore time.Time `json:\"notBefore\"`\n}\n\ntype CertSignInput struct {\n\tProvisionerName string    `json:\"provisioner_name\"`\n\tRequestPEM      string    `json:\"request_pem\"`\n\tAuthToken       string    `json:\"auth_token\"`\n\tValidFrom       time.Time `json:\"valid_from\"`\n\tExpiresAt       time.Time `json:\"expires_at\"`\n}\n\nfunc toCertSignInput(provName string, req SignRequest) CertSignInput {\n\treturn decide.From[CertSignInput](req, CertSignInput{\n\t\tProvisionerName: provName,\n\t})\n}",
+    "want_subs": [
+      "ProvisionerName: provName",
+      "RequestPEM: req.CsrPEM",
+      "AuthToken: req.OTT",
+      "ValidFrom: req.NotBefore",
+      "ExpiresAt: req.NotAfter"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 222,
+    "abstraction": "from",
+    "repo": "traefik/traefik",
+    "source": "pkg/config/static/entrypoints.go:45",
+    "url": "https://github.com/traefik/traefik/blob/master/pkg/config/static/entrypoints.go#L45",
+    "name": "TraefikEntryPointToListenerSpec",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// HTTPConfig is the HTTP configuration of an entry point.\ntype HTTPConfig struct {\n\t// MaxHeaderBytes is the maximum size of request headers in bytes.\n\tMaxHeaderBytes int `json:\"maxHeaderBytes,omitempty\" toml:\"maxHeaderBytes,omitempty\"`\n\t// MaxHeaderValueCount is the maximum number of request header values.\n\tMaxHeaderValueCount int `json:\"maxHeaderValueCount,omitempty\"`\n\t// EncodeQuerySemicolons defines whether request query semicolons should be URLEncoded.\n\tEncodeQuerySemicolons bool `json:\"encodeQuerySemicolons,omitempty\"`\n}\n\n// HTTP3Config is the HTTP3 configuration of an entry point.\ntype HTTP3Config struct {\n\t// AdvertisedPort is the UDP port to advertise, on which HTTP/3 is available.\n\tAdvertisedPort int `json:\"advertisedPort,omitempty\" toml:\"advertisedPort,omitempty\"`\n}\n\n// EntryPoint holds the entry point configuration.\ntype EntryPoint struct {\n\tAddress         string      `description:\"Entry point address.\" json:\"address,omitempty\" yaml:\"address,omitempty\"`\n\tAllowACMEByPass bool        `description:\"Enables handling of ACME TLS and HTTP challenges with custom routers.\" json:\"allowACMEByPass,omitempty\"`\n\tReusePort       bool        `description:\"Enables listening on the same TCP/UDP port.\" json:\"reusePort,omitempty\"`\n\tAsDefault       bool        `description:\"Adds this EntryPoint to the list of default EntryPoints.\" json:\"asDefault,omitempty\"`\n\tHTTP            HTTPConfig  `json:\"http,omitempty\"`\n\tHTTP3           HTTP3Config `json:\"http3,omitempty\"`\n}\n\ntype ListenerSpec struct {\n\tName             string `json:\"name\"`\n\tListenAddr       string `json:\"listen_addr\"`\n\tDefaultRoute     bool   `json:\"default_route\"`\n\tBypassACME       bool   `json:\"bypass_acme\"`\n\tHeaderLimitBytes int    `json:\"header_limit_bytes\"`\n\tHTTP3Port        int    `json:\"http3_port\"`\n}\n\nfunc toListenerSpec(epName string, ep EntryPoint) ListenerSpec {\n\treturn decide.From[ListenerSpec](ep, ListenerSpec{\n\t\tName: epName,\n\t})\n}",
+    "want_subs": [
+      "Name: epName",
+      "ListenAddr: ep.Address",
+      "DefaultRoute: ep.AsDefault",
+      "BypassACME: ep.AllowACMEByPass",
+      "HeaderLimitBytes: ep.HTTP.MaxHeaderBytes",
+      "HTTP3Port: ep.HTTP3.AdvertisedPort"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 223,
+    "abstraction": "from",
+    "repo": "traefik/traefik",
+    "source": "pkg/config/static/entrypoints.go:143",
+    "url": "https://github.com/traefik/traefik/blob/master/pkg/config/static/entrypoints.go#L143",
+    "name": "TraefikHTTP2ConfigToStreamLimits",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// HTTP2Config is the HTTP2 configuration of an entry point.\ntype HTTP2Config struct {\n\tMaxConcurrentStreams      int32 `description:\"Specifies the number of concurrent streams per connection.\" json:\"maxConcurrentStreams,omitempty\" yaml:\"maxConcurrentStreams,omitempty\"`\n\tMaxDecoderHeaderTableSize int32 `description:\"Specifies the maximum size of the HTTP2 HPACK header table on the decoding side.\" json:\"maxDecoderHeaderTableSize,omitempty\" yaml:\"maxDecoderHeaderTableSize,omitempty\"`\n\tMaxEncoderHeaderTableSize int32 `description:\"Specifies the maximum size of the HTTP2 HPACK header table on the encoding side.\" json:\"maxEncoderHeaderTableSize,omitempty\" yaml:\"maxEncoderHeaderTableSize,omitempty\"`\n}\n\ntype HTTP2StreamLimits struct {\n\tMaxStreams        int32 `json:\"max_streams\"`\n\tDecoderTableBytes int32 `json:\"decoder_table_bytes\"`\n\tEncoderTableBytes int32 `json:\"encoder_table_bytes\"`\n}\n\nfunc toStreamLimits(cfg HTTP2Config) HTTP2StreamLimits {\n\treturn decide.From[HTTP2StreamLimits](cfg)\n}",
+    "want_subs": [
+      "MaxStreams: cfg.MaxConcurrentStreams",
+      "DecoderTableBytes: cfg.MaxDecoderHeaderTableSize",
+      "EncoderTableBytes: cfg.MaxEncoderHeaderTableSize"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 224,
+    "abstraction": "from",
+    "repo": "etcd-io/etcd",
+    "source": "server/etcdserver/api/membership/member.go:43",
+    "url": "https://github.com/etcd-io/etcd/blob/main/server/etcdserver/api/membership/member.go#L43",
+    "name": "EtcdMemberToPeerEndpoint",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// RaftAttributes represents the raft related attributes of an etcd member.\ntype RaftAttributes struct {\n\t// PeerURLs is the list of peers in the raft cluster.\n\tPeerURLs []string `json:\"peerURLs\"`\n\t// IsLearner indicates if the member is raft learner.\n\tIsLearner bool `json:\"isLearner,omitempty\"`\n}\n\n// Attributes represents all the non-raft related attributes of an etcd member.\ntype Attributes struct {\n\tName       string   `json:\"name,omitempty\"`\n\tClientURLs []string `json:\"clientURLs,omitempty\"`\n}\n\ntype Member struct {\n\tID uint64 `json:\"id\"`\n\tRaftAttributes\n\tAttributes\n}\n\ntype PeerEndpoint struct {\n\tMemberID      uint64   `json:\"member_id\"`\n\tMemberName    string   `json:\"member_name\"`\n\tRaftURLs      []string `json:\"raft_urls\"`\n\tClientAPIURLs []string `json:\"client_api_urls\"`\n\tLearner       bool     `json:\"learner\"`\n}\n\nfunc toPeerEndpoint(m Member) PeerEndpoint {\n\treturn decide.From[PeerEndpoint](m)\n}",
+    "want_subs": [
+      "MemberID: m.ID",
+      "MemberName: m.Attributes.Name",
+      "RaftURLs: m.RaftAttributes.PeerURLs",
+      "ClientAPIURLs: m.Attributes.ClientURLs",
+      "Learner: m.RaftAttributes.IsLearner"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 225,
+    "abstraction": "from",
+    "repo": "go-acme/lego",
+    "source": "certificate/certificates.go:31",
+    "url": "https://github.com/go-acme/lego/blob/main/certificate/certificates.go#L31",
+    "name": "LegoResourceToIssuedCertMetadata",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// Resource represents a CA issued certificate.\ntype Resource struct {\n\tID             string   `json:\"id\"`\n\tDomains        []string `json:\"domains\"`\n\tKeyType        string   `json:\"keyType\"`\n\tPreferredChain string   `json:\"preferredChain,omitempty\"`\n\tProfile        string   `json:\"profile,omitempty\"`\n\tCertURL        string   `json:\"certUrl\"`\n\tCertStableURL  string   `json:\"certStableUrl\"`\n}\n\ntype IssuedCertMetadata struct {\n\tCommonDomain string   `json:\"common_domain\"`\n\tSANs         []string `json:\"sans\"`\n\tKeyAlgorithm string   `json:\"key_algorithm\"`\n\tIssuerChain  string   `json:\"issuer_chain\"`\n\tResourceURL  string   `json:\"resource_url\"`\n\tStableURL    string   `json:\"stable_url\"`\n}\n\nfunc toIssuedCertMetadata(res Resource) IssuedCertMetadata {\n\treturn decide.From[IssuedCertMetadata](res)\n}",
+    "want_subs": [
+      "CommonDomain: res.ID",
+      "SANs: res.Domains",
+      "KeyAlgorithm: res.KeyType",
+      "IssuerChain: res.PreferredChain",
+      "ResourceURL: res.CertURL",
+      "StableURL: res.CertStableURL"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 226,
+    "abstraction": "from",
+    "repo": "uber-go/zap",
+    "source": "config.go:58",
+    "url": "https://github.com/uber-go/zap/blob/master/config.go#L58",
+    "name": "ZapConfigToLoggerProfile",
+    "src": "package p\n\nimport \"gollm/decide\"\n\n// SamplingConfig sets a sampling strategy for the logger.\ntype SamplingConfig struct {\n\tInitial    int `json:\"initial\" yaml:\"initial\"`\n\tThereafter int `json:\"thereafter\" yaml:\"thereafter\"`\n}\n\n// Config offers a declarative way to construct a logger.\ntype Config struct {\n\t// Development puts the logger in development mode.\n\tDevelopment bool `json:\"development\" yaml:\"development\"`\n\t// DisableCaller stops annotating logs with the calling file name and line number.\n\tDisableCaller bool `json:\"disableCaller\" yaml:\"disableCaller\"`\n\t// DisableStacktrace completely disables automatic stacktrace capturing.\n\tDisableStacktrace bool `json:\"disableStacktrace\" yaml:\"disableStacktrace\"`\n\t// Sampling sets a sampling policy.\n\tSampling SamplingConfig `json:\"sampling\" yaml:\"sampling\"`\n\t// Encoding sets the logger's encoding (\"json\" or \"console\").\n\tEncoding string `json:\"encoding\" yaml:\"encoding\"`\n\t// OutputPaths is a list of URLs or file paths to write logging output to.\n\tOutputPaths []string `json:\"outputPaths\" yaml:\"outputPaths\"`\n\t// ErrorOutputPaths is a list of URLs to write internal logger errors to.\n\tErrorOutputPaths []string `json:\"errorOutputPaths\" yaml:\"errorOutputPaths\"`\n}\n\ntype LoggerProfile struct {\n\tDevMode        bool     `json:\"dev_mode\"`\n\tSkipCaller     bool     `json:\"skip_caller\"`\n\tSkipStacktrace bool     `json:\"skip_stacktrace\"`\n\tFormat         string   `json:\"format\"`\n\tSinks          []string `json:\"sinks\"`\n\tSampleInit     int      `json:\"sample_init\"`\n\tSampleRate     int      `json:\"sample_rate\"`\n}\n\nfunc toLoggerProfile(cfg Config) LoggerProfile {\n\treturn decide.From[LoggerProfile](cfg)\n}",
+    "want_subs": [
+      "DevMode: cfg.Development",
+      "SkipCaller: cfg.DisableCaller",
+      "SkipStacktrace: cfg.DisableStacktrace",
+      "Format: cfg.Encoding",
+      "Sinks: cfg.OutputPaths",
+      "SampleInit: cfg.Sampling.Initial",
+      "SampleRate: cfg.Sampling.Thereafter"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 227,
+    "abstraction": "from",
+    "repo": "knative/serving",
+    "source": "pkg/autoscaler/config/autoscalerconfig/autoscalerconfig.go:22",
+    "url": "https://github.com/knative/serving/blob/main/pkg/autoscaler/config/autoscalerconfig/autoscalerconfig.go#L22",
+    "name": "KnativeAutoscalerConfigToScalePolicy",
+    "src": "package p\n\nimport (\n\t\"time\"\n\n\t\"gollm/decide\"\n)\n\n// Config defines the tunable autoscaler parameters.\ntype Config struct {\n\t// Feature flags.\n\tEnableScaleToZero bool\n\t// RPSTargetDefault is the default target value for requests per second.\n\tRPSTargetDefault float64\n\t// TargetBurstCapacity is the desired burst capacity.\n\tTargetBurstCapacity float64\n\t// MinScale is the default min scale for any revision.\n\tMinScale int32\n\t// MaxScale is the default max scale for any revision.\n\tMaxScale int32\n\t// StableWindow is the stable evaluation window duration.\n\tStableWindow time.Duration\n\t// ScaleDownDelay is the amount of time that must pass at reduced concurrency before scaling down.\n\tScaleDownDelay time.Duration\n\t// PodAutoscalerClass is the default autoscaler class name.\n\tPodAutoscalerClass string\n}\n\ntype ScalePolicy struct {\n\tScaleToZero   bool          `json:\"scale_to_zero\"`\n\tTargetRPS     float64       `json:\"target_rps\"`\n\tBurstCapacity float64       `json:\"burst_capacity\"`\n\tMinReplicas   int32         `json:\"min_replicas\"`\n\tMaxReplicas   int32         `json:\"max_replicas\"`\n\tDownDelay     time.Duration `json:\"down_delay\"`\n\tClassName     string        `json:\"class_name\"`\n}\n\nfunc toScalePolicy(cfg Config) ScalePolicy {\n\treturn decide.From[ScalePolicy](cfg)\n}",
+    "want_subs": [
+      "ScaleToZero: cfg.EnableScaleToZero",
+      "TargetRPS: cfg.RPSTargetDefault",
+      "BurstCapacity: cfg.TargetBurstCapacity",
+      "MinReplicas: cfg.MinScale",
+      "MaxReplicas: cfg.MaxScale",
+      "DownDelay: cfg.ScaleDownDelay",
+      "ClassName: cfg.PodAutoscalerClass"
+    ],
+    "mock_map": {}
+  },
+  {
+    "id": 228,
+    "abstraction": "from",
+    "repo": "spf13/hugo",
+    "source": "deploy/deployconfig/deployConfig.go:54",
+    "url": "https://github.com/spf13/hugo/blob/master/deploy/deployconfig/deployConfig.go#L54",
+    "name": "HugoDeployTargetsIndexByName",
+    "src": "package p\n\nimport \"gollm/decide\"\n\ntype Target struct {\n\tName                     string\n\tURL                      string\n\tCloudFrontDistributionID string\n\t// GoogleCloudCDNOrigin specifies the Google Cloud project and CDN origin to invalidate.\n\tGoogleCloudCDNOrigin string\n\tInclude              string\n\tExclude              string\n\tStripIndexHTML       bool\n}\n\ntype DeployEndpoint struct {\n\tRemoteURL    string `json:\"remote_url\"`\n\tCloudFrontID string `json:\"cloud_front_id\"`\n\tGCPOrigin    string `json:\"gcp_origin\"`\n\tTrimIndex    bool   `json:\"trim_index\"`\n}\n\nfunc indexDeployTargets(targets []Target) map[string]DeployEndpoint {\n\treturn decide.From[map[string]DeployEndpoint](targets)\n}",
+    "want_subs": [
+      "make(map[string]DeployEndpoint, len(targets))",
+      "[item.Name] = DeployEndpoint{",
+      "RemoteURL: item.URL",
+      "CloudFrontID: item.CloudFrontDistributionID",
+      "GCPOrigin: item.GoogleCloudCDNOrigin",
+      "TrimIndex: item.StripIndexHTML"
+    ],
+    "mock_map": {}
   }
 ]

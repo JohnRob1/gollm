@@ -60,6 +60,14 @@ func ParseSearch(r *http.Request) (SearchReq, error) {
 }
 ```
 
+## Prompt Template & Replaced Slots
+
+```text
+State:        Binding HTTP request "<route>" into <dstStruct>.<fieldName> (<fieldType>). Evidence: tag: <tag|none> | doc: <doc|none>.
+Instructions: Which HTTP request source provides <humanizedFieldName> (<fieldType>)?
+Option desc:  <sourceKindDesc> (<generatedGoExpr>)
+```
+
 ## Live Prompt(s) Sent to `coba:1b`
 
 > Every decision below runs **twice** (forward + reversed option order) and must clear `min_confidence = 0.70`, `min_margin = 0.40`, and the zero-evidence gate.
@@ -69,7 +77,7 @@ func ParseSearch(r *http.Request) (SearchReq, error) {
 **State:**
 
 ```text
-Binding HTTP request "GET /orgs/{org_id}/search" into SearchReq.QueryText (string). Evidence: doc: URL query string parameter for the search term.
+Binding HTTP request "GET /orgs/{org_id}/search" into SearchReq.QueryText (string). Evidence: tag: none | doc: URL query string parameter for the search term.
 ```
 
 **Instructions:**
@@ -90,7 +98,7 @@ Which HTTP request source provides query text (string)?
 **State:**
 
 ```text
-Binding HTTP request "GET /orgs/{org_id}/search" into SearchReq.TraceID (string). Evidence: doc: HTTP request header carrying the trace ID.
+Binding HTTP request "GET /orgs/{org_id}/search" into SearchReq.TraceID (string). Evidence: tag: none | doc: HTTP request header carrying the trace ID.
 ```
 
 **Instructions:**

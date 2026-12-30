@@ -75,6 +75,12 @@ func ChargeOrder(ctx context.Context, tenantID, orderID, cardToken string, amoun
 }
 ```
 
+## Prompt Template & Replaced Slots
+
+```text
+None — 100% deterministic AST/go/types rewrite (0 model calls).
+```
+
 ## Live Prompt(s) Sent to `coba:1b`
 
 _0 model calls — this abstraction is 100% deterministic AST/`go/types` lowering._

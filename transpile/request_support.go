@@ -419,13 +419,15 @@ func (e *emitter) resolveRequestSource(loc, dstName string, f *types.Var, route,
 	if e.res == nil || e.res.decider == nil {
 		return "", fmt.Errorf("%s: gollm: no decider configured for %s.%s", loc, dstName, f.Name())
 	}
-	var ev []string
+	tag := "none"
 	if tagStr != "" {
-		ev = append(ev, "tag: "+tagStr)
+		tag = tagStr
 	}
+	docVal := "none"
 	if doc != "" {
-		ev = append(ev, "doc: "+doc)
+		docVal = doc
 	}
+	ev := []string{"tag: " + tag, "doc: " + docVal}
 	state := fmt.Sprintf("Binding HTTP request %q into %s.%s (%s). Evidence: %s.",
 		route, dstName, f.Name(), e.res.ts(f.Type()), strings.Join(ev, " | "))
 	instr := fmt.Sprintf("Which HTTP request source provides %s (%s)?", humanizeTarget(f.Name()), e.res.ts(f.Type()))

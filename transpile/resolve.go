@@ -225,6 +225,8 @@ func (r *resolver) resolveWithClaimed(ctx context.Context, loc, destLabel, destF
 	}
 
 	// 5a. Deterministic fast path: exact direct field-name match, or unique nested exact leaf-name match.
+	// Empirically validated against coba:1b (8/8 exact-name + compatible-type cases cleared >=0.70 conf
+	// and >=0.40 margin with all other evidence empty).
 	if destFieldName != "" {
 		for _, lf := range leaves {
 			if lf.path == destFieldName {

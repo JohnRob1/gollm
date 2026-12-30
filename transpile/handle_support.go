@@ -537,12 +537,17 @@ func classifyHTTPStatus(ctx context.Context, r *resolver, s errSentinel, loc str
 	if r == nil || r.decider == nil {
 		return "", fmt.Errorf("%s: gollm: no decider configured for error sentinel %s", loc, s.name)
 	}
-	var ev []string
+	msgVal := "none"
 	if s.msg != "" {
-		ev = append(ev, fmt.Sprintf("message: %q", s.msg))
+		msgVal = fmt.Sprintf("%q", s.msg)
 	}
+	docVal := "none"
 	if s.doc != "" {
-		ev = append(ev, fmt.Sprintf("doc: %s", s.doc))
+		docVal = s.doc
+	}
+	ev := []string{
+		fmt.Sprintf("message: %s", msgVal),
+		fmt.Sprintf("doc: %s", docVal),
 	}
 	runFwdRev := func(st, in string, optsF []decision.Option) (decision.ChoiceResult, decision.ChoiceResult, decision.Probability, decision.Probability, decision.Probability, decision.Probability, error) {
 		optsR := slices.Clone(optsF)

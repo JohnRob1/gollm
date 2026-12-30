@@ -76,6 +76,15 @@ func IndexByEmail(emails []EmailAddress) map[string]APIEmail {
 }
 ```
 
+## Prompt Template & Replaced Slots
+
+```text
+State (struct):  Converting <srcStruct> to <dstStruct>. Target field: <targetPhrase>. [<targetDoc>]
+State (map key): Indexing <srcStruct> slice into map <destLabel> (<keyHint>). Choose the field used as the map key.
+Instructions:    Which source field maps to <targetPhrase>?
+Option desc:     tag: <tag|none> | written: <refs|unknown> | used: <refs|unknown> | doc: <doc|none>
+```
+
 ## Live Prompt(s) Sent to `coba:1b`
 
 > Every decision below runs **twice** (forward + reversed option order) and must clear `min_confidence = 0.70`, `min_margin = 0.40`, and the zero-evidence gate.

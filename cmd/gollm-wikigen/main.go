@@ -56,14 +56,15 @@ func (r *recordingDecider) Choice(_ context.Context, state, instr string, opts .
 }
 
 type wikiSpec struct {
-	Slug        string
-	Title       string
-	API         string
-	Summary     string
-	PromptFiles []string
-	Filename    string
-	Src         string
-	Choose      func(state, instr string, opts []decision.Option) string
+	Slug           string
+	Title          string
+	API            string
+	Summary        string
+	PromptFiles    []string
+	PromptTemplate string
+	Filename       string
+	Src            string
+	Choose         func(state, instr string, opts []decision.Option) string
 }
 
 func wikiSpecs() []wikiSpec {
@@ -74,6 +75,10 @@ func wikiSpecs() []wikiSpec {
 			API:         "`decide.From[T](src, overrides...)`",
 			Summary:     "Adapts structs (including renamed fields and nested flattening), projects leaf fields, or indexes slices into `map[K]V`. Deterministic exact-name and unique-type matches never call the model; `COBA` only resolves ambiguous candidates backed by tags, refs, or doc comments.",
 			PromptFiles: []string{"transpile/resolve.go", "transpile/lsp.go"},
+			PromptTemplate: `State (struct):  Converting <srcStruct> to <dstStruct>. Target field: <targetPhrase>. [<targetDoc>]
+State (map key): Indexing <srcStruct> slice into map <destLabel> (<keyHint>). Choose the field used as the map key.
+Instructions:    Which source field maps to <targetPhrase>?
+Option desc:     tag: <tag|none> | written: <refs|unknown> | used: <refs|unknown> | doc: <doc|none>`,
 			Filename:    "from.go",
 			Src: `//go:build gollm
 
@@ -120,6 +125,9 @@ func IndexByEmail(emails []EmailAddress) map[string]APIEmail {
 			API:         "`decide.Slice[T](items, func(item S) T)`",
 			Summary:     "Builds a nil-guarded `make([]T, len(items))` loop adapting structs (with optional inline `func(item S) T` overrides) or projecting a single field from every element.",
 			PromptFiles: []string{"transpile/transpile.go", "transpile/resolve.go"},
+			PromptTemplate: `State:        Converting <srcStruct> to <dstStruct>. Target field: <targetPhrase>. [<targetDoc>]
+Instructions: Which source field maps to <targetPhrase>?
+Option desc:  tag: <tag|none> | written: <refs|unknown> | used: <refs|unknown> | doc: <doc|none>`,
 			Filename:    "slice.go",
 			Src: `//go:build gollm
 
@@ -146,6 +154,9 @@ func ExtractUsernames(accounts []Account) []string {
 			API:         "`decide.Request[Req](r, route, overrides...)`",
 			Summary:     "Binds a stdlib `*http.Request` into a typed struct using `r.PathValue`, `r.URL.Query().Get`, `r.Header.Get`, `strconv`, and `json.NewDecoder(r.Body)`. Explicit `path`/`query`/`header`/`json` tags are deterministic; fields backed only by doc comments or ambiguous tags are classified by `COBA`.",
 			PromptFiles: []string{"transpile/request_support.go", "transpile/lsp.go"},
+			PromptTemplate: `State:        Binding HTTP request "<route>" into <dstStruct>.<fieldName> (<fieldType>). Evidence: tag: <tag|none> | doc: <doc|none>.
+Instructions: Which HTTP request source provides <humanizedFieldName> (<fieldType>)?
+Option desc:  <sourceKindDesc> (<generatedGoExpr>)`,
 			Filename:    "request.go",
 			Src: `//go:build gollm
 
@@ -183,6 +194,9 @@ func ParseSearch(r *http.Request) (SearchReq, error) {
 			API:         "`decide.Fetch[Dst](ctx, src, fetchers..., Dst{...})`",
 			Summary:     "Binds fetcher parameters from `src` (Stage A), executes fetchers concurrently with stdlib `sync.WaitGroup` + `sync.Once` + `context.WithCancel`, nil-checks dereferenced `*T` results, and hydrates `Dst` from `{src, res0, res1, ...}` (Stage B).",
 			PromptFiles: []string{"transpile/gather_support.go", "transpile/resolve.go"},
+			PromptTemplate: `State:        Hydrating <dstStruct>.<fieldName> (<fieldType>) from concurrent fetchers. [<targetDoc>]
+Instructions: Which fetched result field provides <dstStruct>.<fieldName>?
+Option desc:  source: <fetcherExpr> | tag: <tag|none> | written: <refs|unknown> | used: <refs|unknown> | doc: <doc|none>`,
 			Filename:    "fetch.go",
 			Src: `//go:build gollm
 
@@ -229,6 +243,9 @@ func LoadOrderDetails(ctx context.Context, req OrderReq) (OrderDetails, error) {
 			API:         "`decide.Error[T](err, decide.When(...))`",
 			Summary:     "Lowers error-to-value mapping into a typed `switch { case errors.Is(...): ... }`. Explicit `decide.When` overrides run deterministically first; unmentioned package `Err*` sentinels with doc comments or `errors.New` messages are classified by `COBA` across the closed `http.Status*` set.",
 			PromptFiles: []string{"transpile/handle_support.go"},
+			PromptTemplate: `State:        Error sentinel <sentinelName> (message: "<errMsg>"|none | doc: <doc|none>). Choose the matching HTTP status code.
+Instructions: Which HTTP status code best matches this error sentinel?
+Option desc:  <httpStatusConstantAndMeaning>`,
 			Filename:    "errors.go",
 			Src: `//go:build gollm
 
@@ -267,8 +284,9 @@ func HTTPStatus(err error) int {
 			Title:       "Contextual Error Propagation (`decide.Wrap`)",
 			API:         "`decide.Wrap(&err)`",
 			Summary:     "100% deterministic AST/`go/types` rewrite (0 model calls). Inserts `if err != nil { return <zero>, fmt.Errorf(\"<action> (<safe vars>): %w\", ..., err) }` after assignments to `err`, excludes sensitive/PII var names, and leaves explicit `if`/`switch` checks untouched.",
-			PromptFiles: []string{"transpile/handle_support.go"},
-			Filename:    "wrap.go",
+			PromptFiles:    []string{"transpile/handle_support.go"},
+			PromptTemplate: `None — 100% deterministic AST/go/types rewrite (0 model calls).`,
+			Filename:       "wrap.go",
 			Src: `//go:build gollm
 
 package orders
@@ -342,6 +360,9 @@ func renderAllWikiFiles() (map[string][]byte, error) {
 		page.WriteString("\n```\n\n")
 		page.WriteString("## After (`//go:build !gollm`, emitted by `transpile.File`)\n\n```go\n")
 		page.WriteString(strings.TrimSpace(string(res.GoSource)))
+		page.WriteString("\n```\n\n")
+		page.WriteString("## Prompt Template & Replaced Slots\n\n```text\n")
+		page.WriteString(strings.TrimSpace(sp.PromptTemplate))
 		page.WriteString("\n```\n\n")
 		page.WriteString("## Live Prompt(s) Sent to `coba:1b`\n\n")
 		if len(rec.prompts) == 0 {

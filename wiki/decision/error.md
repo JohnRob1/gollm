@@ -75,6 +75,14 @@ func HTTPStatus(err error) int {
 }
 ```
 
+## Prompt Template & Replaced Slots
+
+```text
+State:        Error sentinel <sentinelName> (message: "<errMsg>"|none | doc: <doc|none>). Choose the matching HTTP status code.
+Instructions: Which HTTP status code best matches this error sentinel?
+Option desc:  <httpStatusConstantAndMeaning>
+```
+
 ## Live Prompt(s) Sent to `coba:1b`
 
 > Every decision below runs **twice** (forward + reversed option order) and must clear `min_confidence = 0.70`, `min_margin = 0.40`, and the zero-evidence gate.

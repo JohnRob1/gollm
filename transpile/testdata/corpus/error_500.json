@@ -3546,5 +3546,1223 @@
       "ErrSecureConfigAndReattach": "http.StatusBadRequest",
       "ErrGRPCBrokerMuxNotSupported": "http.StatusInternalServerError"
     }
+  },
+  {
+    "id": 144,
+    "abstraction": "error",
+    "repo": "authelia/authelia",
+    "source": "internal/storage/errors.go:17",
+    "url": "https://github.com/authelia/authelia/blob/master/internal/storage/errors.go#L17",
+    "name": "AutheliaStorageErrorsToHTTPStatus",
+    "src": "package storage\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNoAuthenticationLogs error thrown when no matching authentication logs have been found in DB.\n\tErrNoAuthenticationLogs = errors.New(\"no matching authentication logs found\")\n\t// ErrNoTOTPConfiguration error thrown when no TOTP configuration has been found in DB.\n\tErrNoTOTPConfiguration = errors.New(\"no TOTP configuration for user\")\n\t// ErrNoWebAuthnCredential error thrown when no WebAuthn credential handle has been found in DB.\n\tErrNoWebAuthnCredential = errors.New(\"no WebAuthn credential found\")\n\t// ErrExternalIdentityLinkSignatureInvalid error thrown when an external identity link has been found in the database\n\t// but its signature is not valid, which indicates the link was not written by Authelia with the current key.\n\tErrExternalIdentityLinkSignatureInvalid = errors.New(\"the external identity link signature is not valid\")\n\t// ErrSchemaAlreadyUpToDate is returned when the schema is already up to date.\n\tErrSchemaAlreadyUpToDate = errors.New(\"schema already up to date\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNoAuthenticationLogs, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNoAuthenticationLogs):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrNoTOTPConfiguration):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrNoWebAuthnCredential):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrExternalIdentityLinkSignatureInvalid):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrSchemaAlreadyUpToDate):",
+      "return http.StatusConflict"
+    ],
+    "mock_map": {
+      "ErrNoTOTPConfiguration": "http.StatusNotFound",
+      "ErrNoWebAuthnCredential": "http.StatusNotFound",
+      "ErrExternalIdentityLinkSignatureInvalid": "http.StatusUnauthorized",
+      "ErrSchemaAlreadyUpToDate": "http.StatusConflict"
+    }
+  },
+  {
+    "id": 145,
+    "abstraction": "error",
+    "repo": "authzed/spicedb",
+    "source": "pkg/datastore/errors.go:312",
+    "url": "https://github.com/authzed/spicedb/blob/main/pkg/datastore/errors.go#L312",
+    "name": "SpiceDBDatastoreErrorsToHTTPStatus",
+    "src": "package datastore\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrClosedIterator = errors.New(\"unable to iterate: iterator closed\")\n\tErrCursorsWithoutSorting = errors.New(\"cursors are disabled on unsorted results\")\n\tErrSchemaNotFound = errors.New(\"schema not found\")\n\tErrSchemaHashPreconditionFailed = errors.New(\"schema hash precondition failed: schema changed since last check\")\n\t// ErrCursoredDeleteNotSupported is the sentinel reported when a cursored\n\t// relationship deletion is requested of a datastore that does not support one.\n\t// Prefer NewCursoredDeleteNotSupportedErr, which names the datastore engine and\n\t// matches this sentinel under errors.Is.\n\tErrCursoredDeleteNotSupported = errors.New(\"cursored relationship deletion is not supported by this datastore\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrClosedIterator, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrClosedIterator):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrCursorsWithoutSorting):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrSchemaNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrSchemaHashPreconditionFailed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrCursoredDeleteNotSupported):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrCursorsWithoutSorting": "http.StatusBadRequest",
+      "ErrSchemaNotFound": "http.StatusNotFound",
+      "ErrSchemaHashPreconditionFailed": "http.StatusConflict",
+      "ErrCursoredDeleteNotSupported": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 146,
+    "abstraction": "error",
+    "repo": "centrifugal/centrifuge",
+    "source": "internal/websocket/conn.go:87",
+    "url": "https://github.com/centrifugal/centrifuge/blob/master/internal/websocket/conn.go#L87",
+    "name": "CentrifugeWebsocketErrorsToHTTPStatus",
+    "src": "package websocket\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrCloseSent is returned when the application writes a message to the\n\t// connection after sending a close message.\n\tErrCloseSent = errors.New(\"websocket: close sent\")\n\t// ErrReadLimit is returned when reading a message that is larger than the\n\t// read limit set for the connection.\n\tErrReadLimit = errors.New(\"websocket: read limit exceeded\")\n\t// ErrTooManyPings is returned when reading from a connection whose peer sent\n\t// pings faster than pingRate allows. See pingAllowed.\n\tErrTooManyPings = errors.New(\"websocket: too many pings\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCloseSent, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCloseSent):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrReadLimit):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrTooManyPings):",
+      "return http.StatusTooManyRequests"
+    ],
+    "mock_map": {
+      "ErrReadLimit": "http.StatusBadRequest",
+      "ErrTooManyPings": "http.StatusTooManyRequests"
+    }
+  },
+  {
+    "id": 147,
+    "abstraction": "error",
+    "repo": "cloudflare/cfssl",
+    "source": "multiroot/config/config.go:286",
+    "url": "https://github.com/cloudflare/cfssl/blob/master/multiroot/config/config.go#L286",
+    "name": "CFSSLMultirootConfigErrorsToHTTPStatus",
+    "src": "package config\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrMissingPrivateKey indicates that the configuration is\n\t// missing a private key specifier.\n\tErrMissingPrivateKey = errors.New(\"config: root is missing private key spec\")\n\t// ErrMissingCertificatePath indicates that the configuration\n\t// is missing a certificate specifier.\n\tErrMissingCertificatePath = errors.New(\"config: root is missing certificate path\")\n\t// ErrMissingConfigPath indicates that the configuration lacks\n\t// a valid CFSSL configuration.\n\tErrMissingConfigPath = errors.New(\"config: root is missing configuration file path\")\n\t// ErrInvalidConfig indicates the configuration is invalid.\n\tErrInvalidConfig = errors.New(\"config: invalid configuration\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrMissingPrivateKey, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrMissingPrivateKey):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrMissingCertificatePath):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrMissingConfigPath):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidConfig):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrMissingCertificatePath": "http.StatusBadRequest",
+      "ErrMissingConfigPath": "http.StatusBadRequest",
+      "ErrInvalidConfig": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 148,
+    "abstraction": "error",
+    "repo": "cloudflare/cloudflared",
+    "source": "cfapi/base_client.go:24",
+    "url": "https://github.com/cloudflare/cloudflared/blob/master/cfapi/base_client.go#L24",
+    "name": "CloudflaredAPIErrorsToHTTPStatus",
+    "src": "package cfapi\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrUnauthorized = errors.New(\"unauthorized\")\n\tErrBadRequest = errors.New(\"incorrect request parameters\")\n\tErrNotFound = errors.New(\"not found\")\n\tErrAPINoSuccess = errors.New(\"API call failed\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrUnauthorized, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrUnauthorized):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrBadRequest):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrAPINoSuccess):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrBadRequest": "http.StatusBadRequest",
+      "ErrNotFound": "http.StatusNotFound",
+      "ErrAPINoSuccess": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 149,
+    "abstraction": "error",
+    "repo": "containerd/containerd",
+    "source": "client/container_restore_opts.go:35",
+    "url": "https://github.com/containerd/containerd/blob/main/client/container_restore_opts.go#L35",
+    "name": "ContainerdRestoreErrorsToHTTPStatus",
+    "src": "package client\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrImageNameNotFoundInIndex is returned when the image name is not found in the index\n\tErrImageNameNotFoundInIndex = errors.New(\"image name not found in index\")\n\t// ErrRuntimeNameNotFoundInIndex is returned when the runtime is not found in the index\n\tErrRuntimeNameNotFoundInIndex = errors.New(\"runtime not found in index\")\n\t// ErrSnapshotterNameNotFoundInIndex is returned when the snapshotter is not found in the index\n\tErrSnapshotterNameNotFoundInIndex = errors.New(\"snapshotter not found in index\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrImageNameNotFoundInIndex, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrImageNameNotFoundInIndex):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrRuntimeNameNotFoundInIndex):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrSnapshotterNameNotFoundInIndex):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrRuntimeNameNotFoundInIndex": "http.StatusNotFound",
+      "ErrSnapshotterNameNotFoundInIndex": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 150,
+    "abstraction": "error",
+    "repo": "cortexproject/cortex",
+    "source": "pkg/ruler/rulestore/store.go:13",
+    "url": "https://github.com/cortexproject/cortex/blob/master/pkg/ruler/rulestore/store.go#L13",
+    "name": "CortexRulerStoreErrorsToHTTPStatus",
+    "src": "package rulestore\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrGroupNotFound is returned if a rule group does not exist\n\tErrGroupNotFound = errors.New(\"group does not exist\")\n\t// ErrAccessDenied is returned access denied error was returned when trying to load the group\n\tErrAccessDenied = errors.New(\"access denied\")\n\t// ErrGroupNamespaceNotFound is returned if a namespace does not exist\n\tErrGroupNamespaceNotFound = errors.New(\"group namespace does not exist\")\n\t// ErrUserNotFound is returned if the user does not currently exist\n\tErrUserNotFound = errors.New(\"no rule groups found for user\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrGroupNotFound, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrGroupNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrAccessDenied):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrGroupNamespaceNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrUserNotFound):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrAccessDenied": "http.StatusForbidden",
+      "ErrGroupNamespaceNotFound": "http.StatusNotFound",
+      "ErrUserNotFound": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 151,
+    "abstraction": "error",
+    "repo": "etcd-io/bbolt",
+    "source": "errors/errors.go:11",
+    "url": "https://github.com/etcd-io/bbolt/blob/main/errors/errors.go#L11",
+    "name": "BBoltDatabaseErrorsToHTTPStatus",
+    "src": "package errors\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrDatabaseNotOpen is returned when a DB instance is accessed before it\n\t// is opened or after it is closed.\n\tErrDatabaseNotOpen = errors.New(\"database not open\")\n\t// ErrInvalid is returned when both meta pages on a database are invalid.\n\t// This typically occurs when a file is not a bolt database.\n\tErrInvalid = errors.New(\"invalid database\")\n\t// ErrDatabaseReadOnly is returned when a mutating transaction is started on a\n\t// read-only database.\n\tErrDatabaseReadOnly = errors.New(\"database is in read-only mode\")\n\t// ErrBucketNotFound is returned when trying to access a bucket that has\n\t// not been created yet.\n\tErrBucketNotFound = errors.New(\"bucket not found\")\n\t// ErrBucketExists is returned when creating a bucket that already exists.\n\tErrBucketExists = errors.New(\"bucket already exists\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrDatabaseNotOpen, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrDatabaseNotOpen):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrInvalid):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrDatabaseReadOnly):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrBucketNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrBucketExists):",
+      "return http.StatusConflict"
+    ],
+    "mock_map": {
+      "ErrInvalid": "http.StatusBadRequest",
+      "ErrDatabaseReadOnly": "http.StatusForbidden",
+      "ErrBucketNotFound": "http.StatusNotFound",
+      "ErrBucketExists": "http.StatusConflict"
+    }
+  },
+  {
+    "id": 152,
+    "abstraction": "error",
+    "repo": "fsnotify/fsnotify",
+    "source": "fsnotify.go:202",
+    "url": "https://github.com/fsnotify/fsnotify/blob/main/fsnotify.go#L202",
+    "name": "FsnotifyWatcherErrorsToHTTPStatus",
+    "src": "package fsnotify\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNonExistentWatch is used when Remove() is called on a path that's not\n\tErrNonExistentWatch = errors.New(\"fsnotify: can't remove non-existent watch\")\n\t// ErrClosed is used when trying to operate on a closed Watcher.\n\tErrClosed = errors.New(\"fsnotify: watcher already closed\")\n\t//                  many queued events (the fs.inotify.max_queued_events\n\t//                  sysctl can be used to increase this).\n\t//  - windows:      The buffer size is too small; WithBufferSize() can be used to increase it.\n\t//  - kqueue, fen:  Not used.\n\tErrEventOverflow = errors.New(\"fsnotify: queue or buffer overflow\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNonExistentWatch, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNonExistentWatch):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrClosed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrEventOverflow):",
+      "return http.StatusTooManyRequests"
+    ],
+    "mock_map": {
+      "ErrClosed": "http.StatusConflict",
+      "ErrEventOverflow": "http.StatusTooManyRequests"
+    }
+  },
+  {
+    "id": 153,
+    "abstraction": "error",
+    "repo": "go-kit/kit",
+    "source": "sd/zk/client.go:17",
+    "url": "https://github.com/go-kit/kit/blob/master/sd/zk/client.go#L17",
+    "name": "GoKitZookeeperErrorsToHTTPStatus",
+    "src": "package zk\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrInvalidCredentials = errors.New(\"invalid credentials provided\")\n\tErrClientClosed = errors.New(\"client service closed\")\n\tErrNodeNotFound = errors.New(\"node not found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrInvalidCredentials, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrInvalidCredentials):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrClientClosed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrNodeNotFound):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrClientClosed": "http.StatusConflict",
+      "ErrNodeNotFound": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 154,
+    "abstraction": "error",
+    "repo": "golang-migrate/migrate",
+    "source": "source/bitbucket/bitbucket.go:21",
+    "url": "https://github.com/golang-migrate/migrate/blob/master/source/bitbucket/bitbucket.go#L21",
+    "name": "MigrateBitbucketErrorsToHTTPStatus",
+    "src": "package bitbucket\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrNoUserInfo = errors.New(\"no username:password provided\")\n\tErrNoAccessToken = errors.New(\"no password/app password\")\n\tErrInvalidRepo = errors.New(\"invalid repo\")\n\tErrInvalidBitbucketClient = errors.New(\"expected *bitbucket.Client\")\n\tErrNoDir = errors.New(\"no directory\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNoUserInfo, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNoUserInfo):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrNoAccessToken):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrInvalidRepo):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidBitbucketClient):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrNoDir):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrNoAccessToken": "http.StatusUnauthorized",
+      "ErrInvalidRepo": "http.StatusBadRequest",
+      "ErrInvalidBitbucketClient": "http.StatusBadRequest",
+      "ErrNoDir": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 155,
+    "abstraction": "error",
+    "repo": "golang/snappy",
+    "source": "decode.go:15",
+    "url": "https://github.com/golang/snappy/blob/master/decode.go#L15",
+    "name": "SnappyDecodeErrorsToHTTPStatus",
+    "src": "package snappy\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrCorrupt reports that the input is invalid.\n\tErrCorrupt = errors.New(\"snappy: corrupt input\")\n\t// ErrTooLarge reports that the uncompressed length is too large.\n\tErrTooLarge = errors.New(\"snappy: decoded block is too large\")\n\t// ErrUnsupported reports that the input isn't supported.\n\tErrUnsupported = errors.New(\"snappy: unsupported input\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCorrupt, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCorrupt):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrTooLarge):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUnsupported):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrTooLarge": "http.StatusBadRequest",
+      "ErrUnsupported": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 156,
+    "abstraction": "error",
+    "repo": "influxdata/telegraf",
+    "source": "plugins/common/opcua/errors.go:11",
+    "url": "https://github.com/influxdata/telegraf/blob/master/plugins/common/opcua/errors.go#L11",
+    "name": "TelegrafOPCUAErrorsToHTTPStatus",
+    "src": "package opcua\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrInvalidEndpoint indicates an invalid or malformed endpoint URL\n\tErrInvalidEndpoint = errors.New(\"invalid endpoint\")\n\t// ErrInvalidSecurityPolicy indicates an unsupported security policy\n\tErrInvalidSecurityPolicy = errors.New(\"invalid security policy\")\n\t// ErrInvalidAuthMethod indicates an unsupported authentication method\n\tErrInvalidAuthMethod = errors.New(\"invalid authentication method\")\n\t// ErrEndpointNotFound indicates no suitable endpoint was found\n\tErrEndpointNotFound = errors.New(\"no suitable endpoint found\")\n\t// ErrInvalidConfiguration indicates invalid configuration parameters\n\tErrInvalidConfiguration = errors.New(\"invalid configuration\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrInvalidEndpoint, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrInvalidEndpoint):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidSecurityPolicy):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidAuthMethod):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrEndpointNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrInvalidConfiguration):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrInvalidSecurityPolicy": "http.StatusBadRequest",
+      "ErrInvalidAuthMethod": "http.StatusBadRequest",
+      "ErrEndpointNotFound": "http.StatusNotFound",
+      "ErrInvalidConfiguration": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 157,
+    "abstraction": "error",
+    "repo": "klauspost/compress",
+    "source": "s2/decode.go:19",
+    "url": "https://github.com/klauspost/compress/blob/master/s2/decode.go#L19",
+    "name": "KlauspostS2DecodeErrorsToHTTPStatus",
+    "src": "package s2\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrCorrupt reports that the input is invalid.\n\tErrCorrupt = errors.New(\"s2: corrupt input\")\n\t// ErrCRC reports that the input failed CRC validation (streams only)\n\tErrCRC = errors.New(\"s2: corrupt input, crc mismatch\")\n\t// ErrTooLarge reports that the uncompressed length is too large.\n\tErrTooLarge = errors.New(\"s2: decoded block is too large\")\n\t// ErrUnsupported reports that the input isn't supported.\n\tErrUnsupported = errors.New(\"s2: unsupported input\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCorrupt, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCorrupt):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrCRC):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrTooLarge):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUnsupported):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrCRC": "http.StatusBadRequest",
+      "ErrTooLarge": "http.StatusBadRequest",
+      "ErrUnsupported": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 158,
+    "abstraction": "error",
+    "repo": "ko-build/ko",
+    "source": "pkg/internal/git/errors.go:47",
+    "url": "https://github.com/ko-build/ko/blob/main/pkg/internal/git/errors.go#L47",
+    "name": "KoGitErrorsToHTTPStatus",
+    "src": "package git\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNoTag happens if the underlying git repository doesn't contain any tags\n\t// but no snapshot-release was requested.\n\tErrNoTag = errors.New(\"git doesn't contain any tags. Tag info will not be available\")\n\t// ErrNotRepository happens if you try to run ko against a folder\n\t// which is not a git repository.\n\tErrNotRepository = errors.New(\"current folder is not a git repository. Git info will not be available\")\n\t// ErrNoGit happens when git is not present in PATH.\n\tErrNoGit = errors.New(\"git not present in PATH. Git info will not be available\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNoTag, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNoTag):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrNotRepository):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrNoGit):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrNotRepository": "http.StatusBadRequest",
+      "ErrNoGit": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 159,
+    "abstraction": "error",
+    "repo": "kopia/kopia",
+    "source": "repo/blob/storage.go:19",
+    "url": "https://github.com/kopia/kopia/blob/master/repo/blob/storage.go#L19",
+    "name": "KopiaBlobStorageErrorsToHTTPStatus",
+    "src": "package blob\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrSetTimeUnsupported is returned by implementations of Storage that don't support SetTime.\n\tErrSetTimeUnsupported = errors.New(\"SetTime is not supported\")\n\t// ErrInvalidRange is returned when the requested blob offset or length is invalid.\n\tErrInvalidRange = errors.New(\"invalid blob offset or length\")\n\t// ErrBlobAlreadyExists is returned when attempting to put a blob that already exists.\n\tErrBlobAlreadyExists = errors.New(\"blob already exists\")\n\t// ErrBlobNotFound is returned when a BLOB cannot be found in storage.\n\tErrBlobNotFound = errors.New(\"BLOB not found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrSetTimeUnsupported, http.StatusInternalServerError),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrSetTimeUnsupported):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrInvalidRange):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrBlobAlreadyExists):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrBlobNotFound):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrInvalidRange": "http.StatusBadRequest",
+      "ErrBlobAlreadyExists": "http.StatusConflict",
+      "ErrBlobNotFound": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 160,
+    "abstraction": "error",
+    "repo": "lib/pq",
+    "source": "conn.go:36",
+    "url": "https://github.com/lib/pq/blob/main/conn.go#L36",
+    "name": "LibPQConnErrorsToHTTPStatus",
+    "src": "package pq\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrNotSupported = errors.New(\"pq: unsupported command\")\n\tErrInFailedTransaction = errors.New(\"pq: could not complete operation in a failed transaction\")\n\tErrSSLNotSupported = errors.New(\"pq: SSL is not enabled on the server\")\n\tErrCouldNotDetectUsername = errors.New(\"pq: could not detect default username; please provide one explicitly\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNotSupported, http.StatusInternalServerError),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNotSupported):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrInFailedTransaction):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrSSLNotSupported):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrCouldNotDetectUsername):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrInFailedTransaction": "http.StatusConflict",
+      "ErrSSLNotSupported": "http.StatusInternalServerError",
+      "ErrCouldNotDetectUsername": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 161,
+    "abstraction": "error",
+    "repo": "libp2p/go-libp2p",
+    "source": "core/network/errors.go:17",
+    "url": "https://github.com/libp2p/go-libp2p/blob/master/core/network/errors.go#L17",
+    "name": "Libp2pNetworkErrorsToHTTPStatus",
+    "src": "package network\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNoRemoteAddrs is returned when there are no addresses associated with a peer during a dial.\n\tErrNoRemoteAddrs = errors.New(\"no remote addresses\")\n\t// ErrLimitedConn is returned when attempting to open a stream to a peer with only a conn\n\t// connection, without specifying the AllowLimitedConn option.\n\tErrLimitedConn = errors.New(\"limited connection to peer\")\n\t// ErrResourceScopeClosed is returned when attempting to reserve resources in a closed resource\n\tErrResourceScopeClosed = errors.New(\"resource scope closed\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNoRemoteAddrs, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNoRemoteAddrs):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrLimitedConn):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrResourceScopeClosed):",
+      "return http.StatusConflict"
+    ],
+    "mock_map": {
+      "ErrLimitedConn": "http.StatusForbidden",
+      "ErrResourceScopeClosed": "http.StatusConflict"
+    }
+  },
+  {
+    "id": 162,
+    "abstraction": "error",
+    "repo": "mattermost/mattermost",
+    "source": "server/config/store.go:22",
+    "url": "https://github.com/mattermost/mattermost/blob/master/server/config/store.go#L22",
+    "name": "MattermostConfigStoreErrorsToHTTPStatus",
+    "src": "package config\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrReadOnlyStore is returned when an attempt to modify a read-only\n\t// configuration store is made.\n\tErrReadOnlyStore = errors.New(\"configuration store is read-only\")\n\t// ErrHistoryNotSupported is returned when the configuration history is requested\n\t// from a backing store that does not keep one.\n\tErrHistoryNotSupported = errors.New(\"configuration history is only kept for configurations stored in the database\")\n\t// ErrHistoricalConfigNotFound is returned when no saved configuration has the requested id.\n\tErrHistoricalConfigNotFound = errors.New(\"saved configuration not found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrReadOnlyStore, http.StatusForbidden),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrReadOnlyStore):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrHistoryNotSupported):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrHistoricalConfigNotFound):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrHistoryNotSupported": "http.StatusInternalServerError",
+      "ErrHistoricalConfigNotFound": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 163,
+    "abstraction": "error",
+    "repo": "nsqio/go-nsq",
+    "source": "errors.go:10",
+    "url": "https://github.com/nsqio/go-nsq/blob/master/errors.go#L10",
+    "name": "NSQClientErrorsToHTTPStatus",
+    "src": "package nsq\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNotConnected is returned when a publish command is made\n\t// against a Producer that is not connected\n\tErrNotConnected = errors.New(\"not connected\")\n\t// ErrStopped is returned when a publish command is\n\t// made against a Producer that has been stopped\n\tErrStopped = errors.New(\"stopped\")\n\t// ErrClosing is returned when a connection is closing\n\tErrClosing = errors.New(\"closing\")\n\t// ErrAlreadyConnected is returned from ConnectToNSQD when already connected\n\tErrAlreadyConnected = errors.New(\"already connected\")\n\t// ErrOverMaxInFlight is returned from Consumer if over max-in-flight\n\tErrOverMaxInFlight = errors.New(\"over configure max-inflight\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNotConnected, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNotConnected):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrStopped):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrClosing):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrAlreadyConnected):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrOverMaxInFlight):",
+      "return http.StatusTooManyRequests"
+    ],
+    "mock_map": {
+      "ErrStopped": "http.StatusConflict",
+      "ErrClosing": "http.StatusConflict",
+      "ErrAlreadyConnected": "http.StatusConflict",
+      "ErrOverMaxInFlight": "http.StatusTooManyRequests"
+    }
+  },
+  {
+    "id": 164,
+    "abstraction": "error",
+    "repo": "opencontainers/runc",
+    "source": "libcontainer/error.go:6",
+    "url": "https://github.com/opencontainers/runc/blob/main/libcontainer/error.go#L6",
+    "name": "RuncLibcontainerErrorsToHTTPStatus",
+    "src": "package libcontainer\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrExist = errors.New(\"container with given ID already exists\")\n\tErrInvalidID = errors.New(\"invalid container ID format\")\n\tErrNotExist = errors.New(\"container does not exist\")\n\tErrRunning = errors.New(\"container still running\")\n\tErrCgroupNotExist = errors.New(\"cgroup not exist\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrExist, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrExist):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrInvalidID):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrNotExist):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrRunning):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrCgroupNotExist):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrInvalidID": "http.StatusBadRequest",
+      "ErrNotExist": "http.StatusNotFound",
+      "ErrRunning": "http.StatusConflict",
+      "ErrCgroupNotExist": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 165,
+    "abstraction": "error",
+    "repo": "openfga/openfga",
+    "source": "pkg/storage/errors.go:14",
+    "url": "https://github.com/openfga/openfga/blob/main/pkg/storage/errors.go#L14",
+    "name": "OpenFGAStorageErrorsToHTTPStatus",
+    "src": "package storage\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrCollision is returned when an item already exists within the store.\n\tErrCollision = errors.New(\"item already exists\")\n\t// ErrInvalidContinuationToken is returned when the continuation token is invalid.\n\tErrInvalidContinuationToken = errors.New(\"invalid continuation token\")\n\t// ErrTransactionalWriteFailed is returned when two writes attempt to write the same tuple at the same time.\n\tErrTransactionalWriteFailed = errors.New(\"transactional write failed due to conflict\")\n\t// ErrTransactionThrottled is returned when throttling is applied at the datastore level.\n\tErrTransactionThrottled = errors.New(\"transaction throttled\")\n\t// ErrNotFound is returned when the object does not exist.\n\tErrNotFound = errors.New(\"not found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCollision, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCollision):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrInvalidContinuationToken):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrTransactionalWriteFailed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrTransactionThrottled):",
+      "return http.StatusTooManyRequests",
+      "case errors.Is(err, ErrNotFound):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrInvalidContinuationToken": "http.StatusBadRequest",
+      "ErrTransactionalWriteFailed": "http.StatusConflict",
+      "ErrTransactionThrottled": "http.StatusTooManyRequests",
+      "ErrNotFound": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 166,
+    "abstraction": "error",
+    "repo": "opensearch-project/opensearch-go",
+    "source": "error.go:20",
+    "url": "https://github.com/opensearch-project/opensearch-go/blob/main/error.go#L20",
+    "name": "OpensearchClientErrorsToHTTPStatus",
+    "src": "package opensearch\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrUnexpectedEmptyBody = errors.New(\"body is unexpectedly empty\")\n\tErrReadBody = errors.New(\"failed to read body\")\n\tErrJSONUnmarshalBody = errors.New(\"failed to json unmarshal body\")\n\tErrUnknownOpensearchError = errors.New(\"opensearch error response could not be parsed as error\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrUnexpectedEmptyBody, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrUnexpectedEmptyBody):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrReadBody):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrJSONUnmarshalBody):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUnknownOpensearchError):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrReadBody": "http.StatusInternalServerError",
+      "ErrJSONUnmarshalBody": "http.StatusBadRequest",
+      "ErrUnknownOpensearchError": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 167,
+    "abstraction": "error",
+    "repo": "prometheus/alertmanager",
+    "source": "store/store.go:29",
+    "url": "https://github.com/prometheus/alertmanager/blob/main/store/store.go#L29",
+    "name": "AlertmanagerStoreErrorsToHTTPStatus",
+    "src": "package store\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrLimited is returned if a Store has reached the per-alert limit.\n\tErrLimited = errors.New(\"alert limited\")\n\t// ErrNotFound is returned if a Store cannot find the Alert.\n\tErrNotFound = errors.New(\"alert not found\")\n\t// ErrDestroyed is returned if a Store has been destroyed.\n\tErrDestroyed = errors.New(\"alert store destroyed\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrLimited, http.StatusTooManyRequests),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrLimited):",
+      "return http.StatusTooManyRequests",
+      "case errors.Is(err, ErrNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrDestroyed):",
+      "return http.StatusConflict"
+    ],
+    "mock_map": {
+      "ErrNotFound": "http.StatusNotFound",
+      "ErrDestroyed": "http.StatusConflict"
+    }
+  },
+  {
+    "id": 168,
+    "abstraction": "error",
+    "repo": "pulumi/pulumi",
+    "source": "pkg/cloudsetup/awssetup/client.go:69",
+    "url": "https://github.com/pulumi/pulumi/blob/master/pkg/cloudsetup/awssetup/client.go#L69",
+    "name": "PulumiAWSSSOErrorsToHTTPStatus",
+    "src": "package awssetup\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrSSOAuthorizationPending means the user has not approved the request in AWS yet.\n\tErrSSOAuthorizationPending = errors.New(\"aws sso authorization pending\")\n\t// ErrSSOSlowDown means AWS asked us to poll less often.\n\tErrSSOSlowDown = errors.New(\"aws sso authorization polling too fast\")\n\t// ErrSSOAuthorizationExpired means the device code expired before the user approved it.\n\tErrSSOAuthorizationExpired = errors.New(\"aws sso authorization expired\")\n\t// ErrSSOAuthorizationDenied means the user denied the request in AWS.\n\tErrSSOAuthorizationDenied = errors.New(\"aws sso authorization denied\")\n\t// ErrSSOAuthorizationRejected means AWS rejected the request itself (an invalid client, grant, region,\n\t// or request), so repeating it can't succeed.\n\tErrSSOAuthorizationRejected = errors.New(\"aws sso authorization request rejected\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrSSOAuthorizationPending, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrSSOAuthorizationPending):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrSSOSlowDown):",
+      "return http.StatusTooManyRequests",
+      "case errors.Is(err, ErrSSOAuthorizationExpired):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrSSOAuthorizationDenied):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrSSOAuthorizationRejected):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrSSOSlowDown": "http.StatusTooManyRequests",
+      "ErrSSOAuthorizationExpired": "http.StatusUnauthorized",
+      "ErrSSOAuthorizationDenied": "http.StatusForbidden",
+      "ErrSSOAuthorizationRejected": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 169,
+    "abstraction": "error",
+    "repo": "revel/revel",
+    "source": "cache/cache.go:124",
+    "url": "https://github.com/revel/revel/blob/master/cache/cache.go#L124",
+    "name": "RevelCacheErrorsToHTTPStatus",
+    "src": "package cache\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrCacheMiss = errors.New(\"revel/cache: key not found\")\n\tErrNotStored = errors.New(\"revel/cache: not stored\")\n\tErrInvalidValue = errors.New(\"revel/cache: invalid value\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCacheMiss, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCacheMiss):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrNotStored):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrInvalidValue):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrNotStored": "http.StatusConflict",
+      "ErrInvalidValue": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 170,
+    "abstraction": "error",
+    "repo": "schollz/croc",
+    "source": "src/codephrase/codephrase.go:42",
+    "url": "https://github.com/schollz/croc/blob/main/src/codephrase/codephrase.go#L42",
+    "name": "CrocCodephraseErrorsToHTTPStatus",
+    "src": "package codephrase\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrCodeTooShort is returned when a croc code is shorter than six bytes.\n\tErrCodeTooShort = errors.New(\"code is too short (must be at least 6 characters)\")\n\t// ErrInvalidRelayCount is returned when a code cannot be assigned because the\n\t// public relay pool is empty.\n\tErrInvalidRelayCount = errors.New(\"relay count must be positive\")\n\t// ErrInvalidRelayIndex is returned when a requested relay is outside the pool.\n\tErrInvalidRelayIndex = errors.New(\"relay index is outside the relay pool\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCodeTooShort, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCodeTooShort):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidRelayCount):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidRelayIndex):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrInvalidRelayCount": "http.StatusBadRequest",
+      "ErrInvalidRelayIndex": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 171,
+    "abstraction": "error",
+    "repo": "seaweedfs/seaweedfs",
+    "source": "weed/iam/providers/errors.go:9",
+    "url": "https://github.com/seaweedfs/seaweedfs/blob/master/weed/iam/providers/errors.go#L9",
+    "name": "SeaweedfsIAMProviderErrorsToHTTPStatus",
+    "src": "package providers\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrProviderTokenExpired indicates that the provided token has expired\n\tErrProviderTokenExpired = errors.New(\"provider: token has expired\")\n\t// ErrProviderInvalidToken indicates that the token format is invalid or malformed\n\tErrProviderInvalidToken = errors.New(\"provider: invalid token format\")\n\t// ErrProviderInvalidIssuer indicates that the token issuer is not trusted\n\tErrProviderInvalidIssuer = errors.New(\"provider: invalid token issuer\")\n\t// ErrProviderInvalidAudience indicates that the token audience doesn't match expected value\n\tErrProviderInvalidAudience = errors.New(\"provider: invalid token audience\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrProviderTokenExpired, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrProviderTokenExpired):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrProviderInvalidToken):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrProviderInvalidIssuer):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrProviderInvalidAudience):",
+      "return http.StatusUnauthorized"
+    ],
+    "mock_map": {
+      "ErrProviderInvalidToken": "http.StatusUnauthorized",
+      "ErrProviderInvalidIssuer": "http.StatusUnauthorized",
+      "ErrProviderInvalidAudience": "http.StatusUnauthorized"
+    }
+  },
+  {
+    "id": 172,
+    "abstraction": "error",
+    "repo": "syndtr/goleveldb",
+    "source": "leveldb/errors.go:16",
+    "url": "https://github.com/syndtr/goleveldb/blob/master/leveldb/errors.go#L16",
+    "name": "GoleveldbErrorsToHTTPStatus",
+    "src": "package leveldb\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrReadOnly = errors.New(\"leveldb: read-only mode\")\n\tErrSnapshotReleased = errors.New(\"leveldb: snapshot released\")\n\tErrIterReleased = errors.New(\"leveldb: iterator released\")\n\tErrClosed = errors.New(\"leveldb: closed\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrReadOnly, http.StatusForbidden),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrReadOnly):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrSnapshotReleased):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrIterReleased):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrClosed):",
+      "return http.StatusConflict"
+    ],
+    "mock_map": {
+      "ErrSnapshotReleased": "http.StatusConflict",
+      "ErrIterReleased": "http.StatusConflict",
+      "ErrClosed": "http.StatusConflict"
+    }
+  },
+  {
+    "id": 173,
+    "abstraction": "error",
+    "repo": "tmc/langchaingo",
+    "source": "chains/errors.go:7",
+    "url": "https://github.com/tmc/langchaingo/blob/main/chains/errors.go#L7",
+    "name": "LangchaingoChainErrorsToHTTPStatus",
+    "src": "package chains\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrInvalidInputValues is returned if the input values to a chain is invalid.\n\tErrInvalidInputValues = errors.New(\"invalid input values\")\n\t// ErrMissingInputValues is returned when some expected input values keys to\n\t// a chain is missing.\n\tErrMissingInputValues = errors.New(\"missing key in input values\")\n\t// ErrInputValuesWrongType is returned if an input value to a chain is of\n\t// wrong type.\n\tErrInputValuesWrongType = errors.New(\"input key is of wrong type\")\n\t// ErrMissingMemoryKeyValues is returned when some expected input values keys to\n\t// a chain is missing.\n\tErrMissingMemoryKeyValues = errors.New(\"missing memory key in input values\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrInvalidInputValues, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrInvalidInputValues):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrMissingInputValues):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInputValuesWrongType):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrMissingMemoryKeyValues):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrMissingInputValues": "http.StatusBadRequest",
+      "ErrInputValuesWrongType": "http.StatusBadRequest",
+      "ErrMissingMemoryKeyValues": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 174,
+    "abstraction": "error",
+    "repo": "wazero/wazero",
+    "source": "internal/wasm/binary/errors.go:6",
+    "url": "https://github.com/wazero/wazero/blob/main/internal/wasm/binary/errors.go#L6",
+    "name": "WazeroBinaryErrorsToHTTPStatus",
+    "src": "package binary\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrInvalidByte = errors.New(\"invalid byte\")\n\tErrInvalidMagicNumber = errors.New(\"invalid magic number\")\n\tErrInvalidVersion = errors.New(\"invalid version header\")\n\tErrInvalidSectionID = errors.New(\"invalid section id\")\n\tErrCustomSectionNotFound = errors.New(\"custom section not found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrInvalidByte, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrInvalidByte):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidMagicNumber):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidVersion):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidSectionID):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrCustomSectionNotFound):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrInvalidMagicNumber": "http.StatusBadRequest",
+      "ErrInvalidVersion": "http.StatusBadRequest",
+      "ErrInvalidSectionID": "http.StatusBadRequest",
+      "ErrCustomSectionNotFound": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 175,
+    "abstraction": "error",
+    "repo": "SermoDigital/jose",
+    "source": "jwt/errors.go:8",
+    "url": "https://github.com/SermoDigital/jose/blob/master/jwt/errors.go#L8",
+    "name": "SermoDigitalJWTClaimErrorsToHTTPStatus",
+    "src": "package jwt\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrTokenIsExpired is return when time.Now().Unix() is after\n\t// the token's \"exp\" claim.\n\tErrTokenIsExpired = errors.New(\"token is expired\")\n\t// ErrTokenNotYetValid is return when time.Now().Unix() is before\n\t// the token's \"nbf\" claim.\n\tErrTokenNotYetValid = errors.New(\"token is not yet valid\")\n\t// ErrInvalidISSClaim means the \"iss\" claim is invalid.\n\tErrInvalidISSClaim = errors.New(\"claim \\\"iss\\\" is invalid\")\n\t// ErrInvalidSUBClaim means the \"sub\" claim is invalid.\n\tErrInvalidSUBClaim = errors.New(\"claim \\\"sub\\\" is invalid\")\n\t// ErrInvalidAUDClaim means the \"aud\" claim is invalid.\n\tErrInvalidAUDClaim = errors.New(\"claim \\\"aud\\\" is invalid\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrTokenIsExpired, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrTokenIsExpired):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrTokenNotYetValid):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrInvalidISSClaim):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrInvalidSUBClaim):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrInvalidAUDClaim):",
+      "return http.StatusUnauthorized"
+    ],
+    "mock_map": {
+      "ErrTokenNotYetValid": "http.StatusUnauthorized",
+      "ErrInvalidISSClaim": "http.StatusUnauthorized",
+      "ErrInvalidSUBClaim": "http.StatusUnauthorized",
+      "ErrInvalidAUDClaim": "http.StatusUnauthorized"
+    }
+  },
+  {
+    "id": 176,
+    "abstraction": "error",
+    "repo": "bradfitz/gomemcache",
+    "source": "memcache/memcache.go:40",
+    "url": "https://github.com/bradfitz/gomemcache/blob/master/memcache/memcache.go#L40",
+    "name": "GomemcacheErrorsToHTTPStatus",
+    "src": "package memcache\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrCacheMiss means that a Get failed because the item wasn't present.\n\tErrCacheMiss = errors.New(\"memcache: cache miss\")\n\t// ErrCASConflict means that a CompareAndSwap call failed due to the\n\t// cached value being modified between the Get and the CompareAndSwap.\n\t// If the cached value was simply evicted rather than replaced,\n\t// ErrNotStored will be returned instead.\n\tErrCASConflict = errors.New(\"memcache: compare-and-swap conflict\")\n\t// ErrNotStored means that a conditional write operation (i.e. Add or\n\t// CompareAndSwap) failed because the condition was not satisfied.\n\tErrNotStored = errors.New(\"memcache: item not stored\")\n\t// ErrServer means that a server error occurred.\n\tErrServerError = errors.New(\"memcache: server error\")\n\t// ErrMalformedKey is returned when an invalid key is used.\n\t// Keys must be at maximum 250 bytes long and not\n\t// contain whitespace or control characters.\n\tErrMalformedKey = errors.New(\"malformed: key is too long or contains invalid characters\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrCacheMiss, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrCacheMiss):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrCASConflict):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrNotStored):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrServerError):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrMalformedKey):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrCASConflict": "http.StatusConflict",
+      "ErrNotStored": "http.StatusConflict",
+      "ErrServerError": "http.StatusInternalServerError",
+      "ErrMalformedKey": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 177,
+    "abstraction": "error",
+    "repo": "coder/websocket",
+    "source": "errors.go:11",
+    "url": "https://github.com/coder/websocket/blob/master/errors.go#L11",
+    "name": "CoderWebsocketErrorsToHTTPStatus",
+    "src": "package websocket\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrBadStatus means that the server answered the opening handshake from\n\t// Dial with a status other than 101 Switching Protocols. Test for it with\n\t// errors.Is. For backward compatibility, the error from Dial does not\n\t// unwrap to it, so its innermost error is still the status text.\n\tErrBadStatus = errors.New(\"websocket: bad status\")\n\t// ErrMessageTooBig is returned when a message exceeds the read limit.\n\tErrMessageTooBig = errors.New(\"websocket: message too big\")\n\t// ErrCloseReasonTruncated indicates that Close shortened the reason to fit\n\t// 123 bytes.\n\tErrCloseReasonTruncated = errors.New(\"websocket: close reason truncated\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrBadStatus, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrBadStatus):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrMessageTooBig):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrCloseReasonTruncated):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrMessageTooBig": "http.StatusBadRequest",
+      "ErrCloseReasonTruncated": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 178,
+    "abstraction": "error",
+    "repo": "gobwas/ws",
+    "source": "wsutil/reader.go:13",
+    "url": "https://github.com/gobwas/ws/blob/master/wsutil/reader.go#L13",
+    "name": "GobwasWebsocketReaderErrorsToHTTPStatus",
+    "src": "package wsutil\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNoFrameAdvance means that Reader's Read() method was called without\n\t// preceding NextFrame() call.\n\tErrNoFrameAdvance = errors.New(\"no frame advance\")\n\t// ErrFrameTooLarge indicates that a message of length higher than\n\t// MaxFrameSize was being read.\n\tErrFrameTooLarge = errors.New(\"frame too large\")\n\t// ErrMessageTooLarge indicates that a message of total length higher than\n\t// MaxMessageSize, that is, of all its fragments together, was being read.\n\tErrMessageTooLarge = errors.New(\"message too large\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNoFrameAdvance, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNoFrameAdvance):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrFrameTooLarge):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrMessageTooLarge):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrFrameTooLarge": "http.StatusBadRequest",
+      "ErrMessageTooLarge": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 179,
+    "abstraction": "error",
+    "repo": "gocarina/gocsv",
+    "source": "decode.go:13",
+    "url": "https://github.com/gocarina/gocsv/blob/master/decode.go#L13",
+    "name": "GocsvDecodeErrorsToHTTPStatus",
+    "src": "package gocsv\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrUnmatchedStructTags = errors.New(\"unmatched struct tags\")\n\tErrDoubleHeaderNames = errors.New(\"double header names\")\n\tErrEmptyCSVFile = errors.New(\"empty csv file given\")\n\tErrNoStructTags = errors.New(\"no csv struct tags found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrUnmatchedStructTags, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrUnmatchedStructTags):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrDoubleHeaderNames):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrEmptyCSVFile):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrNoStructTags):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrDoubleHeaderNames": "http.StatusBadRequest",
+      "ErrEmptyCSVFile": "http.StatusBadRequest",
+      "ErrNoStructTags": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 180,
+    "abstraction": "error",
+    "repo": "lesismal/nbio",
+    "source": "nbhttp/websocket/error.go:14",
+    "url": "https://github.com/lesismal/nbio/blob/master/nbhttp/websocket/error.go#L14",
+    "name": "NbioWebsocketErrorsToHTTPStatus",
+    "src": "package websocket\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrUpgradeTokenNotFound = errors.New(\"websocket: the client is not using the websocket protocol: 'upgrade' token not found in 'Connection' header\")\n\tErrUpgradeMethodIsGet = errors.New(\"websocket: the client is not using the websocket protocol: request method is not GET\")\n\tErrUpgradeOriginNotAllowed = errors.New(\"websocket: request origin not allowed by Upgrader.CheckOrigin\")\n\tErrUpgradeMissingWebsocketKey = errors.New(\"websocket: not a websocket handshake: 'Sec-WebSocket-Key' header is missing or blank\")\n\tErrUpgradeNotHijacker = errors.New(\"websocket: response does not implement http.Hijacker\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrUpgradeTokenNotFound, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrUpgradeTokenNotFound):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUpgradeMethodIsGet):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUpgradeOriginNotAllowed):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrUpgradeMissingWebsocketKey):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUpgradeNotHijacker):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrUpgradeMethodIsGet": "http.StatusBadRequest",
+      "ErrUpgradeOriginNotAllowed": "http.StatusForbidden",
+      "ErrUpgradeMissingWebsocketKey": "http.StatusBadRequest",
+      "ErrUpgradeNotHijacker": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 181,
+    "abstraction": "error",
+    "repo": "mautrix/go",
+    "source": "bridgev2/errors.go:35",
+    "url": "https://github.com/mautrix/go/blob/main/bridgev2/errors.go#L35",
+    "name": "MautrixBridgeErrorsToHTTPStatus",
+    "src": "package bridgev2\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrNotLoggedIn = errors.New(\"not logged in\")\n\t// ErrLoginChangedConcurrently is returned by [User.NewLogin] if the existing login was replaced,\n\t// deleted or created by something else while its old client was being disconnected.\n\tErrLoginChangedConcurrently = errors.New(\"login was changed concurrently, please try again\")\n\t// ErrDirectMediaNotEnabled may be returned by Matrix connectors if [MatrixConnector.GenerateContentURI] is called,\n\t// but direct media is not enabled.\n\tErrDirectMediaNotEnabled = errors.New(\"direct media is not enabled\")\n\tErrPortalIsDeleted = errors.New(\"portal is deleted\")\n\tErrPortalNotFoundInEventHandler = errors.New(\"portal not found to handle remote event\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNotLoggedIn, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNotLoggedIn):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrLoginChangedConcurrently):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrDirectMediaNotEnabled):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrPortalIsDeleted):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrPortalNotFoundInEventHandler):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrLoginChangedConcurrently": "http.StatusConflict",
+      "ErrDirectMediaNotEnabled": "http.StatusForbidden",
+      "ErrPortalIsDeleted": "http.StatusNotFound",
+      "ErrPortalNotFoundInEventHandler": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 182,
+    "abstraction": "error",
+    "repo": "olahol/melody",
+    "source": "errors.go:6",
+    "url": "https://github.com/olahol/melody/blob/master/errors.go#L6",
+    "name": "MelodySessionErrorsToHTTPStatus",
+    "src": "package melody\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrClosed = errors.New(\"melody instance is closed\")\n\tErrSessionClosed = errors.New(\"session is closed\")\n\tErrWriteClosed = errors.New(\"tried to write to closed a session\")\n\tErrMessageBufferFull = errors.New(\"session message buffer is full\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrClosed, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrClosed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrSessionClosed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrWriteClosed):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrMessageBufferFull):",
+      "return http.StatusTooManyRequests"
+    ],
+    "mock_map": {
+      "ErrSessionClosed": "http.StatusConflict",
+      "ErrWriteClosed": "http.StatusConflict",
+      "ErrMessageBufferFull": "http.StatusTooManyRequests"
+    }
+  },
+  {
+    "id": 183,
+    "abstraction": "error",
+    "repo": "panjf2000/gnet",
+    "source": "pkg/errors/errors.go:22",
+    "url": "https://github.com/panjf2000/gnet/blob/dev/pkg/errors/errors.go#L22",
+    "name": "GnetEngineErrorsToHTTPStatus",
+    "src": "package errors\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrEmptyEngine occurs when trying to do something with an empty engine.\n\tErrEmptyEngine = errors.New(\"gnet: the internal engine is empty\")\n\t// ErrEngineShutdown occurs when server is closing.\n\tErrEngineShutdown = errors.New(\"gnet: server is going to be shutdown\")\n\t// ErrEngineInShutdown occurs when attempting to shut the server down more than once.\n\tErrEngineInShutdown = errors.New(\"gnet: server is already in shutdown\")\n\t// ErrTooManyEventLoopThreads occurs when attempting to set up more than 10,000 event-loop goroutines under LockOSThread mode.\n\tErrTooManyEventLoopThreads = errors.New(\"gnet: too many event-loops under LockOSThread mode\")\n\t// ErrUnsupportedProtocol occurs when trying to use protocol that is not supported.\n\tErrUnsupportedProtocol = errors.New(\"gnet: only unix, tcp/tcp4/tcp6, udp/udp4/udp6 are supported\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrEmptyEngine, http.StatusInternalServerError),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrEmptyEngine):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrEngineShutdown):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrEngineInShutdown):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrTooManyEventLoopThreads):",
+      "return http.StatusTooManyRequests",
+      "case errors.Is(err, ErrUnsupportedProtocol):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrEngineShutdown": "http.StatusConflict",
+      "ErrEngineInShutdown": "http.StatusConflict",
+      "ErrTooManyEventLoopThreads": "http.StatusTooManyRequests",
+      "ErrUnsupportedProtocol": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 184,
+    "abstraction": "error",
+    "repo": "pdfcpu/pdfcpu",
+    "source": "pkg/api/errors.go:35",
+    "url": "https://github.com/pdfcpu/pdfcpu/blob/master/pkg/api/errors.go#L35",
+    "name": "PdfcpuAPIErrorsToHTTPStatus",
+    "src": "package api\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrAttachmentOutputCollision signals attachments resolving to the same output path.\n\tErrAttachmentOutputCollision = errors.New(\"attachment output collision\")\n\t// ErrConfigurationNotWritable signals that the selected configuration mode forbids writes.\n\tErrConfigurationNotWritable = errors.New(\"configuration is not writable\")\n\t// ErrDuplicateCertificateDestination signals certificate inputs targeting the same installed file.\n\tErrDuplicateCertificateDestination = errors.New(\"duplicate certificate destination\")\n\t// ErrInvalidCSV signals malformed or incomplete CSV form data.\n\tErrInvalidCSV = errors.New(\"invalid csv input file\")\n\t// ErrInvalidConfigurationMode signals an unsupported configuration loading mode.\n\tErrInvalidConfigurationMode = errors.New(\"invalid configuration mode\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrAttachmentOutputCollision, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrAttachmentOutputCollision):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrConfigurationNotWritable):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrDuplicateCertificateDestination):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrInvalidCSV):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidConfigurationMode):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrConfigurationNotWritable": "http.StatusForbidden",
+      "ErrDuplicateCertificateDestination": "http.StatusConflict",
+      "ErrInvalidCSV": "http.StatusBadRequest",
+      "ErrInvalidConfigurationMode": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 185,
+    "abstraction": "error",
+    "repo": "qax-os/excelize",
+    "source": "errors.go:55",
+    "url": "https://github.com/qax-os/excelize/blob/master/errors.go#L55",
+    "name": "ExcelizeWorkbookErrorsToHTTPStatus",
+    "src": "package excelize\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrDefinedNameDuplicate defined the error message on the same name\n\t// already exists on the scope.\n\tErrDefinedNameDuplicate = errors.New(\"the same name already exists on the scope\")\n\t// ErrDefinedNameScope defined the error message on not found defined name\n\t// in the given scope.\n\tErrDefinedNameScope = errors.New(\"no defined name on the scope\")\n\t// ErrExistsSheet defined the error message on given sheet already exists.\n\tErrExistsSheet = errors.New(\"the same name sheet already exists\")\n\t// ErrInvalidFormula defined the error message on receive an invalid\n\tErrInvalidFormula = errors.New(\"formula not valid\")\n\t// ErrParameterRequired defined the error message on receive the empty\n\tErrParameterRequired = errors.New(\"parameter is required\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrDefinedNameDuplicate, http.StatusConflict),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrDefinedNameDuplicate):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrDefinedNameScope):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrExistsSheet):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrInvalidFormula):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrParameterRequired):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrDefinedNameScope": "http.StatusNotFound",
+      "ErrExistsSheet": "http.StatusConflict",
+      "ErrInvalidFormula": "http.StatusBadRequest",
+      "ErrParameterRequired": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 186,
+    "abstraction": "error",
+    "repo": "tulir/whatsmeow",
+    "source": "errors.go:80",
+    "url": "https://github.com/tulir/whatsmeow/blob/main/errors.go#L80",
+    "name": "WhatsmeowGroupAndProfileErrorsToHTTPStatus",
+    "src": "package whatsmeow\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrProfilePictureUnauthorized is returned by GetProfilePictureInfo when trying to get the profile picture of a user\n\t// whose privacy settings prevent you from seeing their profile picture (status code 401).\n\tErrProfilePictureUnauthorized = errors.New(\"the user has hidden their profile picture from you\")\n\t// ErrProfilePictureNotSet is returned by GetProfilePictureInfo when the given user or group doesn't have a profile\n\t// picture (status code 404).\n\tErrProfilePictureNotSet = errors.New(\"that user or group does not have a profile picture\")\n\t// ErrNotInGroup is returned by group info getting methods if you're not in the group (status code 403).\n\tErrNotInGroup = errors.New(\"you're not participating in that group\")\n\t// ErrGroupNotFound is returned by group info getting methods if the group doesn't exist (status code 404).\n\tErrGroupNotFound = errors.New(\"that group does not exist\")\n\t// ErrInviteLinkInvalid is returned by methods that use group invite links if the invite link is malformed.\n\tErrInviteLinkInvalid = errors.New(\"that group invite link is not valid\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrProfilePictureUnauthorized, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrProfilePictureUnauthorized):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrProfilePictureNotSet):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrNotInGroup):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrGroupNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrInviteLinkInvalid):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrProfilePictureNotSet": "http.StatusNotFound",
+      "ErrNotInGroup": "http.StatusForbidden",
+      "ErrGroupNotFound": "http.StatusNotFound",
+      "ErrInviteLinkInvalid": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 187,
+    "abstraction": "error",
+    "repo": "apache/cassandra-gocql-driver",
+    "source": "session.go:2617",
+    "url": "https://github.com/apache/cassandra-gocql-driver/blob/trunk/session.go#L2617",
+    "name": "GocqlSessionErrorsToHTTPStatus",
+    "src": "package gocql\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrNotFound = errors.New(\"not found\")\n\tErrUnavailable = errors.New(\"unavailable\")\n\tErrUnsupported = errors.New(\"feature not supported\")\n\tErrTooManyStmts = errors.New(\"too many statements\")\n\tErrSessionClosed = errors.New(\"session has been closed\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNotFound, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrUnavailable):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrUnsupported):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrTooManyStmts):",
+      "return http.StatusTooManyRequests",
+      "case errors.Is(err, ErrSessionClosed):",
+      "return http.StatusConflict"
+    ],
+    "mock_map": {
+      "ErrUnavailable": "http.StatusInternalServerError",
+      "ErrUnsupported": "http.StatusInternalServerError",
+      "ErrTooManyStmts": "http.StatusTooManyRequests",
+      "ErrSessionClosed": "http.StatusConflict"
+    }
+  },
+  {
+    "id": 188,
+    "abstraction": "error",
+    "repo": "btcsuite/btcd",
+    "source": "rpcclient/errors.go:13",
+    "url": "https://github.com/btcsuite/btcd/blob/master/rpcclient/errors.go#L13",
+    "name": "BtcdRPCClientErrorsToHTTPStatus",
+    "src": "package rpcclient\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrBackendVersion is returned when running against a bitcoind or\n\t// btcd that is older than the minimum version supported by the\n\tErrBackendVersion = errors.New(\"backend version too low\")\n\t// ErrInvalidParam is returned when the caller provides an invalid\n\t// parameter to an RPC method.\n\tErrInvalidParam = errors.New(\"invalid param\")\n\t// ErrUndefined is used when an error returned is not recognized. We\n\t// should gradually increase our error types to avoid returning this\n\tErrUndefined = errors.New(\"undefined\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrBackendVersion, http.StatusInternalServerError),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrBackendVersion):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrInvalidParam):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUndefined):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrInvalidParam": "http.StatusBadRequest",
+      "ErrUndefined": "http.StatusInternalServerError"
+    }
+  },
+  {
+    "id": 189,
+    "abstraction": "error",
+    "repo": "golang/crypto",
+    "source": "acme/types.go:51",
+    "url": "https://github.com/golang/crypto/blob/master/acme/types.go#L51",
+    "name": "GoCryptoACMEErrorsToHTTPStatus",
+    "src": "package acme\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrUnsupportedKey is returned when an unsupported key type is encountered.\n\tErrUnsupportedKey = errors.New(\"acme: unknown key type; only RSA and ECDSA are supported\")\n\t// ErrAccountAlreadyExists indicates that the Client's key has already been registered\n\t// with the CA. It is returned by Register method.\n\tErrAccountAlreadyExists = errors.New(\"acme: account already exists\")\n\t// ErrNoAccount indicates that the Client's key has not been registered with the CA.\n\tErrNoAccount = errors.New(\"acme: account does not exist\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrUnsupportedKey, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrUnsupportedKey):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrAccountAlreadyExists):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrNoAccount):",
+      "return http.StatusNotFound"
+    ],
+    "mock_map": {
+      "ErrAccountAlreadyExists": "http.StatusConflict",
+      "ErrNoAccount": "http.StatusNotFound"
+    }
+  },
+  {
+    "id": 190,
+    "abstraction": "error",
+    "repo": "sashabaranov/go-openai",
+    "source": "reasoning_validator.go:21",
+    "url": "https://github.com/sashabaranov/go-openai/blob/master/reasoning_validator.go#L21",
+    "name": "GoOpenAIReasoningErrorsToHTTPStatus",
+    "src": "package openai\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrReasoningEffortUnsupported = errors.New(\"reasoning effort is not supported by this model\")\n\tErrCompletionUnsupportedModel = errors.New(\"this model is not supported with this method, please use CreateChatCompletion client method instead\")\n\tErrCompletionStreamNotSupported = errors.New(\"streaming is not supported with this method, please use CreateCompletionStream\")\n\tErrCompletionRequestPromptTypeNotSupported = errors.New(\"the type of CompletionRequest.Prompt only supports string and []string\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrReasoningEffortUnsupported, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrReasoningEffortUnsupported):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrCompletionUnsupportedModel):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrCompletionStreamNotSupported):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrCompletionRequestPromptTypeNotSupported):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrCompletionUnsupportedModel": "http.StatusBadRequest",
+      "ErrCompletionStreamNotSupported": "http.StatusBadRequest",
+      "ErrCompletionRequestPromptTypeNotSupported": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 191,
+    "abstraction": "error",
+    "repo": "docker/compose",
+    "source": "pkg/api/errors.go:34",
+    "url": "https://github.com/docker/compose/blob/main/pkg/api/errors.go#L34",
+    "name": "DockerComposeAPIErrorsToHTTPStatus",
+    "src": "package api\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\t// ErrNotFound is returned when an object is not found\n\tErrNotFound = errors.New(\"not found\")\n\t// ErrAlreadyExists is returned when an object already exists\n\t//\n\t// Deprecated: Compose never returns it, it will be removed.\n\tErrAlreadyExists = errors.New(\"already exists\")\n\t// ErrForbidden is returned when an operation is not permitted\n\t//\n\t// Deprecated: Compose never returns it, it will be removed.\n\tErrForbidden = errors.New(\"forbidden\")\n\t// ErrNotImplemented is returned when a backend doesn't implement an action\n\tErrNotImplemented = errors.New(\"not implemented\")\n\t// ErrParsingFailed is returned when a string cannot be parsed\n\tErrParsingFailed = errors.New(\"parsing failed\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrNotFound, http.StatusNotFound),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrNotFound):",
+      "return http.StatusNotFound",
+      "case errors.Is(err, ErrAlreadyExists):",
+      "return http.StatusConflict",
+      "case errors.Is(err, ErrForbidden):",
+      "return http.StatusForbidden",
+      "case errors.Is(err, ErrNotImplemented):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrParsingFailed):",
+      "return http.StatusBadRequest"
+    ],
+    "mock_map": {
+      "ErrAlreadyExists": "http.StatusConflict",
+      "ErrForbidden": "http.StatusForbidden",
+      "ErrNotImplemented": "http.StatusInternalServerError",
+      "ErrParsingFailed": "http.StatusBadRequest"
+    }
+  },
+  {
+    "id": 192,
+    "abstraction": "error",
+    "repo": "go-chi/jwtauth",
+    "source": "jwtauth.go:29",
+    "url": "https://github.com/go-chi/jwtauth/blob/master/jwtauth.go#L29",
+    "name": "GoChiJWTAuthErrorsToHTTPStatus",
+    "src": "package jwtauth\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrUnauthorized = errors.New(\"token is unauthorized\")\n\tErrExpired = errors.New(\"token is expired\")\n\tErrNBFInvalid = errors.New(\"token nbf validation failed\")\n\tErrIATInvalid = errors.New(\"token iat validation failed\")\n\tErrNoTokenFound = errors.New(\"no token found\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrUnauthorized, http.StatusUnauthorized),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrUnauthorized):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrExpired):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrNBFInvalid):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrIATInvalid):",
+      "return http.StatusUnauthorized",
+      "case errors.Is(err, ErrNoTokenFound):",
+      "return http.StatusUnauthorized"
+    ],
+    "mock_map": {
+      "ErrExpired": "http.StatusUnauthorized",
+      "ErrNBFInvalid": "http.StatusUnauthorized",
+      "ErrIATInvalid": "http.StatusUnauthorized",
+      "ErrNoTokenFound": "http.StatusUnauthorized"
+    }
+  },
+  {
+    "id": 193,
+    "abstraction": "error",
+    "repo": "nwaples/rardecode",
+    "source": "decode_reader.go:14",
+    "url": "https://github.com/nwaples/rardecode/blob/main/decode_reader.go#L14",
+    "name": "RardecodeDecoderErrorsToHTTPStatus",
+    "src": "package rardecode\n\nimport (\n\t\"errors\"\n\t\"net/http\"\n\t\"gollm/decide\"\n)\n\nvar (\n\tErrTooManyFilters = errors.New(\"rardecode: too many filters\")\n\tErrInvalidFilter = errors.New(\"rardecode: invalid filter\")\n\tErrUnsupportedDecoder = errors.New(\"rardecode: unsupported decoder version\")\n\tErrUnknownDecoder = errors.New(\"rardecode: unknown decoder version\")\n)\n\nfunc HTTPStatus(err error) int {\n\treturn decide.Error[int](err,\n\t\tdecide.When(ErrTooManyFilters, http.StatusBadRequest),\n\t)\n}",
+    "want_subs": [
+      "case errors.Is(err, ErrTooManyFilters):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrInvalidFilter):",
+      "return http.StatusBadRequest",
+      "case errors.Is(err, ErrUnsupportedDecoder):",
+      "return http.StatusInternalServerError",
+      "case errors.Is(err, ErrUnknownDecoder):",
+      "return http.StatusInternalServerError"
+    ],
+    "mock_map": {
+      "ErrInvalidFilter": "http.StatusBadRequest",
+      "ErrUnsupportedDecoder": "http.StatusInternalServerError",
+      "ErrUnknownDecoder": "http.StatusInternalServerError"
+    }
   }
 ]

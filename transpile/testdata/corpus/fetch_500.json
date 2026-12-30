@@ -1333,5 +1333,1135 @@
       "Calling GetPostsByTopic to gather data. Need argument: slug.": "q.TopicSlug",
       "Calling CountUnreadNotifications to gather data. Need argument: count unread notifications id.": "q.UserID"
     }
+  },
+  {
+    "id": 60,
+    "abstraction": "fetch",
+    "repo": "redpanda-data/console",
+    "source": "backend/pkg/api/connect/service/clusterstatus/service.go:93",
+    "url": "https://github.com/redpanda-data/console/blob/master/backend/pkg/api/connect/service/clusterstatus/service.go#L93",
+    "name": "RedpandaConsoleKafkaInfo",
+    "src": "package clusterstatus\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype KafkaInfoReq struct {\n\t// ClusterID is the target Kafka cluster identifier.\n\tClusterID string `json:\"cluster_id\"`\n\t// RequestID is the caller trace correlation identifier.\n\tRequestID string `json:\"request_id\"`\n}\n\ntype KafkaMetadata struct {\n\tClusterName     string `json:\"cluster_name\"`\n\tControllerID    int32  `json:\"controller_id\"`\n\tBrokersOnline   int32  `json:\"brokers_online\"`\n\tTopicsCount     int32  `json:\"topics_count\"`\n\tPartitionsCount int32  `json:\"partitions_count\"`\n}\n\ntype KafkaInfoView struct {\n\tClusterID       string\n\tClusterName     string\n\tControllerID    int32\n\tBrokersOnline   int32\n\tTopicsCount     int32\n\tPartitionsCount int32\n\tKafkaVersion    string // detected Kafka broker API version string\n}\n\n// FetchClusterMetadata retrieves Kafka broker, topic, and partition metadata.\nfunc FetchClusterMetadata(ctx context.Context, clusterID string) (KafkaMetadata, error) {\n\treturn KafkaMetadata{}, nil\n}\n\n// FetchKafkaAPIVersion guesses the Kafka broker API version string.\nfunc FetchKafkaAPIVersion(ctx context.Context, clusterID string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadKafkaInfo(ctx context.Context, req KafkaInfoReq) (KafkaInfoView, error) {\n\treturn decide.Fetch[KafkaInfoView](ctx, req, FetchClusterMetadata, FetchKafkaAPIVersion)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "ClusterID: req.ClusterID",
+      "ClusterName: _g1Res0.ClusterName",
+      "ControllerID: _g1Res0.ControllerID",
+      "BrokersOnline: _g1Res0.BrokersOnline",
+      "TopicsCount: _g1Res0.TopicsCount",
+      "PartitionsCount: _g1Res0.PartitionsCount",
+      "KafkaVersion: _g1Res1"
+    ],
+    "mock_map": {
+      "Hydrating KafkaInfoView from gathered results {KafkaInfoReq, KafkaMetadata, string}. Target field: kafka version.": "FetchKafkaAPIVersion"
+    }
+  },
+  {
+    "id": 61,
+    "abstraction": "fetch",
+    "repo": "1Panel-dev/1Panel",
+    "source": "agent/app/service/agents_overview.go:43",
+    "url": "https://github.com/1Panel-dev/1Panel/blob/dev-v2/agent/app/service/agents_overview.go#L43",
+    "name": "OnePanelAgentOverview",
+    "src": "package service\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype AgentOverviewReq struct {\n\t// AgentID is the managed OpenClaw agent identifier.\n\tAgentID string `json:\"agent_id\"`\n\t// ContainerName is the Docker container hosting the agent runtime.\n\tContainerName string `json:\"container_name\"`\n\t// InstallPath is the filesystem root where agent state resides.\n\tInstallPath string `json:\"install_path\"`\n}\n\ntype AgentOverviewSnapshot struct {\n\tAgentID      string\n\tSkillCount   int // number of installed agent skills\n\tSessionCount int // number of persisted conversation sessions\n\tJobCount     int // number of scheduled cron jobs configured\n}\n\n// LoadSkillStats counts installed skills inside the agent container.\nfunc LoadSkillStats(ctx context.Context, container string) (int, error) {\n\treturn 0, nil\n}\n\n// LoadSessionCount counts active session files under the agent install directory.\nfunc LoadSessionCount(ctx context.Context, installDir string) (int, error) {\n\treturn 0, nil\n}\n\n// LoadJobCount counts scheduled cron jobs under the agent install directory.\nfunc LoadJobCount(ctx context.Context, installDir string) (int, error) {\n\treturn 0, nil\n}\n\nfunc LoadAgentOverview(ctx context.Context, req AgentOverviewReq) (AgentOverviewSnapshot, error) {\n\treturn decide.Fetch[AgentOverviewSnapshot](ctx, req, LoadSkillStats, LoadSessionCount, LoadJobCount)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "AgentID: req.AgentID",
+      "SkillCount: _g1Res0",
+      "SessionCount: _g1Res1",
+      "JobCount: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling LoadSkillStats to gather data. Need argument: container.": "req.ContainerName",
+      "Calling LoadSessionCount to gather data. Need argument: install dir.": "req.InstallPath",
+      "Calling LoadJobCount to gather data. Need argument: install dir.": "req.InstallPath",
+      "Hydrating AgentOverviewSnapshot from gathered results {AgentOverviewReq, int, int, int}. Target field: skill count.": "LoadSkillStats",
+      "Hydrating AgentOverviewSnapshot from gathered results {AgentOverviewReq, int, int, int}. Target field: session count.": "LoadSessionCount",
+      "Hydrating AgentOverviewSnapshot from gathered results {AgentOverviewReq, int, int, int}. Target field: job count.": "LoadJobCount"
+    }
+  },
+  {
+    "id": 62,
+    "abstraction": "fetch",
+    "repo": "labring/sealos",
+    "source": "service/account/api/credits.go:66",
+    "url": "https://github.com/labring/sealos/blob/main/service/account/api/credits.go#L66",
+    "name": "SealosAccountCreditsBundle",
+    "src": "package api\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype CreditsQuery struct {\n\t// UserUID is the Sealos user UUID.\n\tUserUID string `json:\"user_uid\"`\n\t// RegionID is the target billing region identifier.\n\tRegionID string `json:\"region_id\"`\n}\n\ntype SubscriptionInfo struct {\n\tPlanName string `json:\"plan_name\"`\n\tCredits  int64  `json:\"credits\"`\n}\n\ntype AccountBalance struct {\n\tBalance          int64 `json:\"balance\"`\n\tDeductionBalance int64 `json:\"deduction_balance\"`\n}\n\ntype CreditsInfo struct {\n\tUserUID          string\n\tPlanName         string\n\tCredits          int64\n\tBalance          int64\n\tDeductionBalance int64\n}\n\n// GetSubscription loads the active billing subscription for the user.\nfunc GetSubscription(ctx context.Context, uid string) (*SubscriptionInfo, error) {\n\treturn &SubscriptionInfo{}, nil\n}\n\n// GetAccount loads the user's current balance and deduction totals.\nfunc GetAccount(ctx context.Context, uid string) (*AccountBalance, error) {\n\treturn &AccountBalance{}, nil\n}\n\nfunc LoadCreditsInfo(ctx context.Context, q CreditsQuery) (CreditsInfo, error) {\n\treturn decide.Fetch[CreditsInfo](ctx, q, GetSubscription, GetAccount)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "if _g1Res0 == nil",
+      "if _g1Res1 == nil",
+      "UserUID: q.UserUID",
+      "PlanName: _g1Res0.PlanName",
+      "Credits: _g1Res0.Credits",
+      "Balance: _g1Res1.Balance",
+      "DeductionBalance: _g1Res1.DeductionBalance"
+    ],
+    "mock_map": {
+      "Calling GetSubscription to gather data. Need argument: uid.": "q.UserUID",
+      "Calling GetAccount to gather data. Need argument: uid.": "q.UserUID"
+    }
+  },
+  {
+    "id": 63,
+    "abstraction": "fetch",
+    "repo": "mattermost/mattermost",
+    "source": "server/channels/app/user.go:3162",
+    "url": "https://github.com/mattermost/mattermost/blob/master/server/channels/app/user.go#L3162",
+    "name": "MattermostUserThreadsSummary",
+    "src": "package app\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype UserThreadsQuery struct {\n\t// UserID is the Mattermost user identifier.\n\tUserID string `json:\"user_id\"`\n\t// TeamID is the Mattermost team scope identifier.\n\tTeamID string `json:\"team_id\"`\n}\n\ntype Thread struct {\n\tID    string `json:\"id\"`\n\tTitle string `json:\"title\"`\n}\n\ntype ThreadsSummary struct {\n\tTotal              int64    // total number of threads for the user\n\tTotalUnreadThreads int64    // total unread threads for the user\n\tTotalUnreadMentions int64   // total unread mention notifications across threads\n\tThreads            []Thread // paginated thread items for the user\n}\n\n// GetTotalThreads counts all threads in the team for the user.\nfunc GetTotalThreads(ctx context.Context, userID, teamID string) (int64, error) {\n\treturn 0, nil\n}\n\n// GetTotalUnreadThreads counts unread threads in the team for the user.\nfunc GetTotalUnreadThreads(ctx context.Context, userID, teamID string) (int64, error) {\n\treturn 0, nil\n}\n\n// GetTotalUnreadMentions counts unread thread mentions in the team for the user.\nfunc GetTotalUnreadMentions(ctx context.Context, userID, teamID string) (int64, error) {\n\treturn 0, nil\n}\n\n// GetThreadsPage loads the hydrated thread page items for the user.\nfunc GetThreadsPage(ctx context.Context, userID, teamID string) ([]Thread, error) {\n\treturn nil, nil\n}\n\nfunc LoadUserThreads(ctx context.Context, q UserThreadsQuery) (ThreadsSummary, error) {\n\treturn decide.Fetch[ThreadsSummary](ctx, q,\n\t\tGetTotalThreads,\n\t\tGetTotalUnreadThreads,\n\t\tGetTotalUnreadMentions,\n\t\tGetThreadsPage,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Total: _g1Res0",
+      "TotalUnreadThreads: _g1Res1",
+      "TotalUnreadMentions: _g1Res2",
+      "Threads: _g1Res3"
+    ],
+    "mock_map": {
+      "Hydrating ThreadsSummary from gathered results {UserThreadsQuery, int64, int64, int64, []Thread}. Target field: total.": "GetTotalThreads",
+      "Hydrating ThreadsSummary from gathered results {UserThreadsQuery, int64, int64, int64, []Thread}. Target field: total unread threads.": "GetTotalUnreadThreads",
+      "Hydrating ThreadsSummary from gathered results {UserThreadsQuery, int64, int64, int64, []Thread}. Target field: total unread mentions.": "GetTotalUnreadMentions"
+    }
+  },
+  {
+    "id": 64,
+    "abstraction": "fetch",
+    "repo": "arp242/goatcounter",
+    "source": "handlers/api.go:1107",
+    "url": "https://github.com/arp242/goatcounter/blob/main/handlers/api.go#L1107",
+    "name": "GoatCounterTotalStats",
+    "src": "package handlers\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype TotalStatsReq struct {\n\t// SiteID is the GoatCounter site identifier.\n\tSiteID int64 `json:\"site_id\"`\n\t// DateRange is the encoded time range window.\n\tDateRange string `json:\"date_range\"`\n\t// PathFilter is the optional path prefix filter.\n\tPathFilter string `json:\"path_filter\"`\n}\n\ntype HitRow struct {\n\tPath  string `json:\"path\"`\n\tCount int64  `json:\"count\"`\n}\n\ntype TotalCount struct {\n\tTotal       int64 `json:\"total\"`\n\tTotalEvents int64 `json:\"total_events\"`\n}\n\ntype TotalStatsResponse struct {\n\tTotal       int64\n\tTotalEvents int64\n\tStats       []HitRow // per-interval hit breakdown rows\n}\n\n// GetTotalCount computes aggregate pageview and event totals for the site range.\nfunc GetTotalCount(ctx context.Context, siteID int64, rng string) (TotalCount, error) {\n\treturn TotalCount{}, nil\n}\n\n// ListTotalHits fetches per-bucket hit rows for the filtered paths.\nfunc ListTotalHits(ctx context.Context, siteID int64, rng, path string) ([]HitRow, error) {\n\treturn nil, nil\n}\n\nfunc LoadTotalStats(ctx context.Context, req TotalStatsReq) (TotalStatsResponse, error) {\n\treturn decide.Fetch[TotalStatsResponse](ctx, req, GetTotalCount, ListTotalHits)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Total: _g1Res0.Total",
+      "TotalEvents: _g1Res0.TotalEvents",
+      "Stats: _g1Res1"
+    ],
+    "mock_map": {
+      "Calling GetTotalCount to gather data. Need argument: rng.": "req.DateRange",
+      "Calling ListTotalHits to gather data. Need argument: rng.": "req.DateRange",
+      "Calling ListTotalHits to gather data. Need argument: path.": "req.PathFilter"
+    }
+  },
+  {
+    "id": 65,
+    "abstraction": "fetch",
+    "repo": "gorse-io/gorse",
+    "source": "master/tasks.go:78",
+    "url": "https://github.com/gorse-io/gorse/blob/master/master/tasks.go#L78",
+    "name": "GorseDatasetLoadStats",
+    "src": "package master\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype DatasetScope struct {\n\t// DatasetName is the recommender dataset identifier.\n\tDatasetName string `json:\"dataset_name\"`\n\t// FeedbackType is the positive feedback filter key.\n\tFeedbackType string `json:\"feedback_type\"`\n}\n\ntype DatasetSummary struct {\n\tUsersCount    int64 // total registered users in the dataset\n\tItemsCount    int64 // total catalog items in the dataset\n\tFeedbackCount int64 // total implicit feedback records\n}\n\n// CountUsers returns the number of users stored in the recommender dataset.\nfunc CountUsers(ctx context.Context, dataset string) (int64, error) {\n\treturn 0, nil\n}\n\n// CountItems returns the number of items stored in the recommender dataset.\nfunc CountItems(ctx context.Context, dataset string) (int64, error) {\n\treturn 0, nil\n}\n\n// CountFeedback returns the number of feedback interactions matching the feedback type.\nfunc CountFeedback(ctx context.Context, dataset, fbType string) (int64, error) {\n\treturn 0, nil\n}\n\nfunc LoadDatasetSummary(ctx context.Context, scope DatasetScope) (DatasetSummary, error) {\n\treturn decide.Fetch[DatasetSummary](ctx, scope, CountUsers, CountItems, CountFeedback)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "UsersCount: _g1Res0",
+      "ItemsCount: _g1Res1",
+      "FeedbackCount: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling CountUsers to gather data. Need argument: dataset.": "scope.DatasetName",
+      "Calling CountItems to gather data. Need argument: dataset.": "scope.DatasetName",
+      "Calling CountFeedback to gather data. Need argument: dataset.": "scope.DatasetName",
+      "Calling CountFeedback to gather data. Need argument: fb type.": "scope.FeedbackType",
+      "Hydrating DatasetSummary from gathered results {DatasetScope, int64, int64, int64}. Target field: users count.": "CountUsers",
+      "Hydrating DatasetSummary from gathered results {DatasetScope, int64, int64, int64}. Target field: items count.": "CountItems",
+      "Hydrating DatasetSummary from gathered results {DatasetScope, int64, int64, int64}. Target field: feedback count.": "CountFeedback"
+    }
+  },
+  {
+    "id": 66,
+    "abstraction": "fetch",
+    "repo": "charmbracelet/soft-serve",
+    "source": "pkg/backend/user.go:259",
+    "url": "https://github.com/charmbracelet/soft-serve/blob/main/pkg/backend/user.go#L259",
+    "name": "SoftServeAccessTokenUser",
+    "src": "package backend\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype TokenLookup struct {\n\t// HashedToken is the SHA-256 hashed personal access token.\n\tHashedToken string `json:\"hashed_token\"`\n\t// KeyFingerprint is the optional SSH public key fingerprint.\n\tKeyFingerprint string `json:\"key_fingerprint\"`\n\t// UserID is the owning Soft Serve user ID when pre-resolved.\n\tUserID int64 `json:\"user_id\"`\n}\n\ntype AccessToken struct {\n\tID        int64  `json:\"id\"`\n\tExpiresAt string `json:\"expires_at\"`\n}\n\ntype UserRecord struct {\n\tID       int64  `json:\"id\"`\n\tUsername string `json:\"username\"`\n\tIsAdmin  bool   `json:\"is_admin\"`\n}\n\ntype TokenUserView struct {\n\tUsername   string\n\tIsAdmin    bool\n\tExpiresAt  string // access token expiration timestamp\n\tPublicKeys []string // authorized SSH public keys for the user\n}\n\n// GetAccessTokenByToken fetches the token metadata record for a hashed token.\nfunc GetAccessTokenByToken(ctx context.Context, tok string) (AccessToken, error) {\n\treturn AccessToken{}, nil\n}\n\n// FindUserByAccessToken resolves the Soft Serve user owning the access token.\nfunc FindUserByAccessToken(ctx context.Context, tok string) (UserRecord, error) {\n\treturn UserRecord{}, nil\n}\n\n// ListPublicKeysByUserID lists authorized SSH public keys registered to the user.\nfunc ListPublicKeysByUserID(ctx context.Context, userID int64) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc LoadUserByAccessToken(ctx context.Context, req TokenLookup) (TokenUserView, error) {\n\treturn decide.Fetch[TokenUserView](ctx, req,\n\t\tGetAccessTokenByToken,\n\t\tFindUserByAccessToken,\n\t\tListPublicKeysByUserID,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Username: _g1Res1.Username",
+      "IsAdmin: _g1Res1.IsAdmin",
+      "ExpiresAt: _g1Res0.ExpiresAt",
+      "PublicKeys: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetAccessTokenByToken to gather data. Need argument: tok.": "req.HashedToken",
+      "Calling FindUserByAccessToken to gather data. Need argument: tok.": "req.HashedToken",
+      "Hydrating TokenUserView from gathered results {TokenLookup, AccessToken, UserRecord, []string}. Target field: expires at.": "GetAccessTokenByToken.ExpiresAt"
+    }
+  },
+  {
+    "id": 67,
+    "abstraction": "fetch",
+    "repo": "fleetdm/fleet",
+    "source": "server/mdm/acme/internal/service/account_order.go:320",
+    "url": "https://github.com/fleetdm/fleet/blob/main/server/mdm/acme/internal/service/account_order.go#L320",
+    "name": "FleetACMECertificateChain",
+    "src": "package service\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype CertDownloadReq struct {\n\t// AccountID is the ACME account primary key.\n\tAccountID uint `json:\"account_id\"`\n\t// OrderID is the ACME certificate order primary key.\n\tOrderID uint `json:\"order_id\"`\n}\n\ntype ACMEOrder struct {\n\tID     uint   `json:\"id\"`\n\tStatus string `json:\"status\"`\n}\n\ntype CertificateBundle struct {\n\tOrderStatus string // current ACME order state\n\tLeafPEM     string // PEM-encoded issued leaf certificate\n\tRootPEM     string // PEM-encoded Apple SCEP/ACME root CA certificate\n}\n\n// GetOrderByID loads the ACME order record from the primary datastore.\nfunc GetOrderByID(ctx context.Context, accountID, orderID uint) (ACMEOrder, error) {\n\treturn ACMEOrder{}, nil\n}\n\n// GetCertificatePEMByOrderID loads the issued leaf certificate PEM for the order.\nfunc GetCertificatePEMByOrderID(ctx context.Context, accountID, orderID uint) (string, error) {\n\treturn \"\", nil\n}\n\n// GetCACertificatePEM fetches the root CA certificate PEM from the MDM provider.\nfunc GetCACertificatePEM(ctx context.Context) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadCertificateBundle(ctx context.Context, req CertDownloadReq) (CertificateBundle, error) {\n\treturn decide.Fetch[CertificateBundle](ctx, req,\n\t\tGetOrderByID,\n\t\tGetCertificatePEMByOrderID,\n\t\tGetCACertificatePEM,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "OrderStatus: _g1Res0.Status",
+      "LeafPEM: _g1Res1",
+      "RootPEM: _g1Res2"
+    ],
+    "mock_map": {
+      "Hydrating CertificateBundle from gathered results {CertDownloadReq, ACMEOrder, string, string}. Target field: order status.": "GetOrderByID.Status",
+      "Hydrating CertificateBundle from gathered results {CertDownloadReq, ACMEOrder, string, string}. Target field: leaf pem.": "GetCertificatePEMByOrderID",
+      "Hydrating CertificateBundle from gathered results {CertDownloadReq, ACMEOrder, string, string}. Target field: root pem.": "GetCACertificatePEM"
+    }
+  },
+  {
+    "id": 68,
+    "abstraction": "fetch",
+    "repo": "matrix-org/dendrite",
+    "source": "userapi/internal/user_api.go:778",
+    "url": "https://github.com/matrix-org/dendrite/blob/main/userapi/internal/user_api.go#L778",
+    "name": "DendriteKeyBackupSummary",
+    "src": "package internal\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype KeyBackupReq struct {\n\t// UserID is the Matrix user ID (e.g. @alice:example.org).\n\tUserID string `json:\"user_id\"`\n\t// Version is the requested key backup version string.\n\tVersion string `json:\"version\"`\n}\n\ntype KeyBackupMeta struct {\n\tVersion   string `json:\"version\"`\n\tAlgorithm string `json:\"algorithm\"`\n\tETag      string `json:\"etag\"`\n}\n\ntype KeyBackupView struct {\n\tVersion   string\n\tAlgorithm string\n\tETag      string\n\tKeyCount  int64 // number of backed-up room keys stored\n\tKeysJSON  string // serialized backed-up room keys payload\n}\n\n// GetKeyBackup loads metadata for the user's Matrix key backup version.\nfunc GetKeyBackup(ctx context.Context, userID, version string) (KeyBackupMeta, error) {\n\treturn KeyBackupMeta{}, nil\n}\n\n// CountBackupKeys counts stored recovery keys in the backup version.\nfunc CountBackupKeys(ctx context.Context, userID, version string) (int64, error) {\n\treturn 0, nil\n}\n\n// GetBackupKeys fetches the serialized key backup payload for the version.\nfunc GetBackupKeys(ctx context.Context, userID, version string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadKeyBackupView(ctx context.Context, req KeyBackupReq) (KeyBackupView, error) {\n\treturn decide.Fetch[KeyBackupView](ctx, req, GetKeyBackup, CountBackupKeys, GetBackupKeys)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Version: _g1Res0.Version",
+      "Algorithm: _g1Res0.Algorithm",
+      "ETag: _g1Res0.ETag",
+      "KeyCount: _g1Res1",
+      "KeysJSON: _g1Res2"
+    ],
+    "mock_map": {
+      "Hydrating KeyBackupView from gathered results {KeyBackupReq, KeyBackupMeta, int64, string}. Target field: version.": "GetKeyBackup.Version",
+      "Hydrating KeyBackupView from gathered results {KeyBackupReq, KeyBackupMeta, int64, string}. Target field: key count.": "CountBackupKeys",
+      "Hydrating KeyBackupView from gathered results {KeyBackupReq, KeyBackupMeta, int64, string}. Target field: keys json.": "GetBackupKeys"
+    }
+  },
+  {
+    "id": 69,
+    "abstraction": "fetch",
+    "repo": "project-zot/zot",
+    "source": "pkg/api/authn.go:1265",
+    "url": "https://github.com/project-zot/zot/blob/main/pkg/api/authn.go#L1265",
+    "name": "ZotGitHubAuthUserInfo",
+    "src": "package api\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype GitHubAuthReq struct {\n\t// AccessToken is the OAuth2 bearer token for the GitHub API.\n\tAccessToken string `json:\"access_token\"`\n\t// OrgFilter restricts team lookups to a specific GitHub organization.\n\tOrgFilter string `json:\"org_filter\"`\n}\n\ntype GitHubUserInfo struct {\n\tPrimaryEmail string   // user's verified primary GitHub email address\n\tTeamSlugs    []string // GitHub organization/team group names\n}\n\n// FetchPrimaryEmail retrieves the user's primary verified GitHub email address.\nfunc FetchPrimaryEmail(ctx context.Context, token string) (string, error) {\n\treturn \"\", nil\n}\n\n// ListUserTeams lists GitHub organization team slugs for authorization mapping.\nfunc ListUserTeams(ctx context.Context, token, org string) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc LoadGitHubUserInfo(ctx context.Context, req GitHubAuthReq) (GitHubUserInfo, error) {\n\treturn decide.Fetch[GitHubUserInfo](ctx, req, FetchPrimaryEmail, ListUserTeams)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "PrimaryEmail: _g1Res0",
+      "TeamSlugs: _g1Res1"
+    ],
+    "mock_map": {
+      "Calling FetchPrimaryEmail to gather data. Need argument: token.": "req.AccessToken",
+      "Calling ListUserTeams to gather data. Need argument: token.": "req.AccessToken",
+      "Calling ListUserTeams to gather data. Need argument: org.": "req.OrgFilter",
+      "Hydrating GitHubUserInfo from gathered results {GitHubAuthReq, string, []string}. Target field: primary email.": "FetchPrimaryEmail"
+    }
+  },
+  {
+    "id": 70,
+    "abstraction": "fetch",
+    "repo": "seaweedfs/seaweedfs",
+    "source": "weed/s3api/auth_credentials.go:2533",
+    "url": "https://github.com/seaweedfs/seaweedfs/blob/master/weed/s3api/auth_credentials.go#L2533",
+    "name": "SeaweedFSS3RuntimePolicies",
+    "src": "package s3api\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype PolicyLoadReq struct {\n\t// AccountName is the S3 IAM user name.\n\tAccountName string `json:\"account_name\"`\n\t// GroupName is the S3 IAM group name.\n\tGroupName string `json:\"group_name\"`\n}\n\ntype S3PolicyBundle struct {\n\tManagedPolicies     []string // cluster-wide managed IAM policy documents\n\tUserInlinePolicies  []string // inline IAM policies attached to the user\n\tGroupInlinePolicies []string // inline IAM policies attached to the group\n}\n\n// LoadManagedPolicies loads managed IAM policies configured for S3 runtime.\nfunc LoadManagedPolicies(ctx context.Context) ([]string, error) {\n\treturn nil, nil\n}\n\n// LoadUserInlinePolicies loads inline policy documents attached to the S3 user.\nfunc LoadUserInlinePolicies(ctx context.Context, account string) ([]string, error) {\n\treturn nil, nil\n}\n\n// LoadGroupInlinePolicies loads inline policy documents attached to the S3 group.\nfunc LoadGroupInlinePolicies(ctx context.Context, group string) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc HydrateRuntimePolicies(ctx context.Context, req PolicyLoadReq) (S3PolicyBundle, error) {\n\treturn decide.Fetch[S3PolicyBundle](ctx, req,\n\t\tLoadManagedPolicies,\n\t\tLoadUserInlinePolicies,\n\t\tLoadGroupInlinePolicies,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "ManagedPolicies: _g1Res0",
+      "UserInlinePolicies: _g1Res1",
+      "GroupInlinePolicies: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling LoadUserInlinePolicies to gather data. Need argument: account.": "req.AccountName",
+      "Calling LoadGroupInlinePolicies to gather data. Need argument: group.": "req.GroupName",
+      "Hydrating S3PolicyBundle from gathered results {PolicyLoadReq, []string, []string, []string}. Target field: managed policies.": "LoadManagedPolicies",
+      "Hydrating S3PolicyBundle from gathered results {PolicyLoadReq, []string, []string, []string}. Target field: user inline policies.": "LoadUserInlinePolicies",
+      "Hydrating S3PolicyBundle from gathered results {PolicyLoadReq, []string, []string, []string}. Target field: group inline policies.": "LoadGroupInlinePolicies"
+    }
+  },
+  {
+    "id": 71,
+    "abstraction": "fetch",
+    "repo": "stripe/stripe-cli",
+    "source": "pkg/login/oauth_accounts.go:106",
+    "url": "https://github.com/stripe/stripe-cli/blob/master/pkg/login/oauth_accounts.go#L106",
+    "name": "StripeCLIOAuthAccounts",
+    "src": "package login\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype AccountsSessionReq struct {\n\t// AccessBaseURL is the Stripe dashboard base URL.\n\tAccessBaseURL string `json:\"access_base_url\"`\n\t// UserAccessToken is the OAuth user access token (oak_...).\n\tUserAccessToken string `json:\"user_access_token\"`\n}\n\ntype AuthorizedAccount struct {\n\tID          string `json:\"id\"`\n\tDisplayName string `json:\"display_name\"`\n}\n\ntype ActiveContext struct {\n\tAccountID string `json:\"account_id\"`\n\tLivemode  bool   `json:\"livemode\"`\n}\n\ntype AuthorizedAccountsResult struct {\n\tAccounts        []AuthorizedAccount\n\tActiveAccountID string\n\tActiveLivemode  bool // whether the active CLI session uses live mode\n}\n\n// ListAuthorizedAccounts fetches authorized Stripe accounts from the OAuth endpoint.\nfunc ListAuthorizedAccounts(ctx context.Context, baseURL, uat string) ([]AuthorizedAccount, error) {\n\treturn nil, nil\n}\n\n// GetActiveContext loads the active account and livemode from the CLI profile config.\nfunc GetActiveContext(ctx context.Context) (*ActiveContext, error) {\n\treturn &ActiveContext{}, nil\n}\n\nfunc LoadAuthorizedAccounts(ctx context.Context, req AccountsSessionReq) (AuthorizedAccountsResult, error) {\n\treturn decide.Fetch[AuthorizedAccountsResult](ctx, req, ListAuthorizedAccounts, GetActiveContext)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "if _g1Res1 == nil",
+      "Accounts: _g1Res0",
+      "ActiveAccountID: _g1Res1.AccountID",
+      "ActiveLivemode: _g1Res1.Livemode"
+    ],
+    "mock_map": {
+      "Calling ListAuthorizedAccounts to gather data. Need argument: base url.": "req.AccessBaseURL",
+      "Calling ListAuthorizedAccounts to gather data. Need argument: uat.": "req.UserAccessToken",
+      "Hydrating AuthorizedAccountsResult from gathered results {AccountsSessionReq, []AuthorizedAccount, *ActiveContext}. Target field: active account id.": "GetActiveContext.AccountID"
+    }
+  },
+  {
+    "id": 72,
+    "abstraction": "fetch",
+    "repo": "pocket-id/pocket-id",
+    "source": "backend/internal/oidc/authorization_service.go:155",
+    "url": "https://github.com/pocket-id/pocket-id/blob/main/backend/internal/oidc/authorization_service.go#L155",
+    "name": "PocketIDOIDCAuthorizeContext",
+    "src": "package oidc\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype AuthorizeReq struct {\n\t// ClientID is the OIDC relying party client identifier.\n\tClientID string `json:\"client_id\"`\n\t// InteractionID is the active OIDC login interaction identifier.\n\tInteractionID string `json:\"interaction_id\"`\n\t// UserID is the authenticated Pocket ID user identifier.\n\tUserID string `json:\"user_id\"`\n}\n\ntype OIDCClient struct {\n\tID           string `json:\"id\"`\n\tRequiresPKCE bool   `json:\"requires_pkce\"`\n}\n\ntype AuthorizeContext struct {\n\tClient         OIDCClient\n\tUserID         string\n\tInteractionRef string // bound OIDC interaction session token\n\tGrantedScopes  []string // scopes already approved by the user\n}\n\n// GetOIDCClient fetches the registered OIDC client metadata.\nfunc GetOIDCClient(ctx context.Context, id string) (OIDCClient, error) {\n\treturn OIDCClient{}, nil\n}\n\n// GetBoundInteractionSession loads the active interaction session token.\nfunc GetBoundInteractionSession(ctx context.Context, interactionID, userID string) (string, error) {\n\treturn \"\", nil\n}\n\n// ListApprovedScopes loads previously consented OIDC scopes for the user and client.\nfunc ListApprovedScopes(ctx context.Context, userID, clientID string) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc LoadAuthorizeContext(ctx context.Context, req AuthorizeReq) (AuthorizeContext, error) {\n\treturn decide.Fetch[AuthorizeContext](ctx, req,\n\t\tGetOIDCClient,\n\t\tGetBoundInteractionSession,\n\t\tListApprovedScopes,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Client: _g1Res0",
+      "UserID: req.UserID",
+      "InteractionRef: _g1Res1",
+      "GrantedScopes: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetOIDCClient to gather data. Need argument: get oidc client id.": "req.ClientID",
+      "Hydrating AuthorizeContext from gathered results {AuthorizeReq, OIDCClient, string, []string}. Target field: interaction ref.": "GetBoundInteractionSession"
+    }
+  },
+  {
+    "id": 73,
+    "abstraction": "fetch",
+    "repo": "netbirdio/netbird",
+    "source": "management/server/user.go:559",
+    "url": "https://github.com/netbirdio/netbird/blob/main/management/server/user.go#L559",
+    "name": "NetBirdAccountUsersContext",
+    "src": "package server\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype AccountUsersReq struct {\n\t// AccountID is the NetBird tenant account identifier.\n\tAccountID string `json:\"account_id\"`\n\t// InitiatorUserID is the admin user triggering the update.\n\tInitiatorUserID string `json:\"initiator_user_id\"`\n}\n\ntype AccountSettings struct {\n\tPeerLoginExpirationEnabled bool `json:\"peer_login_expiration_enabled\"`\n\tGroupsPropagationEnabled   bool `json:\"groups_propagation_enabled\"`\n}\n\ntype Group struct {\n\tID   string `json:\"id\"`\n\tName string `json:\"name\"`\n}\n\ntype User struct {\n\tID   string `json:\"id\"`\n\tRole string `json:\"role\"`\n}\n\ntype AccountUsersContext struct {\n\tSettings      AccountSettings\n\tGroups        []Group\n\tInitiatorUser *User\n}\n\n// GetAccountSettings loads NetBird account-level settings.\nfunc GetAccountSettings(ctx context.Context, acctID string) (AccountSettings, error) {\n\treturn AccountSettings{}, nil\n}\n\n// GetAccountGroups lists all user groups belonging to the NetBird account.\nfunc GetAccountGroups(ctx context.Context, acctID string) ([]Group, error) {\n\treturn nil, nil\n}\n\n// GetUserByUserID loads the initiator user record.\nfunc GetUserByUserID(ctx context.Context, uid string) (*User, error) {\n\treturn &User{}, nil\n}\n\nfunc LoadAccountUsersContext(ctx context.Context, req AccountUsersReq) (AccountUsersContext, error) {\n\treturn decide.Fetch[AccountUsersContext](ctx, req,\n\t\tGetAccountSettings,\n\t\tGetAccountGroups,\n\t\tGetUserByUserID,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Settings: _g1Res0",
+      "Groups: _g1Res1",
+      "InitiatorUser: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetAccountSettings to gather data. Need argument: acct id.": "req.AccountID",
+      "Calling GetAccountGroups to gather data. Need argument: acct id.": "req.AccountID",
+      "Calling GetUserByUserID to gather data. Need argument: uid.": "req.InitiatorUserID"
+    }
+  },
+  {
+    "id": 74,
+    "abstraction": "fetch",
+    "repo": "kubevirt/kubevirt",
+    "source": "pkg/virt-launcher/virtwrap/cmd-server/vmstats.go:70",
+    "url": "https://github.com/kubevirt/kubevirt/blob/main/pkg/virt-launcher/virtwrap/cmd-server/vmstats.go#L70",
+    "name": "KubeVirtVMStatsBundle",
+    "src": "package cmdserver\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype VMStatsReq struct {\n\t// DomainName is the libvirt domain name for the VMI.\n\tDomainName string `json:\"domain_name\"`\n\t// SocketPath is the QEMU guest agent UNIX socket path.\n\tSocketPath string `json:\"socket_path\"`\n}\n\ntype DomainStats struct {\n\tCPUTimeNs uint64 `json:\"cpu_time_ns\"`\n\tMemoryRSS uint64 `json:\"memory_rss\"`\n}\n\ntype VMStatsResponse struct {\n\tDomainStats  DomainStats\n\tDirtyRateMB  int64  // dirty memory page rate in MB/s\n\tAgentVersion string // QEMU guest agent version reported by VM\n\tSuccess      bool\n}\n\n// GetDomainStats retrieves CPU and memory counters from the libvirt domain.\nfunc GetDomainStats(ctx context.Context, domain string) (DomainStats, error) {\n\treturn DomainStats{}, nil\n}\n\n// GetDomainDirtyRateStats measures memory dirty rate for live migration sizing.\nfunc GetDomainDirtyRateStats(ctx context.Context, domain string) (int64, error) {\n\treturn 0, nil\n}\n\n// GetGuestAgentVersion queries the QEMU guest agent version over the agent socket.\nfunc GetGuestAgentVersion(ctx context.Context, sock string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc CollectVMStats(ctx context.Context, req VMStatsReq) (VMStatsResponse, error) {\n\treturn decide.Fetch[VMStatsResponse](ctx, req,\n\t\tGetDomainStats,\n\t\tGetDomainDirtyRateStats,\n\t\tGetGuestAgentVersion,\n\t\tVMStatsResponse{Success: true},\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "DomainStats: _g1Res0",
+      "DirtyRateMB: _g1Res1",
+      "AgentVersion: _g1Res2",
+      "Success: true"
+    ],
+    "mock_map": {
+      "Calling GetDomainStats to gather data. Need argument: domain.": "req.DomainName",
+      "Calling GetDomainDirtyRateStats to gather data. Need argument: domain.": "req.DomainName",
+      "Calling GetGuestAgentVersion to gather data. Need argument: sock.": "req.SocketPath",
+      "Hydrating VMStatsResponse from gathered results {VMStatsReq, DomainStats, int64, string}. Target field: dirty rate mb.": "GetDomainDirtyRateStats",
+      "Hydrating VMStatsResponse from gathered results {VMStatsReq, DomainStats, int64, string}. Target field: agent version.": "GetGuestAgentVersion"
+    }
+  },
+  {
+    "id": 75,
+    "abstraction": "fetch",
+    "repo": "ory/hydra",
+    "source": "fosite/authorize_request_handler.go:293",
+    "url": "https://github.com/ory/hydra/blob/master/fosite/authorize_request_handler.go#L293",
+    "name": "OryHydraPARSessionContext",
+    "src": "package fosite\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype PARRequest struct {\n\t// RequestURI is the pushed authorization request URI reference.\n\tRequestURI string `json:\"request_uri\"`\n\t// ClientID is the OAuth 2.0 client identifier.\n\tClientID string `json:\"client_id\"`\n}\n\ntype PARSession struct {\n\tRedirectURI   string   `json:\"redirect_uri\"`\n\tResponseTypes []string `json:\"response_types\"`\n\tState         string   `json:\"state\"`\n}\n\ntype ClientInfo struct {\n\tID     string `json:\"id\"`\n\tPublic bool   `json:\"public\"`\n}\n\ntype PARAuthorizeView struct {\n\tClient        ClientInfo\n\tRedirectURI   string\n\tResponseTypes []string\n\tState         string\n}\n\n// GetPARSession retrieves the pushed authorization request session by request URI.\nfunc GetPARSession(ctx context.Context, uri string) (PARSession, error) {\n\treturn PARSession{}, nil\n}\n\n// GetClient loads the registered OAuth 2.0 client metadata.\nfunc GetClient(ctx context.Context, id string) (ClientInfo, error) {\n\treturn ClientInfo{}, nil\n}\n\nfunc HydratePARRequest(ctx context.Context, req PARRequest) (PARAuthorizeView, error) {\n\treturn decide.Fetch[PARAuthorizeView](ctx, req, GetPARSession, GetClient)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Client: _g1Res1",
+      "RedirectURI: _g1Res0.RedirectURI",
+      "ResponseTypes: _g1Res0.ResponseTypes",
+      "State: _g1Res0.State"
+    ],
+    "mock_map": {
+      "Calling GetPARSession to gather data. Need argument: uri.": "req.RequestURI",
+      "Calling GetClient to gather data. Need argument: get client id.": "req.ClientID"
+    }
+  },
+  {
+    "id": 76,
+    "abstraction": "fetch",
+    "repo": "ory/kratos",
+    "source": "selfservice/strategy/webauthn/login.go:251",
+    "url": "https://github.com/ory/kratos/blob/master/selfservice/strategy/webauthn/login.go#L251",
+    "name": "OryKratosWebAuthnLoginContext",
+    "src": "package webauthn\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype WebAuthnAuthReq struct {\n\t// IdentityID is the Kratos identity UUID.\n\tIdentityID string `json:\"identity_id\"`\n\t// FlowID is the active self-service login flow UUID.\n\tFlowID string `json:\"flow_id\"`\n}\n\ntype Identity struct {\n\tID     string `json:\"id\"`\n\tSchema string `json:\"schema\"`\n}\n\ntype WebAuthnLoginBundle struct {\n\tIdentity    *Identity\n\tCredConfig  string // serialized WebAuthn credential public key configuration\n\tRPID        string // relying party ID configured for WebAuthn\n}\n\n// GetIdentityConfidential loads the Kratos identity including credential metadata.\nfunc GetIdentityConfidential(ctx context.Context, id string) (*Identity, error) {\n\treturn &Identity{}, nil\n}\n\n// GetWebAuthnCredentialConfig loads the encoded WebAuthn credential JSON for the identity.\nfunc GetWebAuthnCredentialConfig(ctx context.Context, id string) (string, error) {\n\treturn \"\", nil\n}\n\n// GetWebAuthnRPID resolves the configured WebAuthn relying party identifier for the flow.\nfunc GetWebAuthnRPID(ctx context.Context, flow string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadWebAuthnContext(ctx context.Context, req WebAuthnAuthReq) (WebAuthnLoginBundle, error) {\n\treturn decide.Fetch[WebAuthnLoginBundle](ctx, req,\n\t\tGetIdentityConfidential,\n\t\tGetWebAuthnCredentialConfig,\n\t\tGetWebAuthnRPID,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Identity: _g1Res0",
+      "CredConfig: _g1Res1",
+      "RPID: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetIdentityConfidential to gather data. Need argument: get identity confidential id.": "req.IdentityID",
+      "Calling GetWebAuthnCredentialConfig to gather data. Need argument: get web authn credential config id.": "req.IdentityID",
+      "Calling GetWebAuthnRPID to gather data. Need argument: flow.": "req.FlowID",
+      "Hydrating WebAuthnLoginBundle from gathered results {WebAuthnAuthReq, *Identity, string, string}. Target field: cred config.": "GetWebAuthnCredentialConfig",
+      "Hydrating WebAuthnLoginBundle from gathered results {WebAuthnAuthReq, *Identity, string, string}. Target field: rpid.": "GetWebAuthnRPID"
+    }
+  },
+  {
+    "id": 77,
+    "abstraction": "fetch",
+    "repo": "zitadel/zitadel",
+    "source": "internal/api/grpc/auth/user.go:164",
+    "url": "https://github.com/zitadel/zitadel/blob/main/internal/api/grpc/auth/user.go#L164",
+    "name": "ZitadelUserProjectOrgs",
+    "src": "package auth\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ProjectOrgsReq struct {\n\t// UserID is the authenticated ZITADEL user ID.\n\tUserID string `json:\"user_id\"`\n\t// ProjectID is the requested application project ID.\n\tProjectID string `json:\"project_id\"`\n}\n\ntype OrgSummary struct {\n\tID   string `json:\"id\"`\n\tName string `json:\"name\"`\n}\n\ntype ProjectOrgsView struct {\n\tGrantedOrgIDs     []string     // organization IDs granted on the project\n\tOrganizations     []OrgSummary // hydrated organization summaries\n\tInstanceProjectID string       // root IAM instance project ID\n}\n\n// ListUserGrantOrgIDs returns resource-owner organization IDs for user project grants.\nfunc ListUserGrantOrgIDs(ctx context.Context, userID, projectID string) ([]string, error) {\n\treturn nil, nil\n}\n\n// ListUserOrganizations loads organization summaries accessible to the user.\nfunc ListUserOrganizations(ctx context.Context, userID string) ([]OrgSummary, error) {\n\treturn nil, nil\n}\n\n// GetInstanceProjectID resolves the root ZITADEL instance project identifier.\nfunc GetInstanceProjectID(ctx context.Context) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadMyProjectOrgs(ctx context.Context, req ProjectOrgsReq) (ProjectOrgsView, error) {\n\treturn decide.Fetch[ProjectOrgsView](ctx, req,\n\t\tListUserGrantOrgIDs,\n\t\tListUserOrganizations,\n\t\tGetInstanceProjectID,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "GrantedOrgIDs: _g1Res0",
+      "Organizations: _g1Res1",
+      "InstanceProjectID: _g1Res2"
+    ],
+    "mock_map": {
+      "Hydrating ProjectOrgsView from gathered results {ProjectOrgsReq, []string, []OrgSummary, string}. Target field: instance project id.": "GetInstanceProjectID"
+    }
+  },
+  {
+    "id": 78,
+    "abstraction": "fetch",
+    "repo": "smallstep/certificates",
+    "source": "authority/tls.go:575",
+    "url": "https://github.com/smallstep/certificates/blob/master/authority/tls.go#L575",
+    "name": "SmallstepCertRevokeContext",
+    "src": "package authority\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype RevokeQuery struct {\n\t// Serial is the X.509 certificate serial number.\n\tSerial string `json:\"serial\"`\n\t// TokenID is the JTI of the one-time revocation token.\n\tTokenID string `json:\"token_id\"`\n}\n\ntype CertificateRecord struct {\n\tSerial    string `json:\"serial\"`\n\tNotAfter  string `json:\"not_after\"`\n\tProvisionerID string `json:\"provisioner_id\"`\n}\n\ntype RevocationContext struct {\n\tCert         *CertificateRecord\n\tIsRevoked    bool   // whether the serial number is already revoked in DB\n\tProvisioner  string // provisioner name that issued the certificate\n}\n\n// GetCertificate loads the stored certificate record by serial number.\nfunc GetCertificate(ctx context.Context, serial string) (*CertificateRecord, error) {\n\treturn &CertificateRecord{}, nil\n}\n\n// IsCertificateRevoked checks whether the serial number already exists in the CRL table.\nfunc IsCertificateRevoked(ctx context.Context, serial string) (bool, error) {\n\treturn false, nil\n}\n\n// LoadProvisionerName resolves the provisioner name associated with the token or cert.\nfunc LoadProvisionerName(ctx context.Context, serial string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadRevocationContext(ctx context.Context, q RevokeQuery) (RevocationContext, error) {\n\treturn decide.Fetch[RevocationContext](ctx, q,\n\t\tGetCertificate,\n\t\tIsCertificateRevoked,\n\t\tLoadProvisionerName,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Cert: _g1Res0",
+      "IsRevoked: _g1Res1",
+      "Provisioner: _g1Res2"
+    ],
+    "mock_map": {
+      "Hydrating RevocationContext from gathered results {RevokeQuery, *CertificateRecord, bool, string}. Target field: provisioner.": "LoadProvisionerName"
+    }
+  },
+  {
+    "id": 79,
+    "abstraction": "fetch",
+    "repo": "vmware-tanzu/velero",
+    "source": "pkg/controller/restore_controller.go:592",
+    "url": "https://github.com/vmware-tanzu/velero/blob/main/pkg/controller/restore_controller.go#L592",
+    "name": "VeleroValidatedRestoreContext",
+    "src": "package controller\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype RestoreLookup struct {\n\t// BackupName is the Velero Backup object name.\n\tBackupName string `json:\"backup_name\"`\n\t// StorageLocation is the BackupStorageLocation name.\n\tStorageLocation string `json:\"storage_location\"`\n}\n\ntype VolumeSnapshot struct {\n\tSnapshotID string `json:\"snapshot_id\"`\n\tVolumeID   string `json:\"volume_id\"`\n}\n\ntype RestoreInputs struct {\n\tVolumeInfos   []string         // backup volume metadata JSON entries\n\tSnapshots     []VolumeSnapshot // native cloud volume snapshots in backup\n\tAsyncOpsCount int              // number of pending async item operations\n}\n\n// GetBackupVolumeInfos loads backup volume metadata entries from the backup store.\nfunc GetBackupVolumeInfos(ctx context.Context, backup, location string) ([]string, error) {\n\treturn nil, nil\n}\n\n// GetBackupVolumeSnapshots loads native volume snapshots recorded for the backup.\nfunc GetBackupVolumeSnapshots(ctx context.Context, backup, location string) ([]VolumeSnapshot, error) {\n\treturn nil, nil\n}\n\n// CountBackupItemOperations counts asynchronous backup item operations.\nfunc CountBackupItemOperations(ctx context.Context, backup string) (int, error) {\n\treturn 0, nil\n}\n\nfunc LoadRestoreInputs(ctx context.Context, req RestoreLookup) (RestoreInputs, error) {\n\treturn decide.Fetch[RestoreInputs](ctx, req,\n\t\tGetBackupVolumeInfos,\n\t\tGetBackupVolumeSnapshots,\n\t\tCountBackupItemOperations,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "VolumeInfos: _g1Res0",
+      "Snapshots: _g1Res1",
+      "AsyncOpsCount: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetBackupVolumeInfos to gather data. Need argument: backup.": "req.BackupName",
+      "Calling GetBackupVolumeInfos to gather data. Need argument: location.": "req.StorageLocation",
+      "Calling GetBackupVolumeSnapshots to gather data. Need argument: backup.": "req.BackupName",
+      "Calling GetBackupVolumeSnapshots to gather data. Need argument: location.": "req.StorageLocation",
+      "Calling CountBackupItemOperations to gather data. Need argument: backup.": "req.BackupName"
+    }
+  },
+  {
+    "id": 80,
+    "abstraction": "fetch",
+    "repo": "aquasecurity/trivy",
+    "source": "pkg/k8s/commands/cluster.go:20",
+    "url": "https://github.com/aquasecurity/trivy/blob/main/pkg/k8s/commands/cluster.go#L20",
+    "name": "TrivyK8sClusterScanBundle",
+    "src": "package commands\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ClusterScanReq struct {\n\t// KubeContext is the active kubeconfig context name.\n\tKubeContext string `json:\"kube_context\"`\n\t// Namespace restricts scanning to a specific Kubernetes namespace.\n\tNamespace string `json:\"namespace\"`\n}\n\ntype ClusterArtifact struct {\n\tKind string `json:\"kind\"`\n\tName string `json:\"name\"`\n}\n\ntype ClusterScanSummary struct {\n\tClusterName string            // active Kubernetes cluster context name\n\tArtifacts   []ClusterArtifact // discovered workload and RBAC artifacts\n\tNodeReports []string          // node-collector compliance JSON reports\n}\n\n// GetCurrentContext resolves the active Kubernetes cluster context name.\nfunc GetCurrentContext(ctx context.Context, kubeCtx string) (string, error) {\n\treturn \"\", nil\n}\n\n// ListArtifacts collects Kubernetes workload and resource artifacts for scanning.\nfunc ListArtifacts(ctx context.Context, kubeCtx, ns string) ([]ClusterArtifact, error) {\n\treturn nil, nil\n}\n\n// ListNodeReports collects node-level host configuration reports from cluster nodes.\nfunc ListNodeReports(ctx context.Context, kubeCtx string) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc LoadClusterScan(ctx context.Context, req ClusterScanReq) (ClusterScanSummary, error) {\n\treturn decide.Fetch[ClusterScanSummary](ctx, req, GetCurrentContext, ListArtifacts, ListNodeReports)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "ClusterName: _g1Res0",
+      "Artifacts: _g1Res1",
+      "NodeReports: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetCurrentContext to gather data. Need argument: kube ctx.": "req.KubeContext",
+      "Calling ListArtifacts to gather data. Need argument: kube ctx.": "req.KubeContext",
+      "Calling ListArtifacts to gather data. Need argument: list artifacts ns.": "req.Namespace",
+      "Calling ListNodeReports to gather data. Need argument: kube ctx.": "req.KubeContext",
+      "Hydrating ClusterScanSummary from gathered results {ClusterScanReq, string, []ClusterArtifact, []string}. Target field: cluster name.": "GetCurrentContext"
+    }
+  },
+  {
+    "id": 81,
+    "abstraction": "fetch",
+    "repo": "alist-org/alist",
+    "source": "server/s3/backend.go:163",
+    "url": "https://github.com/alist-org/alist/blob/main/server/s3/backend.go#L163",
+    "name": "AlistS3ObjectMetadata",
+    "src": "package s3\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype S3ObjectReq struct {\n\t// BucketName is the logical S3 bucket identifier.\n\tBucketName string `json:\"bucket_name\"`\n\t// ObjectName is the object key path relative to the bucket root.\n\tObjectName string `json:\"object_name\"`\n}\n\ntype ObjectNode struct {\n\tSize  int64 `json:\"size\"`\n\tIsDir bool  `json:\"is_dir\"`\n}\n\ntype S3ObjectBundle struct {\n\tNode        ObjectNode\n\tDownloadURL string // direct storage download URL for the object\n\tMimeType    string // detected MIME content type for HTTP headers\n}\n\n// GetObjectNode fetches virtual filesystem metadata for the bucket object path.\nfunc GetObjectNode(ctx context.Context, bucket, key string) (ObjectNode, error) {\n\treturn ObjectNode{}, nil\n}\n\n// GetObjectLink resolves the presigned or direct download URL for the object.\nfunc GetObjectLink(ctx context.Context, bucket, key string) (string, error) {\n\treturn \"\", nil\n}\n\n// GetMimeType determines the MIME content type from the object filename.\nfunc GetMimeType(ctx context.Context, key string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadS3Object(ctx context.Context, req S3ObjectReq) (S3ObjectBundle, error) {\n\treturn decide.Fetch[S3ObjectBundle](ctx, req, GetObjectNode, GetObjectLink, GetMimeType)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Node: _g1Res0",
+      "DownloadURL: _g1Res1",
+      "MimeType: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetObjectNode to gather data. Need argument: bucket.": "req.BucketName",
+      "Calling GetObjectNode to gather data. Need argument: key.": "req.ObjectName",
+      "Calling GetObjectLink to gather data. Need argument: bucket.": "req.BucketName",
+      "Calling GetObjectLink to gather data. Need argument: key.": "req.ObjectName",
+      "Calling GetMimeType to gather data. Need argument: key.": "req.ObjectName",
+      "Hydrating S3ObjectBundle from gathered results {S3ObjectReq, ObjectNode, string, string}. Target field: download url.": "GetObjectLink",
+      "Hydrating S3ObjectBundle from gathered results {S3ObjectReq, ObjectNode, string, string}. Target field: mime type.": "GetMimeType"
+    }
+  },
+  {
+    "id": 82,
+    "abstraction": "fetch",
+    "repo": "crowdsecurity/crowdsec",
+    "source": "pkg/apiserver/apic.go:282",
+    "url": "https://github.com/crowdsecurity/crowdsec/blob/master/pkg/apiserver/apic.go#L282",
+    "name": "CrowdSecAPICAuthContext",
+    "src": "package apiserver\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype APICAuthReq struct {\n\t// MachineID is the CrowdSec watcher machine identifier.\n\tMachineID string `json:\"machine_id\"`\n\t// HubIndexKey is the configured hub scenario index identifier.\n\tHubIndexKey string `json:\"hub_index_key\"`\n}\n\ntype APICToken struct {\n\tRaw       string `json:\"raw\"`\n\tExpiresAt string `json:\"expires_at\"`\n}\n\ntype APICAuthBundle struct {\n\tToken     APICToken\n\tScenarios []string // installed CrowdSec hub scenario names\n\tEnrolled  bool     // whether the watcher is enrolled in CrowdSec Console\n}\n\n// LoadAPICToken loads the persisted Central API JWT token from the local DB.\nfunc LoadAPICToken(ctx context.Context, machine string) (APICToken, error) {\n\treturn APICToken{}, nil\n}\n\n// FetchScenariosListFromDB fetches the enabled CrowdSec scenarios from the local DB.\nfunc FetchScenariosListFromDB(ctx context.Context, hubKey string) ([]string, error) {\n\treturn nil, nil\n}\n\n// CheckConsoleEnrollment checks whether the watcher machine is enrolled in the console.\nfunc CheckConsoleEnrollment(ctx context.Context, machine string) (bool, error) {\n\treturn false, nil\n}\n\nfunc LoadAPICAuth(ctx context.Context, req APICAuthReq) (APICAuthBundle, error) {\n\treturn decide.Fetch[APICAuthBundle](ctx, req,\n\t\tLoadAPICToken,\n\t\tFetchScenariosListFromDB,\n\t\tCheckConsoleEnrollment,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Token: _g1Res0",
+      "Scenarios: _g1Res1",
+      "Enrolled: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling LoadAPICToken to gather data. Need argument: machine.": "req.MachineID",
+      "Calling FetchScenariosListFromDB to gather data. Need argument: hub key.": "req.HubIndexKey",
+      "Calling CheckConsoleEnrollment to gather data. Need argument: machine.": "req.MachineID"
+    }
+  },
+  {
+    "id": 83,
+    "abstraction": "fetch",
+    "repo": "gravitational/teleport",
+    "source": "lib/auth/users/usersv1/service.go:416",
+    "url": "https://github.com/gravitational/teleport/blob/master/lib/auth/users/usersv1/service.go#L416",
+    "name": "TeleportUpsertUserContext",
+    "src": "package usersv1\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype UpsertUserLookup struct {\n\t// Username is the Teleport user account name being upserted.\n\tUsername string `json:\"username\"`\n\t// ActorName is the authenticated admin performing the upsert.\n\tActorName string `json:\"actor_name\"`\n}\n\ntype UserRecord struct {\n\tName  string   `json:\"name\"`\n\tRoles []string `json:\"roles\"`\n}\n\ntype UserUpsertContext struct {\n\tPrevUser     *UserRecord\n\tAllowedRoles []string // valid Teleport role names in the cluster\n\tCanAdmin     bool     // whether the actor has admin RBAC privileges\n}\n\n// GetUser loads the existing Teleport user record from backend cache.\nfunc GetUser(ctx context.Context, name string) (*UserRecord, error) {\n\treturn &UserRecord{}, nil\n}\n\n// ListClusterRoles loads all defined Teleport role names in the cluster.\nfunc ListClusterRoles(ctx context.Context) ([]string, error) {\n\treturn nil, nil\n}\n\n// CheckActorAdminAccess verifies whether the actor has admin access for user upserts.\nfunc CheckActorAdminAccess(ctx context.Context, actor string) (bool, error) {\n\treturn false, nil\n}\n\nfunc LoadUserUpsertContext(ctx context.Context, req UpsertUserLookup) (UserUpsertContext, error) {\n\treturn decide.Fetch[UserUpsertContext](ctx, req, GetUser, ListClusterRoles, CheckActorAdminAccess)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "PrevUser: _g1Res0",
+      "AllowedRoles: _g1Res1",
+      "CanAdmin: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetUser to gather data. Need argument: name.": "req.Username",
+      "Calling CheckActorAdminAccess to gather data. Need argument: actor.": "req.ActorName",
+      "Hydrating UserUpsertContext from gathered results {UpsertUserLookup, *UserRecord, []string, bool}. Target field: allowed roles.": "ListClusterRoles"
+    }
+  },
+  {
+    "id": 84,
+    "abstraction": "fetch",
+    "repo": "sigstore/rekor",
+    "source": "pkg/api/entries.go:777",
+    "url": "https://github.com/sigstore/rekor/blob/main/pkg/api/entries.go#L777",
+    "name": "RekorTreeUUIDLookup",
+    "src": "package api\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype EntryUUIDReq struct {\n\t// EntryUUID is the hex-encoded Merkle leaf hash in Rekor.\n\tEntryUUID string `json:\"entry_uuid\"`\n\t// TreeID is the Trillian log tree shard identifier.\n\tTreeID int64 `json:\"tree_id\"`\n}\n\ntype LogRangeInfo struct {\n\tTreeID     int64  `json:\"tree_id\"`\n\tTreeLength int64  `json:\"tree_length\"`\n\tOrigin     string `json:\"origin\"`\n}\n\ntype InclusionProof struct {\n\tLogIndex int64    `json:\"log_index\"`\n\tRootHash string   `json:\"root_hash\"`\n\tHashes   []string `json:\"hashes\"`\n}\n\ntype LogEntryBundle struct {\n\tEntryUUID string\n\tLogRange  LogRangeInfo\n\tProof     InclusionProof\n\tRawBody   string // base64-encoded transparency log entry body\n}\n\n// GetLogRangeByTreeID resolves the configured Rekor shard range for the tree ID.\nfunc GetLogRangeByTreeID(ctx context.Context, treeID int64) (LogRangeInfo, error) {\n\treturn LogRangeInfo{}, nil\n}\n\n// GetInclusionProofByHash fetches the Trillian Merkle inclusion proof for the entry UUID.\nfunc GetInclusionProofByHash(ctx context.Context, treeID int64, leafHash string) (InclusionProof, error) {\n\treturn InclusionProof{}, nil\n}\n\n// GetEntryBodyByHash fetches the stored Rekor entry payload by leaf hash.\nfunc GetEntryBodyByHash(ctx context.Context, treeID int64, leafHash string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc RetrieveEntryBundle(ctx context.Context, req EntryUUIDReq) (LogEntryBundle, error) {\n\treturn decide.Fetch[LogEntryBundle](ctx, req,\n\t\tGetLogRangeByTreeID,\n\t\tGetInclusionProofByHash,\n\t\tGetEntryBodyByHash,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "EntryUUID: req.EntryUUID",
+      "LogRange: _g1Res0",
+      "Proof: _g1Res1",
+      "RawBody: _g1Res2"
+    ],
+    "mock_map": {
+      "Hydrating LogEntryBundle from gathered results {EntryUUIDReq, LogRangeInfo, InclusionProof, string}. Target field: raw body.": "GetEntryBodyByHash"
+    }
+  },
+  {
+    "id": 85,
+    "abstraction": "fetch",
+    "repo": "sigstore/cosign",
+    "source": "pkg/cosign/fetch.go:94",
+    "url": "https://github.com/sigstore/cosign/blob/main/pkg/cosign/fetch.go#L94",
+    "name": "CosignSignedEntityBundle",
+    "src": "package cosign\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype SignatureQuery struct {\n\t// ImageRef is the OCI image reference string.\n\tImageRef string `json:\"image_ref\"`\n\t// Digest is the SHA-256 manifest digest of the signed artifact.\n\tDigest string `json:\"digest\"`\n}\n\ntype SignedPayloadBundle struct {\n\tPayload         string // raw OCI signature payload JSON\n\tBase64Signature string // base64-encoded cryptographic signature\n\tCertPEM         string // PEM-encoded Fulcio leaf signing certificate\n\tTimestamp       string // RFC3161 signed timestamp bundle\n}\n\n// FetchPayload retrieves the OCI signature payload JSON for the artifact digest.\nfunc FetchPayload(ctx context.Context, ref, digest string) (string, error) {\n\treturn \"\", nil\n}\n\n// FetchBase64Signature retrieves the base64 signature string for the artifact digest.\nfunc FetchBase64Signature(ctx context.Context, ref, digest string) (string, error) {\n\treturn \"\", nil\n}\n\n// FetchSigningCert retrieves the Fulcio X.509 signing certificate PEM.\nfunc FetchSigningCert(ctx context.Context, ref, digest string) (string, error) {\n\treturn \"\", nil\n}\n\n// FetchRFC3161Timestamp retrieves the RFC3161 timestamp token for the signature.\nfunc FetchRFC3161Timestamp(ctx context.Context, ref, digest string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadSignedPayload(ctx context.Context, q SignatureQuery) (SignedPayloadBundle, error) {\n\treturn decide.Fetch[SignedPayloadBundle](ctx, q,\n\t\tFetchPayload,\n\t\tFetchBase64Signature,\n\t\tFetchSigningCert,\n\t\tFetchRFC3161Timestamp,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Payload: _g1Res0",
+      "Base64Signature: _g1Res1",
+      "CertPEM: _g1Res2",
+      "Timestamp: _g1Res3"
+    ],
+    "mock_map": {
+      "Calling FetchPayload to gather data. Need argument: ref.": "q.ImageRef",
+      "Calling FetchBase64Signature to gather data. Need argument: ref.": "q.ImageRef",
+      "Calling FetchSigningCert to gather data. Need argument: ref.": "q.ImageRef",
+      "Calling FetchRFC3161Timestamp to gather data. Need argument: ref.": "q.ImageRef",
+      "Hydrating SignedPayloadBundle from gathered results {SignatureQuery, string, string, string, string}. Target field: payload.": "FetchPayload",
+      "Hydrating SignedPayloadBundle from gathered results {SignatureQuery, string, string, string, string}. Target field: base64signature.": "FetchBase64Signature",
+      "Hydrating SignedPayloadBundle from gathered results {SignatureQuery, string, string, string, string}. Target field: cert pem.": "FetchSigningCert",
+      "Hydrating SignedPayloadBundle from gathered results {SignatureQuery, string, string, string, string}. Target field: timestamp.": "FetchRFC3161Timestamp"
+    }
+  },
+  {
+    "id": 86,
+    "abstraction": "fetch",
+    "repo": "minio/minio",
+    "source": "cmd/bucket-handlers.go:174",
+    "url": "https://github.com/minio/minio/blob/master/cmd/bucket-handlers.go#L174",
+    "name": "MinioBucketDNSFederation",
+    "src": "package cmd\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype BucketSyncReq struct {\n\t// BucketName is the MinIO S3 bucket name.\n\tBucketName string `json:\"bucket_name\"`\n\t// DomainName is the federated DNS domain suffix.\n\tDomainName string `json:\"domain_name\"`\n}\n\ntype BucketMeta struct {\n\tName      string `json:\"name\"`\n\tCreatedAt string `json:\"created_at\"`\n}\n\ntype BucketFederationView struct {\n\tMeta       BucketMeta\n\tDNSRecords []string // DNS A/AAAA records registered for the bucket\n\tVersioning bool     // whether S3 bucket versioning is enabled\n}\n\n// GetBucketMetadata loads local bucket creation metadata from MinIO xl.meta.\nfunc GetBucketMetadata(ctx context.Context, bucket string) (BucketMeta, error) {\n\treturn BucketMeta{}, nil\n}\n\n// ListBucketDNSRecords fetches federated DNS host records for the bucket domain.\nfunc ListBucketDNSRecords(ctx context.Context, bucket, domain string) ([]string, error) {\n\treturn nil, nil\n}\n\n// IsBucketVersioningEnabled checks whether bucket versioning is active.\nfunc IsBucketVersioningEnabled(ctx context.Context, bucket string) (bool, error) {\n\treturn false, nil\n}\n\nfunc LoadBucketFederation(ctx context.Context, req BucketSyncReq) (BucketFederationView, error) {\n\treturn decide.Fetch[BucketFederationView](ctx, req,\n\t\tGetBucketMetadata,\n\t\tListBucketDNSRecords,\n\t\tIsBucketVersioningEnabled,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Meta: _g1Res0",
+      "DNSRecords: _g1Res1",
+      "Versioning: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetBucketMetadata to gather data. Need argument: bucket.": "req.BucketName",
+      "Calling ListBucketDNSRecords to gather data. Need argument: bucket.": "req.BucketName",
+      "Calling ListBucketDNSRecords to gather data. Need argument: domain.": "req.DomainName",
+      "Calling IsBucketVersioningEnabled to gather data. Need argument: bucket.": "req.BucketName"
+    }
+  },
+  {
+    "id": 87,
+    "abstraction": "fetch",
+    "repo": "binwiederhier/ntfy",
+    "source": "server/server.go:1875",
+    "url": "https://github.com/binwiederhier/ntfy/blob/main/server/server.go#L1875",
+    "name": "NtfyTopicSubscriptionContext",
+    "src": "package server\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype SubscribeReq struct {\n\t// Topic is the ntfy pubsub topic name.\n\tTopic string `json:\"topic\"`\n\t// Username is the authenticated subscriber username.\n\tUsername string `json:\"username\"`\n\t// SinceID is the message cursor ID for replay.\n\tSinceID string `json:\"since_id\"`\n}\n\ntype Message struct {\n\tID      string `json:\"id\"`\n\tMessage string `json:\"message\"`\n}\n\ntype TopicSubscribeView struct {\n\tAuthorized      bool      // whether the user has read permission on the topic\n\tCachedMessages  []Message // missed messages replayed from cache since cursor\n\tSubscriberCount int       // active WebSocket subscribers on the topic\n}\n\n// AuthorizeTopicRead checks ACL read permission for the user on the ntfy topic.\nfunc AuthorizeTopicRead(ctx context.Context, user, topic string) (bool, error) {\n\treturn false, nil\n}\n\n// FetchCachedMessages retrieves cached messages published after the since cursor.\nfunc FetchCachedMessages(ctx context.Context, topic, since string) ([]Message, error) {\n\treturn nil, nil\n}\n\n// CountTopicSubscribers counts currently connected subscribers on the topic.\nfunc CountTopicSubscribers(ctx context.Context, topic string) (int, error) {\n\treturn 0, nil\n}\n\nfunc LoadSubscriptionContext(ctx context.Context, req SubscribeReq) (TopicSubscribeView, error) {\n\treturn decide.Fetch[TopicSubscribeView](ctx, req,\n\t\tAuthorizeTopicRead,\n\t\tFetchCachedMessages,\n\t\tCountTopicSubscribers,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Authorized: _g1Res0",
+      "CachedMessages: _g1Res1",
+      "SubscriberCount: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling AuthorizeTopicRead to gather data. Need argument: user.": "req.Username",
+      "Calling FetchCachedMessages to gather data. Need argument: since.": "req.SinceID"
+    }
+  },
+  {
+    "id": 88,
+    "abstraction": "fetch",
+    "repo": "rudderlabs/rudder-server",
+    "source": "services/rsources/handler.go:348",
+    "url": "https://github.com/rudderlabs/rudder-server/blob/master/services/rsources/handler.go#L348",
+    "name": "RudderSourcesJobStatus",
+    "src": "package rsources\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype JobStatusReq struct {\n\t// JobRunID is the RudderStack rsources job run identifier.\n\tJobRunID string `json:\"job_run_id\"`\n\t// SourceID is the event source identifier.\n\tSourceID string `json:\"source_id\"`\n}\n\ntype TargetStatus struct {\n\tTargetID  string `json:\"target_id\"`\n\tCompleted bool   `json:\"completed\"`\n}\n\ntype JobStatusSummary struct {\n\tJobRunID     string\n\tTargets      []TargetStatus\n\tFailedKeys   int64 // count of failed event keys recorded in rsources_failed_keys_v2\n\tTotalStats   int64 // total processed records recorded in rsources_stats\n}\n\n// ListTargetStatuses fetches per-destination completion statuses for the job run.\nfunc ListTargetStatuses(ctx context.Context, jobRunID, sourceID string) ([]TargetStatus, error) {\n\treturn nil, nil\n}\n\n// CountFailedKeys counts failed key rows for the job run and source.\nfunc CountFailedKeys(ctx context.Context, jobRunID, sourceID string) (int64, error) {\n\treturn 0, nil\n}\n\n// CountProcessedStats sums processed record statistics for the job run and source.\nfunc CountProcessedStats(ctx context.Context, jobRunID, sourceID string) (int64, error) {\n\treturn 0, nil\n}\n\nfunc LoadJobStatus(ctx context.Context, req JobStatusReq) (JobStatusSummary, error) {\n\treturn decide.Fetch[JobStatusSummary](ctx, req,\n\t\tListTargetStatuses,\n\t\tCountFailedKeys,\n\t\tCountProcessedStats,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "JobRunID: req.JobRunID",
+      "Targets: _g1Res0",
+      "FailedKeys: _g1Res1",
+      "TotalStats: _g1Res2"
+    ],
+    "mock_map": {
+      "Hydrating JobStatusSummary from gathered results {JobStatusReq, []TargetStatus, int64, int64}. Target field: failed keys.": "CountFailedKeys",
+      "Hydrating JobStatusSummary from gathered results {JobStatusReq, []TargetStatus, int64, int64}. Target field: total stats.": "CountProcessedStats"
+    }
+  },
+  {
+    "id": 89,
+    "abstraction": "fetch",
+    "repo": "kopia/kopia",
+    "source": "internal/server/server.go:697",
+    "url": "https://github.com/kopia/kopia/blob/master/internal/server/server.go#L697",
+    "name": "KopiaSnapshotSourcesSync",
+    "src": "package server\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype SourceSyncReq struct {\n\t// Username is the local OS username owning the Kopia client.\n\tUsername string `json:\"username\"`\n\t// Hostname is the client machine hostname.\n\tHostname string `json:\"hostname\"`\n}\n\ntype SourceInfo struct {\n\tUserName string `json:\"user_name\"`\n\tHost     string `json:\"host\"`\n\tPath     string `json:\"path\"`\n}\n\ntype EffectivePolicy struct {\n\tMaxParallelSnapshots int `json:\"max_parallel_snapshots\"`\n\tRetentionKeepLatest  int `json:\"retention_keep_latest\"`\n}\n\ntype SnapshotSyncView struct {\n\tSources          []SourceInfo\n\tPolicyPaths      []string // filesystem paths covered by explicit Kopia policies\n\tUserHostPolicy   EffectivePolicy\n}\n\n// ListSnapshotSources lists all snapshot sources stored in the Kopia repository.\nfunc ListSnapshotSources(ctx context.Context) ([]SourceInfo, error) {\n\treturn nil, nil\n}\n\n// ListPolicyTargets lists target directory paths configured in Kopia policies.\nfunc ListPolicyTargets(ctx context.Context) ([]string, error) {\n\treturn nil, nil\n}\n\n// GetEffectivePolicy computes the effective upload policy for user@host.\nfunc GetEffectivePolicy(ctx context.Context, user, host string) (EffectivePolicy, error) {\n\treturn EffectivePolicy{}, nil\n}\n\nfunc LoadSnapshotSync(ctx context.Context, req SourceSyncReq) (SnapshotSyncView, error) {\n\treturn decide.Fetch[SnapshotSyncView](ctx, req,\n\t\tListSnapshotSources,\n\t\tListPolicyTargets,\n\t\tGetEffectivePolicy,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Sources: _g1Res0",
+      "PolicyPaths: _g1Res1",
+      "UserHostPolicy: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetEffectivePolicy to gather data. Need argument: user.": "req.Username",
+      "Calling GetEffectivePolicy to gather data. Need argument: host.": "req.Hostname"
+    }
+  },
+  {
+    "id": 90,
+    "abstraction": "fetch",
+    "repo": "AleksK1NG/Go-Clean-Architecture-REST-API",
+    "source": "internal/auth/repository/pg_repository.go:142",
+    "url": "https://github.com/AleksK1NG/Go-Clean-Architecture-REST-API/blob/master/internal/auth/repository/pg_repository.go#L142",
+    "name": "GoCleanArchAuthUsersPage",
+    "src": "package repository\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype PaginationQuery struct {\n\t// OrderBy is the SQL column sort expression.\n\tOrderBy string `json:\"order_by\"`\n\t// Page is the 1-based page number.\n\tPage int `json:\"page\"`\n\t// Size is the maximum items per page.\n\tSize int `json:\"size\"`\n\t// Offset is the SQL row offset derived from page and size.\n\tOffset int `json:\"offset\"`\n}\n\ntype User struct {\n\tUserID string `json:\"user_id\"`\n\tEmail  string `json:\"email\"`\n\tRole   string `json:\"role\"`\n}\n\ntype UsersListView struct {\n\tTotalCount int     // total matching user rows in PostgreSQL\n\tPage       int\n\tSize       int\n\tUsers      []*User // paginated user records\n}\n\n// CountAuthUsers counts total user rows in the PostgreSQL users table.\nfunc CountAuthUsers(ctx context.Context) (int, error) {\n\treturn 0, nil\n}\n\n// SelectAuthUsers selects a paginated slice of user records ordered by column.\nfunc SelectAuthUsers(ctx context.Context, orderBy string, limit, offset int) ([]*User, error) {\n\treturn nil, nil\n}\n\nfunc LoadUsersPage(ctx context.Context, pq PaginationQuery) (UsersListView, error) {\n\treturn decide.Fetch[UsersListView](ctx, pq, CountAuthUsers, SelectAuthUsers)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "TotalCount: _g1Res0",
+      "Page: pq.Page",
+      "Size: pq.Size",
+      "Users: _g1Res1"
+    ],
+    "mock_map": {
+      "Calling SelectAuthUsers to gather data. Need argument: limit.": "pq.Size",
+      "Hydrating UsersListView from gathered results {PaginationQuery, int, []*User}. Target field: total count.": "CountAuthUsers"
+    }
+  },
+  {
+    "id": 91,
+    "abstraction": "fetch",
+    "repo": "evrone/go-clean-template",
+    "source": "internal/controller/grpc/v1/task.go:58",
+    "url": "https://github.com/evrone/go-clean-template/blob/master/internal/controller/grpc/v1/task.go#L58",
+    "name": "EvroneCleanTemplateTaskPage",
+    "src": "package v1\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ListTasksReq struct {\n\t// UserID is the authenticated user UUID from gRPC metadata.\n\tUserID string `json:\"user_id\"`\n\t// StatusFilter filters tasks by lifecycle state.\n\tStatusFilter string `json:\"status_filter\"`\n\t// Limit is the maximum page size.\n\tLimit int `json:\"limit\"`\n\t// Offset is the row offset for pagination.\n\tOffset int `json:\"offset\"`\n}\n\ntype TaskEntity struct {\n\tID     string `json:\"id\"`\n\tTitle  string `json:\"title\"`\n\tStatus string `json:\"status\"`\n}\n\ntype ListTasksResponse struct {\n\tTasks      []TaskEntity\n\tTotalCount int // total tasks matching the user and status filter\n}\n\n// FetchUserTasks loads a paginated slice of tasks for the user and status filter.\nfunc FetchUserTasks(ctx context.Context, userID, status string, limit, offset int) ([]TaskEntity, error) {\n\treturn nil, nil\n}\n\n// CountUserTasks counts total tasks matching the user and status filter.\nfunc CountUserTasks(ctx context.Context, userID, status string) (int, error) {\n\treturn 0, nil\n}\n\nfunc LoadTaskList(ctx context.Context, req ListTasksReq) (ListTasksResponse, error) {\n\treturn decide.Fetch[ListTasksResponse](ctx, req, FetchUserTasks, CountUserTasks)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Tasks: _g1Res0",
+      "TotalCount: _g1Res1"
+    ],
+    "mock_map": {
+      "Calling FetchUserTasks to gather data. Need argument: status.": "req.StatusFilter",
+      "Calling CountUserTasks to gather data. Need argument: status.": "req.StatusFilter",
+      "Hydrating ListTasksResponse from gathered results {ListTasksReq, []TaskEntity, int}. Target field: total count.": "CountUserTasks"
+    }
+  },
+  {
+    "id": 92,
+    "abstraction": "fetch",
+    "repo": "argoproj/argo-rollouts",
+    "source": "server/server.go:413",
+    "url": "https://github.com/argoproj/argo-rollouts/blob/master/server/server.go#L413",
+    "name": "ArgoRolloutsImageStatus",
+    "src": "package server\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype RolloutQuery struct {\n\t// Namespace is the Kubernetes namespace of the Rollout.\n\tNamespace string `json:\"namespace\"`\n\t// RolloutName is the Argo Rollout resource name.\n\tRolloutName string `json:\"rollout_name\"`\n\t// Container is the target container name inside the pod template.\n\tContainer string `json:\"container\"`\n}\n\ntype RolloutMeta struct {\n\tName     string `json:\"name\"`\n\tPhase    string `json:\"phase\"`\n\tReplicas int32  `json:\"replicas\"`\n}\n\ntype RolloutImageView struct {\n\tMeta         RolloutMeta\n\tCurrentImage string // active container image tag on the Rollout\n\tHealthyPods  int32  // number of ready pods in the stable ReplicaSet\n}\n\n// GetRolloutMeta fetches the Argo Rollout phase and desired replica count.\nfunc GetRolloutMeta(ctx context.Context, ns, name string) (RolloutMeta, error) {\n\treturn RolloutMeta{}, nil\n}\n\n// GetContainerImage resolves the active image string for the named container.\nfunc GetContainerImage(ctx context.Context, ns, rollout, container string) (string, error) {\n\treturn \"\", nil\n}\n\n// CountHealthyPods counts ready pods backing the Rollout's stable ReplicaSet.\nfunc CountHealthyPods(ctx context.Context, ns, rollout string) (int32, error) {\n\treturn 0, nil\n}\n\nfunc LoadRolloutImageView(ctx context.Context, q RolloutQuery) (RolloutImageView, error) {\n\treturn decide.Fetch[RolloutImageView](ctx, q,\n\t\tGetRolloutMeta,\n\t\tGetContainerImage,\n\t\tCountHealthyPods,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Meta: _g1Res0",
+      "CurrentImage: _g1Res1",
+      "HealthyPods: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetRolloutMeta to gather data. Need argument: get rollout meta ns.": "q.Namespace",
+      "Calling GetRolloutMeta to gather data. Need argument: name.": "q.RolloutName",
+      "Calling GetContainerImage to gather data. Need argument: get container image ns.": "q.Namespace",
+      "Calling GetContainerImage to gather data. Need argument: rollout.": "q.RolloutName",
+      "Calling CountHealthyPods to gather data. Need argument: count healthy pods ns.": "q.Namespace",
+      "Calling CountHealthyPods to gather data. Need argument: rollout.": "q.RolloutName",
+      "Hydrating RolloutImageView from gathered results {RolloutQuery, RolloutMeta, string, int32}. Target field: current image.": "GetContainerImage",
+      "Hydrating RolloutImageView from gathered results {RolloutQuery, RolloutMeta, string, int32}. Target field: healthy pods.": "CountHealthyPods"
+    }
+  },
+  {
+    "id": 93,
+    "abstraction": "fetch",
+    "repo": "argoproj/argo-workflows",
+    "source": "workflow/controller/hook_handler.go:67",
+    "url": "https://github.com/argoproj/argo-workflows/blob/main/workflow/controller/hook_handler.go#L67",
+    "name": "ArgoWorkflowsExitHookContext",
+    "src": "package controller\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ExitHookReq struct {\n\t// Namespace is the workflow Kubernetes namespace.\n\tNamespace string `json:\"namespace\"`\n\t// WorkflowName is the executing Workflow object name.\n\tWorkflowName string `json:\"workflow_name\"`\n\t// NodeName is the DAG task node name triggering the exit hook.\n\tNodeName string `json:\"node_name\"`\n}\n\ntype NodeStatus struct {\n\tID      string `json:\"id\"`\n\tPhase   string `json:\"phase\"`\n\tMessage string `json:\"message\"`\n}\n\ntype ExitHookContext struct {\n\tOnExitNode       *NodeStatus\n\tShutdownStrategy string // workflow shutdown strategy (Terminate or Stop)\n\tTemplateName     string // resolved exit lifecycle hook template name\n}\n\n// GetExitNodeStatus fetches the existing on-exit workflow node status if created.\nfunc GetExitNodeStatus(ctx context.Context, ns, wf, node string) (*NodeStatus, error) {\n\treturn &NodeStatus{}, nil\n}\n\n// GetShutdownStrategy resolves the active workflow shutdown strategy.\nfunc GetShutdownStrategy(ctx context.Context, ns, wf string) (string, error) {\n\treturn \"\", nil\n}\n\n// GetExitHookTemplate resolves the template name configured for the task exit hook.\nfunc GetExitHookTemplate(ctx context.Context, ns, wf, node string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadExitHookContext(ctx context.Context, req ExitHookReq) (ExitHookContext, error) {\n\treturn decide.Fetch[ExitHookContext](ctx, req,\n\t\tGetExitNodeStatus,\n\t\tGetShutdownStrategy,\n\t\tGetExitHookTemplate,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "OnExitNode: _g1Res0",
+      "ShutdownStrategy: _g1Res1",
+      "TemplateName: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetExitNodeStatus to gather data. Need argument: get exit node status ns.": "req.Namespace",
+      "Calling GetExitNodeStatus to gather data. Need argument: get exit node status wf.": "req.WorkflowName",
+      "Calling GetExitNodeStatus to gather data. Need argument: node.": "req.NodeName",
+      "Calling GetShutdownStrategy to gather data. Need argument: get shutdown strategy ns.": "req.Namespace",
+      "Calling GetShutdownStrategy to gather data. Need argument: get shutdown strategy wf.": "req.WorkflowName",
+      "Calling GetExitHookTemplate to gather data. Need argument: get exit hook template ns.": "req.Namespace",
+      "Calling GetExitHookTemplate to gather data. Need argument: get exit hook template wf.": "req.WorkflowName",
+      "Calling GetExitHookTemplate to gather data. Need argument: node.": "req.NodeName",
+      "Hydrating ExitHookContext from gathered results {ExitHookReq, *NodeStatus, string, string}. Target field: shutdown strategy.": "GetShutdownStrategy",
+      "Hydrating ExitHookContext from gathered results {ExitHookReq, *NodeStatus, string, string}. Target field: template name.": "GetExitHookTemplate"
+    }
+  },
+  {
+    "id": 94,
+    "abstraction": "fetch",
+    "repo": "stashapp/stash",
+    "source": "internal/dlna/service.go:40",
+    "url": "https://github.com/stashapp/stash/blob/develop/internal/dlna/service.go#L40",
+    "name": "StashDLNAServerStatus",
+    "src": "package dlna\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype DLNAStatusReq struct {\n\t// ServerName is the advertised DLNA media server name.\n\tServerName string `json:\"server_name\"`\n\t// InterfaceName is the network interface binding for UPnP.\n\tInterfaceName string `json:\"interface_name\"`\n}\n\ntype DLNAIP struct {\n\tIPAddress string `json:\"ip_address\"`\n\tUntil     string `json:\"until\"`\n}\n\ntype DLNAStatusView struct {\n\tRunning            bool     // whether the DLNA media server is currently running\n\tRecentIPAddresses  []string // recent client IP addresses seen by DLNA\n\tAllowedIPAddresses []DLNAIP // configured allowed client IP whitelist entries\n}\n\n// IsDLNARunning reports whether the DLNA media server listener is active.\nfunc IsDLNARunning(ctx context.Context, iface string) (bool, error) {\n\treturn false, nil\n}\n\n// ListRecentClientIPs returns recently seen client IP addresses from DLNA requests.\nfunc ListRecentClientIPs(ctx context.Context, server string) ([]string, error) {\n\treturn nil, nil\n}\n\n// ListAllowedIPs returns configured allowed DLNA client IP whitelist rules.\nfunc ListAllowedIPs(ctx context.Context) ([]DLNAIP, error) {\n\treturn nil, nil\n}\n\nfunc LoadDLNAStatus(ctx context.Context, req DLNAStatusReq) (DLNAStatusView, error) {\n\treturn decide.Fetch[DLNAStatusView](ctx, req,\n\t\tIsDLNARunning,\n\t\tListRecentClientIPs,\n\t\tListAllowedIPs,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Running: _g1Res0",
+      "RecentIPAddresses: _g1Res1",
+      "AllowedIPAddresses: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling IsDLNARunning to gather data. Need argument: iface.": "req.InterfaceName",
+      "Calling ListRecentClientIPs to gather data. Need argument: server.": "req.ServerName"
+    }
+  },
+  {
+    "id": 95,
+    "abstraction": "fetch",
+    "repo": "pingcap/tidb",
+    "source": "pkg/infoschema/cluster.go:175",
+    "url": "https://github.com/pingcap/tidb/blob/master/pkg/infoschema/cluster.go#L175",
+    "name": "TiDBClusterInstanceInfo",
+    "src": "package infoschema\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype InstanceQuery struct {\n\t// ServerID is the TiDB node instance UUID.\n\tServerID string `json:\"server_id\"`\n\t// ActiveRoles is the comma-separated active SQL roles in the session.\n\tActiveRoles string `json:\"active_roles\"`\n}\n\ntype ServerInfo struct {\n\tID         string `json:\"id\"`\n\tIP         string `json:\"ip\"`\n\tStatusPort uint64 `json:\"status_port\"`\n}\n\ntype ClusterInstanceView struct {\n\tServer        ServerInfo\n\tSEMRestricted bool // whether Security Enhanced Mode restricts table visibility\n\tHasAdminPriv  bool // whether session holds RESTRICTED_TABLES_ADMIN dynamic privilege\n}\n\n// GetServerInfo fetches the TiDB node metadata registered in etcd infosync.\nfunc GetServerInfo(ctx context.Context, serverID string) (ServerInfo, error) {\n\treturn ServerInfo{}, nil\n}\n\n// IsSEMEnabled reports whether Security Enhanced Mode is enabled on the cluster.\nfunc IsSEMEnabled(ctx context.Context) (bool, error) {\n\treturn false, nil\n}\n\n// HasRestrictedTablesAdmin checks the dynamic privilege for the active session roles.\nfunc HasRestrictedTablesAdmin(ctx context.Context, roles string) (bool, error) {\n\treturn false, nil\n}\n\nfunc LoadClusterInstance(ctx context.Context, q InstanceQuery) (ClusterInstanceView, error) {\n\treturn decide.Fetch[ClusterInstanceView](ctx, q,\n\t\tGetServerInfo,\n\t\tIsSEMEnabled,\n\t\tHasRestrictedTablesAdmin,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Server: _g1Res0",
+      "SEMRestricted: _g1Res1",
+      "HasAdminPriv: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling HasRestrictedTablesAdmin to gather data. Need argument: roles.": "q.ActiveRoles",
+      "Hydrating ClusterInstanceView from gathered results {InstanceQuery, ServerInfo, bool, bool}. Target field: sem restricted.": "IsSEMEnabled",
+      "Hydrating ClusterInstanceView from gathered results {InstanceQuery, ServerInfo, bool, bool}. Target field: has admin priv.": "HasRestrictedTablesAdmin"
+    }
+  },
+  {
+    "id": 96,
+    "abstraction": "fetch",
+    "repo": "cerbos/cerbos",
+    "source": "internal/server/common.go:37",
+    "url": "https://github.com/cerbos/cerbos/blob/main/internal/server/common.go#L37",
+    "name": "CerbosCorePolicyComponents",
+    "src": "package server\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype CoreInitConfig struct {\n\t// StorageDriver is the configured policy storage backend (disk, sqlite3, blob).\n\tStorageDriver string `json:\"storage_driver\"`\n\t// AuditKind is the configured audit log backend (local, file, hub).\n\tAuditKind string `json:\"audit_kind\"`\n}\n\ntype StoreHealth struct {\n\tDriver      string `json:\"driver\"`\n\tPolicyCount int    `json:\"policy_count\"`\n}\n\ntype CoreComponentsView struct {\n\tStore          StoreHealth\n\tAuditEnabled   bool // whether decision and access audit logging is active\n\tOverlayActive  bool // whether an overlay policy store wraps the binary store\n}\n\n// ProbePolicyStore connects to the configured policy storage backend and counts policies.\nfunc ProbePolicyStore(ctx context.Context, driver string) (StoreHealth, error) {\n\treturn StoreHealth{}, nil\n}\n\n// CheckAuditLogActive verifies whether the configured audit log backend is initialized.\nfunc CheckAuditLogActive(ctx context.Context, audit string) (bool, error) {\n\treturn false, nil\n}\n\n// CheckOverlayStore reports whether the storage backend uses an overlay policy loader.\nfunc CheckOverlayStore(ctx context.Context, driver string) (bool, error) {\n\treturn false, nil\n}\n\nfunc LoadCoreComponents(ctx context.Context, cfg CoreInitConfig) (CoreComponentsView, error) {\n\treturn decide.Fetch[CoreComponentsView](ctx, cfg,\n\t\tProbePolicyStore,\n\t\tCheckAuditLogActive,\n\t\tCheckOverlayStore,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Store: _g1Res0",
+      "AuditEnabled: _g1Res1",
+      "OverlayActive: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling ProbePolicyStore to gather data. Need argument: driver.": "cfg.StorageDriver",
+      "Calling CheckAuditLogActive to gather data. Need argument: audit.": "cfg.AuditKind",
+      "Calling CheckOverlayStore to gather data. Need argument: driver.": "cfg.StorageDriver",
+      "Hydrating CoreComponentsView from gathered results {CoreInitConfig, StoreHealth, bool, bool}. Target field: audit enabled.": "CheckAuditLogActive",
+      "Hydrating CoreComponentsView from gathered results {CoreInitConfig, StoreHealth, bool, bool}. Target field: overlay active.": "CheckOverlayStore"
+    }
+  },
+  {
+    "id": 97,
+    "abstraction": "fetch",
+    "repo": "dapr/dapr",
+    "source": "pkg/scheduler/server/internal/authz/authz.go:84",
+    "url": "https://github.com/dapr/dapr/blob/master/pkg/scheduler/server/internal/authz/authz.go#L84",
+    "name": "DaprSchedulerJobAuthz",
+    "src": "package authz\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype JobAuthzReq struct {\n\t// Namespace is the Kubernetes namespace of the scheduled job.\n\tNamespace string `json:\"namespace\"`\n\t// AppID is the Dapr application identifier owning the job.\n\tAppID string `json:\"app_id\"`\n\t// ActorType is the optional Dapr virtual actor type targeted by the job.\n\tActorType string `json:\"actor_type\"`\n}\n\ntype JobAuthzContext struct {\n\tNamespaceAllowed bool // whether SPIFFE identity authorizes the namespace and app ID\n\tActorOwned       bool // whether the actor type belongs to the requesting app ID\n\tJobCount         int  // active scheduled jobs registered for the app ID\n}\n\n// CheckAppAuthz validates SPIFFE authorization for the namespace and app ID.\nfunc CheckAppAuthz(ctx context.Context, ns, app string) (bool, error) {\n\treturn false, nil\n}\n\n// CheckActorOwnership reports whether the actor type is owned by the requesting app.\nfunc CheckActorOwnership(ctx context.Context, ns, app, actor string) (bool, error) {\n\treturn false, nil\n}\n\n// CountScheduledJobs counts active scheduler jobs registered for the namespace and app.\nfunc CountScheduledJobs(ctx context.Context, ns, app string) (int, error) {\n\treturn 0, nil\n}\n\nfunc EvaluateJobAuthz(ctx context.Context, req JobAuthzReq) (JobAuthzContext, error) {\n\treturn decide.Fetch[JobAuthzContext](ctx, req,\n\t\tCheckAppAuthz,\n\t\tCheckActorOwnership,\n\t\tCountScheduledJobs,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "NamespaceAllowed: _g1Res0",
+      "ActorOwned: _g1Res1",
+      "JobCount: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling CheckAppAuthz to gather data. Need argument: check app authz ns.": "req.Namespace",
+      "Calling CheckAppAuthz to gather data. Need argument: app.": "req.AppID",
+      "Calling CheckActorOwnership to gather data. Need argument: check actor ownership ns.": "req.Namespace",
+      "Calling CheckActorOwnership to gather data. Need argument: app.": "req.AppID",
+      "Calling CheckActorOwnership to gather data. Need argument: actor.": "req.ActorType",
+      "Calling CountScheduledJobs to gather data. Need argument: count scheduled jobs ns.": "req.Namespace",
+      "Calling CountScheduledJobs to gather data. Need argument: app.": "req.AppID",
+      "Hydrating JobAuthzContext from gathered results {JobAuthzReq, bool, bool, int}. Target field: namespace allowed.": "CheckAppAuthz",
+      "Hydrating JobAuthzContext from gathered results {JobAuthzReq, bool, bool, int}. Target field: actor owned.": "CheckActorOwnership"
+    }
+  },
+  {
+    "id": 98,
+    "abstraction": "fetch",
+    "repo": "keptn/lifecycle-toolkit",
+    "source": "lifecycle-operator/controllers/common/task/handler.go:45",
+    "url": "https://github.com/keptn/lifecycle-toolkit/blob/main/lifecycle-operator/controllers/common/task/handler.go#L45",
+    "name": "KeptnReconcileTaskSummary",
+    "src": "package task\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype TaskReconcileReq struct {\n\t// Namespace is the Kubernetes namespace of the KeptnTask.\n\tNamespace string `json:\"namespace\"`\n\t// TaskName is the KeptnTaskDefinition resource name.\n\tTaskName string `json:\"task_name\"`\n\t// WorkloadVersion is the enclosing KeptnWorkloadInstance version.\n\tWorkloadVersion string `json:\"workload_version\"`\n}\n\ntype TaskStatus struct {\n\tStatus  string `json:\"status\"`\n\tMessage string `json:\"message\"`\n}\n\ntype TaskReconcileSummary struct {\n\tCurrentStatus   TaskStatus\n\tPrevState       string // previous reconciliation phase status string\n\tWorkloadVersion string\n}\n\n// GetTaskStatus loads the current KeptnTask Kubernetes status subresource.\nfunc GetTaskStatus(ctx context.Context, ns, task string) (TaskStatus, error) {\n\treturn TaskStatus{}, nil\n}\n\n// GetPreviousTaskState retrieves the prior recorded phase state for change detection.\nfunc GetPreviousTaskState(ctx context.Context, ns, task string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadTaskSummary(ctx context.Context, req TaskReconcileReq) (*TaskReconcileSummary, error) {\n\tsum, err := decide.Fetch[TaskReconcileSummary](ctx, req, GetTaskStatus, GetPreviousTaskState)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\treturn &sum, nil\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "CurrentStatus: _g1Res0",
+      "PrevState: _g1Res1",
+      "WorkloadVersion: req.WorkloadVersion",
+      "sum, err := _g1Out, _g1Err"
+    ],
+    "mock_map": {
+      "Calling GetTaskStatus to gather data. Need argument: get task status ns.": "req.Namespace",
+      "Calling GetTaskStatus to gather data. Need argument: task.": "req.TaskName",
+      "Calling GetPreviousTaskState to gather data. Need argument: get previous task state ns.": "req.Namespace",
+      "Calling GetPreviousTaskState to gather data. Need argument: task.": "req.TaskName",
+      "Hydrating TaskReconcileSummary from gathered results {TaskReconcileReq, TaskStatus, string}. Target field: prev state.": "GetPreviousTaskState"
+    }
+  },
+  {
+    "id": 99,
+    "abstraction": "fetch",
+    "repo": "juanfont/headscale",
+    "source": "hscontrol/db/node.go:371",
+    "url": "https://github.com/juanfont/headscale/blob/main/hscontrol/db/node.go#L371",
+    "name": "HeadscaleNodeDetailView",
+    "src": "package db\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype NodeQuery struct {\n\t// NodeID is the Headscale Tailnet node primary key.\n\tNodeID uint64 `json:\"node_id\"`\n\t// UserID is the owning Tailnet user primary key.\n\tUserID uint64 `json:\"user_id\"`\n}\n\ntype NodeRecord struct {\n\tID       uint64 `json:\"id\"`\n\tHostname string `json:\"hostname\"`\n\tIPv4     string `json:\"ipv4\"`\n}\n\ntype Route struct {\n\tID     uint64 `json:\"id\"`\n\tPrefix string `json:\"prefix\"`\n}\n\ntype NodeDetailBundle struct {\n\tNode   *NodeRecord\n\tRoutes []Route // subnet routes advertised and enabled by the node\n\tOwner  string  // Tailnet username owning the node\n}\n\n// GetNodeByID loads the Tailnet node record from SQLite/Postgres.\nfunc GetNodeByID(ctx context.Context, id uint64) (*NodeRecord, error) {\n\treturn &NodeRecord{}, nil\n}\n\n// ListNodeRoutes lists subnet routes advertised by the Tailnet node.\nfunc ListNodeRoutes(ctx context.Context, id uint64) ([]Route, error) {\n\treturn nil, nil\n}\n\n// GetUserNameByID resolves the Tailnet username for the owning user ID.\nfunc GetUserNameByID(ctx context.Context, id uint64) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadNodeDetail(ctx context.Context, q NodeQuery) (NodeDetailBundle, error) {\n\treturn decide.Fetch[NodeDetailBundle](ctx, q, GetNodeByID, ListNodeRoutes, GetUserNameByID)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Node: _g1Res0",
+      "Routes: _g1Res1",
+      "Owner: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetNodeByID to gather data. Need argument: get node by id id.": "q.NodeID",
+      "Calling ListNodeRoutes to gather data. Need argument: list node routes id.": "q.NodeID",
+      "Calling GetUserNameByID to gather data. Need argument: get user name by id id.": "q.UserID",
+      "Hydrating NodeDetailBundle from gathered results {NodeQuery, *NodeRecord, []Route, string}. Target field: owner.": "GetUserNameByID"
+    }
+  },
+  {
+    "id": 100,
+    "abstraction": "fetch",
+    "repo": "cilium/cilium",
+    "source": "api/v1/health/server/server.go:249",
+    "url": "https://github.com/cilium/cilium/blob/main/api/v1/health/server/server.go#L249",
+    "name": "CiliumHealthEndpointStatus",
+    "src": "package server\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype HealthQuery struct {\n\t// NodeName is the Kubernetes node running cilium-health.\n\tNodeName string `json:\"node_name\"`\n\t// ClusterName is the Cilium ClusterMesh cluster name.\n\tClusterName string `json:\"cluster_name\"`\n}\n\ntype ListenerStatus struct {\n\tSocketPath string `json:\"socket_path\"`\n\tHTTPPort   int    `json:\"http_port\"`\n}\n\ntype HealthStatusBundle struct {\n\tListeners   ListenerStatus\n\tPeerNodes   []string // remote Cilium cluster nodes probed for connectivity\n\tMeshHealthy bool     // whether all ClusterMesh health probes succeeded\n}\n\n// GetHealthListeners returns active unix socket and HTTP listener bindings.\nfunc GetHealthListeners(ctx context.Context, node string) (ListenerStatus, error) {\n\treturn ListenerStatus{}, nil\n}\n\n// ListPeerNodes lists remote Cilium nodes monitored by the health daemon.\nfunc ListPeerNodes(ctx context.Context, cluster string) ([]string, error) {\n\treturn nil, nil\n}\n\n// CheckMeshConnectivity reports whether all Cilium health probes are passing.\nfunc CheckMeshConnectivity(ctx context.Context, node, cluster string) (bool, error) {\n\treturn false, nil\n}\n\nfunc LoadHealthStatus(ctx context.Context, q HealthQuery) (HealthStatusBundle, error) {\n\treturn decide.Fetch[HealthStatusBundle](ctx, q,\n\t\tGetHealthListeners,\n\t\tListPeerNodes,\n\t\tCheckMeshConnectivity,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Listeners: _g1Res0",
+      "PeerNodes: _g1Res1",
+      "MeshHealthy: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetHealthListeners to gather data. Need argument: node.": "q.NodeName",
+      "Calling ListPeerNodes to gather data. Need argument: cluster.": "q.ClusterName",
+      "Calling CheckMeshConnectivity to gather data. Need argument: node.": "q.NodeName",
+      "Calling CheckMeshConnectivity to gather data. Need argument: cluster.": "q.ClusterName"
+    }
+  },
+  {
+    "id": 101,
+    "abstraction": "fetch",
+    "repo": "grafana/mimir",
+    "source": "pkg/storegateway/bucket.go:315",
+    "url": "https://github.com/grafana/mimir/blob/main/pkg/storegateway/bucket.go#L315",
+    "name": "MimirStoreGatewayBucketStats",
+    "src": "package storegateway\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype BucketStatsReq struct {\n\t// TenantID is the Mimir tenant identifier.\n\tTenantID string `json:\"tenant_id\"`\n\t// BucketName is the object storage bucket hosting TSDB blocks.\n\tBucketName string `json:\"bucket_name\"`\n}\n\ntype BucketStoreStats struct {\n\tBlocksLoadedTotal     uint64 // number of TSDB blocks currently loaded\n\tBlocksLoadedSizeBytes uint64 // total bytes across loaded TSDB index headers\n\tOutdatedBlocks        []string // block ULIDs marked for local eviction\n}\n\n// CountLoadedBlocks counts TSDB blocks loaded in the store-gateway blockSet.\nfunc CountLoadedBlocks(ctx context.Context, tenant string) (uint64, error) {\n\treturn 0, nil\n}\n\n// SumLoadedBlockBytes sums the disk size in bytes of loaded TSDB blocks.\nfunc SumLoadedBlockBytes(ctx context.Context, tenant string) (uint64, error) {\n\treturn 0, nil\n}\n\n// ListOutdatedBlocks lists block ULIDs no longer present in the object bucket.\nfunc ListOutdatedBlocks(ctx context.Context, tenant, bucket string) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc LoadBucketStats(ctx context.Context, req BucketStatsReq) (BucketStoreStats, error) {\n\treturn decide.Fetch[BucketStoreStats](ctx, req,\n\t\tCountLoadedBlocks,\n\t\tSumLoadedBlockBytes,\n\t\tListOutdatedBlocks,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "BlocksLoadedTotal: _g1Res0",
+      "BlocksLoadedSizeBytes: _g1Res1",
+      "OutdatedBlocks: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling CountLoadedBlocks to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling SumLoadedBlockBytes to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling ListOutdatedBlocks to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling ListOutdatedBlocks to gather data. Need argument: bucket.": "req.BucketName",
+      "Hydrating BucketStoreStats from gathered results {BucketStatsReq, uint64, uint64, []string}. Target field: blocks loaded total.": "CountLoadedBlocks",
+      "Hydrating BucketStoreStats from gathered results {BucketStatsReq, uint64, uint64, []string}. Target field: blocks loaded size bytes.": "SumLoadedBlockBytes"
+    }
+  },
+  {
+    "id": 102,
+    "abstraction": "fetch",
+    "repo": "grafana/loki",
+    "source": "pkg/storage/async_store.go:79",
+    "url": "https://github.com/grafana/loki/blob/main/pkg/storage/async_store.go#L79",
+    "name": "LokiAsyncStoreQueryChunks",
+    "src": "package storage\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype AsyncQueryReq struct {\n\t// TenantID is the Loki tenant org ID.\n\tTenantID string `json:\"tenant_id\"`\n\t// QueryExpr is the LogQL matcher expression.\n\tQueryExpr string `json:\"query_expr\"`\n}\n\ntype ChunkRef struct {\n\tChunkID string `json:\"chunk_id\"`\n\tStream  string `json:\"stream\"`\n}\n\ntype AsyncQueryBundle struct {\n\tStoreChunks    []ChunkRef // historical chunks fetched from object store\n\tIngesterChunks []ChunkRef // recent chunks fetched from Loki ingesters\n\tTenantID       string\n}\n\n// FetchStoreChunks queries historical log chunks from the TSDB/object store.\nfunc FetchStoreChunks(ctx context.Context, tenant, expr string) ([]ChunkRef, error) {\n\treturn nil, nil\n}\n\n// FetchIngesterChunks queries recent tail chunks directly from Loki ingesters.\nfunc FetchIngesterChunks(ctx context.Context, tenant, expr string) ([]ChunkRef, error) {\n\treturn nil, nil\n}\n\nfunc LoadAsyncChunks(ctx context.Context, req AsyncQueryReq) (AsyncQueryBundle, error) {\n\treturn decide.Fetch[AsyncQueryBundle](ctx, req, FetchStoreChunks, FetchIngesterChunks)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "StoreChunks: _g1Res0",
+      "IngesterChunks: _g1Res1",
+      "TenantID: req.TenantID"
+    ],
+    "mock_map": {
+      "Calling FetchStoreChunks to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling FetchStoreChunks to gather data. Need argument: expr.": "req.QueryExpr",
+      "Calling FetchIngesterChunks to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling FetchIngesterChunks to gather data. Need argument: expr.": "req.QueryExpr",
+      "Hydrating AsyncQueryBundle from gathered results {AsyncQueryReq, []ChunkRef, []ChunkRef}. Target field: store chunks.": "FetchStoreChunks",
+      "Hydrating AsyncQueryBundle from gathered results {AsyncQueryReq, []ChunkRef, []ChunkRef}. Target field: ingester chunks.": "FetchIngesterChunks"
+    }
+  },
+  {
+    "id": 103,
+    "abstraction": "fetch",
+    "repo": "thanos-io/thanos",
+    "source": "pkg/receive/handler.go:1079",
+    "url": "https://github.com/thanos-io/thanos/blob/main/pkg/receive/handler.go#L1079",
+    "name": "ThanosReceiveForwardStats",
+    "src": "package receive\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ForwardReq struct {\n\t// TenantID is the Thanos receiver tenant identifier.\n\tTenantID string `json:\"tenant_id\"`\n\t// RequestID is the HTTP write request trace ID.\n\tRequestID string `json:\"request_id\"`\n}\n\ntype ReceiveForwardSummary struct {\n\tSuccessCount int    // number of replicas that acknowledged the write\n\tFailureCount int    // number of replicas that failed or timed out\n\tTenantID     string\n\tMode         string\n}\n\n// CountSuccessfulReplicas counts Thanos receiver replicas that acknowledged the series batch.\nfunc CountSuccessfulReplicas(ctx context.Context, tenant, reqID string) (int, error) {\n\treturn 0, nil\n}\n\n// CountFailedReplicas counts Thanos receiver replicas that failed during fan-out write.\nfunc CountFailedReplicas(ctx context.Context, tenant, reqID string) (int, error) {\n\treturn 0, nil\n}\n\nfunc CollectForwardStats(ctx context.Context, req ForwardReq) (ReceiveForwardSummary, error) {\n\treturn decide.Fetch[ReceiveForwardSummary](ctx, req,\n\t\tCountSuccessfulReplicas,\n\t\tCountFailedReplicas,\n\t\tReceiveForwardSummary{Mode: \"quorum\"},\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "SuccessCount: _g1Res0",
+      "FailureCount: _g1Res1",
+      "TenantID: req.TenantID",
+      "Mode: \"quorum\""
+    ],
+    "mock_map": {
+      "Calling CountSuccessfulReplicas to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling CountSuccessfulReplicas to gather data. Need argument: req id.": "req.RequestID",
+      "Calling CountFailedReplicas to gather data. Need argument: tenant.": "req.TenantID",
+      "Calling CountFailedReplicas to gather data. Need argument: req id.": "req.RequestID",
+      "Hydrating ReceiveForwardSummary from gathered results {ForwardReq, int, int}. Target field: success count.": "CountSuccessfulReplicas",
+      "Hydrating ReceiveForwardSummary from gathered results {ForwardReq, int, int}. Target field: failure count.": "CountFailedReplicas"
+    }
+  },
+  {
+    "id": 104,
+    "abstraction": "fetch",
+    "repo": "fluxcd/source-controller",
+    "source": "internal/controller/helmchart_controller.go:700",
+    "url": "https://github.com/fluxcd/source-controller/blob/main/internal/controller/helmchart_controller.go#L700",
+    "name": "FluxHelmChartArtifactBuild",
+    "src": "package controller\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ChartBuildReq struct {\n\t// Namespace is the Kubernetes namespace of the HelmChart.\n\tNamespace string `json:\"namespace\"`\n\t// ChartName is the Flux HelmChart resource name.\n\tChartName string `json:\"chart_name\"`\n}\n\ntype SourceArtifact struct {\n\tRevision string `json:\"revision\"`\n\tDigest   string `json:\"digest\"`\n\tURL      string `json:\"url\"`\n}\n\ntype HelmChartBuildContext struct {\n\tArtifact    SourceArtifact\n\tValuesFiles []string // ordered Helm values filenames from the chart spec\n\tRepoURL     string   // upstream HelmRepository URL serving the chart\n}\n\n// GetSourceArtifact loads the current SourceArtifact metadata for the HelmChart.\nfunc GetSourceArtifact(ctx context.Context, ns, chart string) (SourceArtifact, error) {\n\treturn SourceArtifact{}, nil\n}\n\n// ListValuesFiles fetches ordered values file paths configured on the HelmChart.\nfunc ListValuesFiles(ctx context.Context, ns, chart string) ([]string, error) {\n\treturn nil, nil\n}\n\n// GetHelmRepoURL resolves the upstream HelmRepository index URL.\nfunc GetHelmRepoURL(ctx context.Context, ns, chart string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadChartBuildContext(ctx context.Context, req ChartBuildReq) (HelmChartBuildContext, error) {\n\treturn decide.Fetch[HelmChartBuildContext](ctx, req,\n\t\tGetSourceArtifact,\n\t\tListValuesFiles,\n\t\tGetHelmRepoURL,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Artifact: _g1Res0",
+      "ValuesFiles: _g1Res1",
+      "RepoURL: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetSourceArtifact to gather data. Need argument: get source artifact ns.": "req.Namespace",
+      "Calling GetSourceArtifact to gather data. Need argument: chart.": "req.ChartName",
+      "Calling ListValuesFiles to gather data. Need argument: list values files ns.": "req.Namespace",
+      "Calling ListValuesFiles to gather data. Need argument: chart.": "req.ChartName",
+      "Calling GetHelmRepoURL to gather data. Need argument: get helm repo url ns.": "req.Namespace",
+      "Calling GetHelmRepoURL to gather data. Need argument: chart.": "req.ChartName",
+      "Hydrating HelmChartBuildContext from gathered results {ChartBuildReq, SourceArtifact, []string, string}. Target field: repo url.": "GetHelmRepoURL"
+    }
+  },
+  {
+    "id": 105,
+    "abstraction": "fetch",
+    "repo": "owncloud/ocis",
+    "source": "services/userlog/pkg/service/filter.go:99",
+    "url": "https://github.com/owncloud/ocis/blob/master/services/userlog/pkg/service/filter.go#L99",
+    "name": "OcisUserlogNotificationFilter",
+    "src": "package service\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype UserlogFilterReq struct {\n\t// UserID is the ownCloud Infinite Scale user UUID.\n\tUserID string `json:\"user_id\"`\n\t// EventName is the userlog notification event identifier.\n\tEventName string `json:\"event_name\"`\n}\n\ntype UserlogPolicy struct {\n\tInAppEnabled bool   // whether in-app notification is enabled for the event\n\tEmailEnabled bool   // whether email notification is enabled for the event\n\tLocale       string // preferred user notification language code\n}\n\n// CheckInAppSetting queries the settings service for the user's in-app notification flag.\nfunc CheckInAppSetting(ctx context.Context, user, event string) (bool, error) {\n\treturn false, nil\n}\n\n// CheckEmailSetting queries the settings service for the user's email notification flag.\nfunc CheckEmailSetting(ctx context.Context, user, event string) (bool, error) {\n\treturn false, nil\n}\n\n// GetUserLocale queries the user's preferred notification locale setting.\nfunc GetUserLocale(ctx context.Context, user string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadUserlogPolicy(ctx context.Context, req UserlogFilterReq) (UserlogPolicy, error) {\n\treturn decide.Fetch[UserlogPolicy](ctx, req,\n\t\tCheckInAppSetting,\n\t\tCheckEmailSetting,\n\t\tGetUserLocale,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "InAppEnabled: _g1Res0",
+      "EmailEnabled: _g1Res1",
+      "Locale: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling CheckInAppSetting to gather data. Need argument: user.": "req.UserID",
+      "Calling CheckInAppSetting to gather data. Need argument: event.": "req.EventName",
+      "Calling CheckEmailSetting to gather data. Need argument: user.": "req.UserID",
+      "Calling CheckEmailSetting to gather data. Need argument: event.": "req.EventName",
+      "Calling GetUserLocale to gather data. Need argument: user.": "req.UserID",
+      "Hydrating UserlogPolicy from gathered results {UserlogFilterReq, bool, bool, string}. Target field: in app enabled.": "CheckInAppSetting",
+      "Hydrating UserlogPolicy from gathered results {UserlogFilterReq, bool, bool, string}. Target field: email enabled.": "CheckEmailSetting",
+      "Hydrating UserlogPolicy from gathered results {UserlogFilterReq, bool, bool, string}. Target field: locale.": "GetUserLocale"
+    }
+  },
+  {
+    "id": 106,
+    "abstraction": "fetch",
+    "repo": "weaviate/weaviate",
+    "source": "adapters/handlers/rest/clusterapi/grpc/replication_service.go:322",
+    "url": "https://github.com/weaviate/weaviate/blob/main/adapters/handlers/rest/clusterapi/grpc/replication_service.go#L322",
+    "name": "WeaviateShardHashTreeDiff",
+    "src": "package grpc\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ShardCompareReq struct {\n\t// ClassName is the Weaviate vector collection class name.\n\tClassName string `json:\"class_name\"`\n\t// ShardName is the target collection shard identifier.\n\tShardName string `json:\"shard_name\"`\n}\n\ntype ShardDigest struct {\n\tRootHashHigh uint64 `json:\"root_hash_high\"`\n\tRootHashLow  uint64 `json:\"root_hash_low\"`\n}\n\ntype ShardDiffView struct {\n\tClassName       string\n\tShardName       string\n\tLocalDigest     ShardDigest\n\tDivergingShards []string // peer shard names whose hash trees diverge\n}\n\n// GetLocalShardDigest computes the local Merkle hash tree root for the class shard.\nfunc GetLocalShardDigest(ctx context.Context, class, shard string) (ShardDigest, error) {\n\treturn ShardDigest{}, nil\n}\n\n// CompareHashTreeRoots compares local shard digest against peer replicas.\nfunc CompareHashTreeRoots(ctx context.Context, class, shard string) ([]string, error) {\n\treturn nil, nil\n}\n\nfunc LoadShardDiff(ctx context.Context, req ShardCompareReq) (ShardDiffView, error) {\n\treturn decide.Fetch[ShardDiffView](ctx, req, GetLocalShardDigest, CompareHashTreeRoots)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "ClassName: req.ClassName",
+      "ShardName: req.ShardName",
+      "LocalDigest: _g1Res0",
+      "DivergingShards: _g1Res1"
+    ],
+    "mock_map": {
+      "Calling GetLocalShardDigest to gather data. Need argument: class.": "req.ClassName",
+      "Calling GetLocalShardDigest to gather data. Need argument: shard.": "req.ShardName",
+      "Calling CompareHashTreeRoots to gather data. Need argument: class.": "req.ClassName",
+      "Calling CompareHashTreeRoots to gather data. Need argument: shard.": "req.ShardName"
+    }
+  },
+  {
+    "id": 107,
+    "abstraction": "fetch",
+    "repo": "milvus-io/milvus",
+    "source": "internal/streamingnode/server/wal/walsummary/store.go:372",
+    "url": "https://github.com/milvus-io/milvus/blob/master/internal/streamingnode/server/wal/walsummary/store.go#L372",
+    "name": "MilvusWALSummaryChunkProbe",
+    "src": "package walsummary\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype ChunkProbeReq struct {\n\t// PChannel is the Milvus physical WAL channel name.\n\tPChannel string `json:\"pchannel\"`\n\t// Prefix is the object storage key prefix for WAL summary chunks.\n\tPrefix string `json:\"prefix\"`\n\t// Term is the WAL coordinator consensus term.\n\tTerm int64 `json:\"term\"`\n}\n\ntype WALChunkProbeView struct {\n\tKeys          []string // matching WAL summary chunk object keys\n\tLatestGen     uint64   // highest contiguous chunk generation number\n\tTerm          int64\n}\n\n// ListChunkKeys lists WAL summary chunk keys under the object storage prefix.\nfunc ListChunkKeys(ctx context.Context, prefix string) ([]string, error) {\n\treturn nil, nil\n}\n\n// GetLatestGeneration resolves the latest committed WAL chunk generation for the pchannel.\nfunc GetLatestGeneration(ctx context.Context, channel string, term int64) (uint64, error) {\n\treturn 0, nil\n}\n\nfunc LoadWALChunkProbe(ctx context.Context, req ChunkProbeReq) (WALChunkProbeView, error) {\n\treturn decide.Fetch[WALChunkProbeView](ctx, req, ListChunkKeys, GetLatestGeneration)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Keys: _g1Res0",
+      "LatestGen: _g1Res1",
+      "Term: req.Term"
+    ],
+    "mock_map": {
+      "Calling GetLatestGeneration to gather data. Need argument: channel.": "req.PChannel"
+    }
+  },
+  {
+    "id": 108,
+    "abstraction": "fetch",
+    "repo": "argoproj-labs/argocd-image-updater",
+    "source": "pkg/argocd/update.go:394",
+    "url": "https://github.com/argoproj-labs/argocd-image-updater/blob/master/pkg/argocd/update.go#L394",
+    "name": "ArgoCDImageUpdaterAppImage",
+    "src": "package argocd\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype AppImageReq struct {\n\t// ApplicationName is the Argo CD Application resource name.\n\tApplicationName string `json:\"application_name\"`\n\t// ImageAlias is the configured container image alias.\n\tImageAlias string `json:\"image_alias\"`\n}\n\ntype AppImageContext struct {\n\tAppType      string // detected application manifest type (Helm, Kustomize, Plugin)\n\tCurrentImage string // currently deployed container image tag\n\tWriteBack    string // configured write-back target method (argocd or git)\n}\n\n// GetApplicationType detects whether the Argo CD application uses Helm, Kustomize, or a plugin.\nfunc GetApplicationType(ctx context.Context, app string) (string, error) {\n\treturn \"\", nil\n}\n\n// GetCurrentAppImage resolves the currently deployed image string for the alias.\nfunc GetCurrentAppImage(ctx context.Context, app, alias string) (string, error) {\n\treturn \"\", nil\n}\n\n// GetWriteBackMethod resolves the write-back method annotation on the Application.\nfunc GetWriteBackMethod(ctx context.Context, app string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadAppImageContext(ctx context.Context, req AppImageReq) (AppImageContext, error) {\n\treturn decide.Fetch[AppImageContext](ctx, req,\n\t\tGetApplicationType,\n\t\tGetCurrentAppImage,\n\t\tGetWriteBackMethod,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "AppType: _g1Res0",
+      "CurrentImage: _g1Res1",
+      "WriteBack: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling GetApplicationType to gather data. Need argument: app.": "req.ApplicationName",
+      "Calling GetCurrentAppImage to gather data. Need argument: app.": "req.ApplicationName",
+      "Calling GetCurrentAppImage to gather data. Need argument: alias.": "req.ImageAlias",
+      "Calling GetWriteBackMethod to gather data. Need argument: app.": "req.ApplicationName",
+      "Hydrating AppImageContext from gathered results {AppImageReq, string, string, string}. Target field: app type.": "GetApplicationType",
+      "Hydrating AppImageContext from gathered results {AppImageReq, string, string, string}. Target field: current image.": "GetCurrentAppImage",
+      "Hydrating AppImageContext from gathered results {AppImageReq, string, string, string}. Target field: write back.": "GetWriteBackMethod"
+    }
+  },
+  {
+    "id": 109,
+    "abstraction": "fetch",
+    "repo": "juicedata/juicefs",
+    "source": "cmd/destroy.go:112",
+    "url": "https://github.com/juicedata/juicefs/blob/main/cmd/destroy.go#L112",
+    "name": "JuiceFSVolumeDestroyCheck",
+    "src": "package main\n\nimport (\n\t\"context\"\n\t\"gollm/decide\"\n)\n\ntype DestroyVolumeReq struct {\n\t// MetaURL is the JuiceFS metadata engine connection URI.\n\tMetaURL string `json:\"meta_url\"`\n\t// VolumeUUID is the expected JuiceFS volume UUID confirmation.\n\tVolumeUUID string `json:\"volume_uuid\"`\n}\n\ntype VolumeFormat struct {\n\tName    string `json:\"name\"`\n\tUUID    string `json:\"uuid\"`\n\tStorage string `json:\"storage\"`\n}\n\ntype VolumeDestroySummary struct {\n\tFormat       VolumeFormat\n\tSessionCount int    // number of active client mount sessions\n\tBucketName   string // backing object storage bucket name\n}\n\n// LoadVolumeFormat loads the persisted JuiceFS volume format metadata.\nfunc LoadVolumeFormat(ctx context.Context, uri string) (VolumeFormat, error) {\n\treturn VolumeFormat{}, nil\n}\n\n// CountActiveSessions counts active client mount sessions on the volume.\nfunc CountActiveSessions(ctx context.Context, uri string) (int, error) {\n\treturn 0, nil\n}\n\n// GetBackingBucket resolves the object storage bucket name from volume settings.\nfunc GetBackingBucket(ctx context.Context, uri string) (string, error) {\n\treturn \"\", nil\n}\n\nfunc LoadDestroyCheck(ctx context.Context, req DestroyVolumeReq) (VolumeDestroySummary, error) {\n\treturn decide.Fetch[VolumeDestroySummary](ctx, req,\n\t\tLoadVolumeFormat,\n\t\tCountActiveSessions,\n\t\tGetBackingBucket,\n\t)\n}",
+    "want_subs": [
+      "sync.WaitGroup",
+      "context.WithCancel",
+      "Format: _g1Res0",
+      "SessionCount: _g1Res1",
+      "BucketName: _g1Res2"
+    ],
+    "mock_map": {
+      "Calling LoadVolumeFormat to gather data. Need argument: uri.": "req.MetaURL",
+      "Calling CountActiveSessions to gather data. Need argument: uri.": "req.MetaURL",
+      "Calling GetBackingBucket to gather data. Need argument: uri.": "req.MetaURL",
+      "Hydrating VolumeDestroySummary from gathered results {DestroyVolumeReq, VolumeFormat, int, string}. Target field: bucket name.": "GetBackingBucket"
+    }
   }
 ]
